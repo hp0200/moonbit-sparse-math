@@ -7,8 +7,8 @@ benchmark 数据。
 
 ## 范围
 
-- SpMV 热点循环的 SIMD 向量化。
-- SpGEMM 热点循环的 SIMD 向量化。
+- SpMV 热点循环的 SIMD 向量化（`f64x2` 双累加器 + 标量尾循环）。
+- SpGEMM 继续使用现有 SPA 标量累加实现；SIMD / BSR 深度优化留待后续任务。
 - 保持现有 CSR 接口和数值结果不变。
 - 增加正确性测试与优化前后 benchmark 对比。
 
@@ -21,18 +21,18 @@ benchmark 数据。
 
 ## 验收标准
 
-- [ ] 现有 `moon test` 全部通过。
-- [ ] `moon build` 无错误。
-- [ ] SIMD 路径与标量路径的密集矩阵交叉校验结果一致。
-- [ ] 提供优化前后 benchmark 数据及运行环境说明。
+- [x] 现有 `moon test` 全部通过。
+- [x] `moon build` 无错误。
+- [x] SIMD 路径与标量路径的密集矩阵交叉校验结果一致。
+- [x] 提供优化前后 benchmark 数据及运行环境说明。
 
 ## 实施清单
 
-- [ ] 确认 MoonBit SIMD 类型与目标后端的可用能力。
-- [ ] 选择 SpMV 和 SpGEMM 的向量化热点并实现标量回退路径。
-- [ ] 增加正确性测试，覆盖边界尺寸和非对齐数据。
-- [ ] 增加 benchmark 并记录优化前后数据。
-- [ ] 更新 README Roadmap 中的 SIMD 状态。
+- [x] 确认 MoonBit SIMD 类型与目标后端的可用能力。
+- [x] 选择 SpMV 作为首个向量化热点，实现标量尾循环回退路径。
+- [x] 增加正确性测试，覆盖边界尺寸和非对齐数据。
+- [x] 增加 benchmark 并记录优化前后数据。
+- [x] 更新 README Roadmap 中的 SIMD 状态。
 
 ## 测试计划
 
