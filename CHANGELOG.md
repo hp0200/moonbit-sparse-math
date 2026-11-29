@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.4.1] - 2026-11-29
+### Added
+- True condition-number estimation via power iteration on `A^T * A`.
+- SciPy-generated external oracle cross-checks against the real `bcsstk01` matrix.
+
+### Changed
+- CI now verifies the `wasm-gc` and `js` targets in addition to the default target.
+- Unit-test and mutation gates use ratcheting lower bounds instead of exact counts.
+
+### Fixed
+- Removed `unwrap()` from the CG solver production path; numerical failures now return `SparseError::NumericalBreakdown`.
+- Mutation-test catalog anchors are resolved dynamically, so source-line shifts do not break the suite.
+
 ## [0.4.0] - 2026-11-28
 ### Added
 - Matrix Market (`.mtx`) coordinate-format read/write with automatic CSR conversion.

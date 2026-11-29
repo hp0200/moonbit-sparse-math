@@ -1,6 +1,6 @@
 # moonbit-sparse-math
 [![CI](https://github.com/hp0200/moonbit-sparse-math/actions/workflows/ci.yml/badge.svg)](https://github.com/hp0200/moonbit-sparse-math/actions/workflows/ci.yml)
-[![mooncakes](https://img.shields.io/badge/mooncakes-v0.4.0-green)](https://mooncakes.io/docs/#/hp0200/moonbit-sparse-math)
+[![mooncakes](https://img.shields.io/badge/mooncakes-v0.4.1-green)](https://mooncakes.io/docs/#/hp0200/moonbit-sparse-math)
 
 🌐 [在线体验：5000 节点星云交互演示](https://hp0200.github.io/moonbit-sparse-math/examples/showcase.html)
 
