@@ -27,4 +27,5 @@ pub using @solvers {cg_solve, pcg_solve}
 pub using @algebra {estimate_conditioning, is_diagonally_dominant, to_csc}
 
 ///|
+#cfg(any(target="wasm", target="wasm-gc"))
 pub using @wasm {run_sir_web_zero_copy, sir_result_count, sir_result_ptr}

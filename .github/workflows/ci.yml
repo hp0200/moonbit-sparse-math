@@ -25,6 +25,12 @@ jobs:
     - name: Check code
       run: moon check
 
+    - name: Check code (wasm-gc)
+      run: moon check --target wasm-gc
+
+    - name: Check code (js)
+      run: moon check --target js
+
     - name: Run tests
       run: moon test
 

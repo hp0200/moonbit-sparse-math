@@ -2,7 +2,7 @@
 const MTX_HEADER : String = "%%MatrixMarket matrix coordinate real general"
 
 ///|
-fn mtx_line_error(line_number : Int, message : String) -> String {
+fn mtx_line_error(line_number : Int32, message : String) -> String {
   "line \{line_number}: \{message}"
 }
 
@@ -25,7 +25,15 @@ fn is_mtx_header(tokens : Array[StringView]) -> Bool {
   tokens[1].to_lower().equal_to_string("matrix") &&
   tokens[2].to_lower().equal_to_string("coordinate") &&
   tokens[3].to_lower().equal_to_string("real") &&
-  tokens[4].to_lower().equal_to_string("general")
+  (
+    tokens[4].to_lower().equal_to_string("general") ||
+    tokens[4].to_lower().equal_to_string("symmetric")
+  )
+}
+
+///|
+fn is_mtx_symmetric_header(tokens : Array[StringView]) -> Bool {
+  tokens.length() == 5 && tokens[4].to_lower().equal_to_string("symmetric")
 }
 
 ///|
@@ -40,6 +48,7 @@ fn parse_mtx_text(content : String) -> Result[SparseMatrix[Double], String] {
   let mut cols : Int32 = 0
   let mut expected_nnz : Int32 = 0
   let mut parsed_nnz : Int32 = 0
+  let mut symmetric = false
 
   for raw_line in content.split("\n") {
     line_number = line_number + 1
@@ -51,10 +60,13 @@ fn parse_mtx_text(content : String) -> Result[SparseMatrix[Double], String] {
       let tokens = mtx_tokens(line)
       if !is_mtx_header(tokens) {
         return Err(
-          mtx_line_error(line_number, "expected header '\{MTX_HEADER}'"),
+          mtx_line_error(
+            line_number, "expected a real coordinate general or symmetric header",
+          ),
         )
       }
       header_seen = true
+      symmetric = is_mtx_symmetric_header(tokens)
       continue
     }
     if line.has_prefix("%") {
@@ -64,10 +76,7 @@ fn parse_mtx_text(content : String) -> Result[SparseMatrix[Double], String] {
     if !dimensions_seen {
       if tokens.length() != 3 {
         return Err(
-          mtx_line_error(
-            line_number,
-            "expected three integers: rows cols nnz",
-          ),
+          mtx_line_error(line_number, "expected three integers: rows cols nnz"),
         )
       }
       rows = @string.parse_int(tokens[0]) catch {
@@ -82,8 +91,7 @@ fn parse_mtx_text(content : String) -> Result[SparseMatrix[Double], String] {
       if rows < 0 || cols < 0 || expected_nnz < 0 {
         return Err(
           mtx_line_error(
-            line_number,
-            "rows, columns, and nnz must be non-negative",
+            line_number, "rows, columns, and nnz must be non-negative",
           ),
         )
       }
@@ -95,10 +103,7 @@ fn parse_mtx_text(content : String) -> Result[SparseMatrix[Double], String] {
     }
     if tokens.length() != 3 {
       return Err(
-        mtx_line_error(
-          line_number,
-          "expected entry triplet: row column value",
-        ),
+        mtx_line_error(line_number, "expected entry triplet: row column value"),
       )
     }
     let row = @string.parse_int(tokens[0]) catch {
@@ -109,18 +114,12 @@ fn parse_mtx_text(content : String) -> Result[SparseMatrix[Double], String] {
     }
     if row < 1 || row > rows {
       return Err(
-        mtx_line_error(
-          line_number,
-          "row index \{row} is outside 1..\{rows}",
-        ),
+        mtx_line_error(line_number, "row index \{row} is outside 1..\{rows}"),
       )
     }
     if col < 1 || col > cols {
       return Err(
-        mtx_line_error(
-          line_number,
-          "column index \{col} is outside 1..\{cols}",
-        ),
+        mtx_line_error(line_number, "column index \{col} is outside 1..\{cols}"),
       )
     }
     let value = @string.parse_double(tokens[2]) catch {
@@ -129,6 +128,11 @@ fn parse_mtx_text(content : String) -> Result[SparseMatrix[Double], String] {
     values.push(value)
     row_indices.push(row - 1)
     col_indices.push(col - 1)
+    if symmetric && row != col {
+      values.push(value)
+      row_indices.push(col - 1)
+      col_indices.push(row - 1)
+    }
     parsed_nnz = parsed_nnz + 1
   }
 
@@ -142,7 +146,7 @@ fn parse_mtx_text(content : String) -> Result[SparseMatrix[Double], String] {
     return Err("expected \{expected_nnz} entries, but found \{parsed_nnz}")
   }
 
-  let coo = CooMatrix::{ values, row_indices, col_indices, rows, cols }
+  let coo = CooMatrix::{ values, row_indices, col_indices, rows, cols, }
   Ok(from_coo(coo))
 }
 
