@@ -368,24 +368,31 @@ def write_raw(path: Path, text: str) -> None:
         handle.write(text)
 
 
+def resolve_catalog_line(mutant: dict[str, Any]) -> int:
+    path = ROOT / mutant["file"]
+    if not path.is_file():
+        raise RuntimeError(f"{mutant['id']}: missing file {mutant['file']}")
+
+    lines = read_raw(path).splitlines(keepends=True)
+    expected = mutant["original"].strip()
+    catalog_line = int(mutant["line"])
+    matches = [
+        line_number
+        for line_number, line in enumerate(lines, start=1)
+        if line.rstrip("\r\n").strip() == expected
+    ]
+    if not matches:
+        raise RuntimeError(
+            f"{mutant['id']}: source anchor not found in {mutant['file']} "
+            f"(catalog line {catalog_line})\nexpected: {expected}"
+        )
+
+    return min(matches, key=lambda line_number: (abs(line_number - catalog_line), line_number))
+
+
 def validate_catalog(selected: list[dict[str, Any]]) -> None:
     for mutant in selected:
-        path = ROOT / mutant["file"]
-        if not path.is_file():
-            raise RuntimeError(f"{mutant['id']}: missing file {mutant['file']}")
-        lines = read_raw(path).splitlines(keepends=True)
-        line_number = int(mutant["line"])
-        if line_number < 1 or line_number > len(lines):
-            raise RuntimeError(
-                f"{mutant['id']}: line {line_number} outside {mutant['file']}"
-            )
-        actual = lines[line_number - 1].rstrip("\r\n").strip()
-        expected = mutant["original"].strip()
-        if actual != expected:
-            raise RuntimeError(
-                f"{mutant['id']}: source anchor changed at {mutant['file']}:{line_number}\n"
-                f"expected: {expected}\nactual:   {actual}"
-            )
+        mutant["line"] = resolve_catalog_line(mutant)
 
 
 def classify_failure(returncode: int | None, output: str) -> str:
