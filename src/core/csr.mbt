@@ -2,6 +2,7 @@
 #derive(Eq, Debug)
 pub(all) enum SparseError {
   DimensionMismatch
+  NumericalBreakdown
 }
 
 ///|

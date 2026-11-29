@@ -24,7 +24,12 @@ pub using @ops {matmul}
 pub using @solvers {cg_solve, pcg_solve}
 
 ///|
-pub using @algebra {estimate_conditioning, is_diagonally_dominant, to_csc}
+pub using @algebra {
+  estimate_condition_number,
+  estimate_conditioning,
+  is_diagonally_dominant,
+  to_csc,
+}
 
 ///|
 #cfg(any(target="wasm", target="wasm-gc"))

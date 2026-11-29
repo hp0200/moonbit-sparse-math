@@ -63,6 +63,7 @@ pub(all) struct CscMatrix[T] {
 #derive(Eq, @debug.Debug)
 pub(all) enum SparseError {
   DimensionMismatch
+  NumericalBreakdown
 }
 
 pub(all) struct SparseMatrix[T] {

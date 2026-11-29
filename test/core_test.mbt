@@ -68,18 +68,54 @@ test "estimate_conditioning good" {
 
 ///|
 test "estimate_conditioning ill-conditioned" {
-  let dense = [[0.0, 1.0], [1.0, 0.0]]
-  let csr = @core.from_dense(dense, 1.0e-10)
+  let dense = [[1.0, 0.0], [0.0, 1.0e-12]]
+  let csr = @core.from_dense(dense, 0.0)
 
   assert_eq(@algebra.estimate_conditioning(csr), "Ill-conditioned (Warning)")
 }
 
 ///|
 test "estimate_conditioning moderate" {
-  let dense = [[1.0, 1.0], [1.0, 1.0]]
+  let dense = [[1.0e4, 0.0], [0.0, 1.0]]
   let csr = @core.from_dense(dense, 1.0e-10)
 
   assert_eq(@algebra.estimate_conditioning(csr), "Moderate")
+}
+
+///|
+test "estimate_condition_number identity" {
+  let csr = @core.from_dense([[1.0, 0.0], [0.0, 1.0]], 0.0)
+  match @algebra.estimate_condition_number(csr) {
+    Ok(value) => assert_true((value - 1.0).abs() < 1.0e-10)
+    Err(_) => fail("condition number estimate failed")
+  }
+}
+
+///|
+test "estimate_condition_number diagonal" {
+  let csr = @core.from_dense([[1.0, 0.0], [0.0, 1.0e-12]], 0.0)
+  match @algebra.estimate_condition_number(csr) {
+    Ok(value) => assert_true((value - 1.0e12).abs() / 1.0e12 < 1.0e-12)
+    Err(_) => fail("condition number estimate failed")
+  }
+}
+
+///|
+test "estimate_condition_number known 2x2" {
+  let csr = @core.from_dense([[3.0, 1.0], [1.0, 3.0]], 0.0)
+  match @algebra.estimate_condition_number(csr) {
+    Ok(value) => assert_true((value - 2.0).abs() < 1.0e-8)
+    Err(_) => fail("condition number estimate failed")
+  }
+}
+
+///|
+test "estimate_condition_number rejects singular matrix" {
+  let csr = @core.from_dense([[1.0, 1.0], [1.0, 1.0]], 0.0)
+  match @algebra.estimate_condition_number(csr) {
+    Ok(_) => fail("singular matrix must not have a finite condition number")
+    Err(_) => assert_eq(true, true)
+  }
 }
 
 ///|
@@ -89,6 +125,38 @@ test "spmv dimension mismatch" {
   match @core.spmv(csr, [1.0]) {
     Ok(_) => panic()
     Err(@core.DimensionMismatch) => assert_eq(true, true)
+    Err(_) => fail("unexpected sparse error")
+  }
+}
+
+///|
+test "cg_solve solves an SPD system" {
+  let csr = @core.from_dense([[4.0, 1.0], [1.0, 3.0]], 0.0)
+  let solution = match @solvers.cg_solve(csr, [6.0, 7.0], 1.0e-12) {
+    Ok(value) => value
+    Err(_) => fail("cg_solve failed on a well-conditioned SPD system")
+  }
+  assert_true((solution[0] - 1.0).abs() < 1.0e-8)
+  assert_true((solution[1] - 2.0).abs() < 1.0e-8)
+}
+
+///|
+test "cg_solve returns dimension mismatch without panicking" {
+  let csr = @core.from_dense([[4.0, 1.0], [1.0, 3.0]], 0.0)
+  match @solvers.cg_solve(csr, [1.0], 1.0e-12) {
+    Ok(_) => fail("dimension mismatch must be rejected")
+    Err(@core.DimensionMismatch) => assert_eq(true, true)
+    Err(_) => fail("unexpected sparse error")
+  }
+}
+
+///|
+test "cg_solve reports numerical breakdown on zero matrix" {
+  let csr = @core.from_dense([[0.0, 0.0], [0.0, 0.0]], 0.0)
+  match @solvers.cg_solve(csr, [1.0, 1.0], 1.0e-12) {
+    Ok(_) => fail("zero matrix must be rejected")
+    Err(@core.NumericalBreakdown) => assert_eq(true, true)
+    Err(_) => fail("unexpected sparse error")
   }
 }
 
@@ -136,6 +204,7 @@ test "spgemm dimension mismatch" {
   match @ops.matmul(a, b) {
     Ok(_) => panic()
     Err(@core.DimensionMismatch) => assert_eq(true, true)
+    Err(_) => fail("unexpected sparse error")
   }
 }
 
