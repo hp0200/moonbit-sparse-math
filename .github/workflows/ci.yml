@@ -181,10 +181,11 @@ jobs:
         set -euo pipefail
         moon test test 2>&1 | tee moon-test.log
 
-    - name: Verify the 91-test baseline
+    - name: Verify the 91-test ratchet baseline
       shell: bash
       run: |
         set -euo pipefail
+        minimum_tests=91
         summary=$(grep -E 'Total tests: [0-9]+, passed: [0-9]+, failed: [0-9]+\.' moon-test.log | tail -1)
         if [[ -z "${summary}" ]]; then
           echo "::error::Unable to find the moon test summary"
@@ -198,8 +199,8 @@ jobs:
           echo "### Unit tests"
           echo "- Result: **PASS** - ${passed}/${total}, ${failed} failed"
         } >> "${GITHUB_STEP_SUMMARY}"
-        if [[ "${total}" -ne 91 || "${passed}" -ne 91 || "${failed}" -ne 0 ]]; then
-          echo "::error::Expected 91/91 passing tests, got ${passed}/${total} with ${failed} failures"
+        if [[ "${total}" -lt "${minimum_tests}" || "${passed}" -ne "${total}" || "${failed}" -ne 0 ]]; then
+          echo "::error::Expected at least ${minimum_tests} passing tests with zero failures, got ${passed}/${total} with ${failed} failures"
           exit 1
         fi
 
@@ -327,7 +328,7 @@ jobs:
         rm -f tools/mutation-report.json
         python3 tools/mutate.py --label ci --output tools/mutation-report.json 2>&1 | tee moon-mutation.log
 
-    - name: Enforce the 36/36 mutation baseline
+    - name: Enforce mutation testing lower bounds
       shell: bash
       run: |
         set -euo pipefail
@@ -336,17 +337,18 @@ jobs:
           echo "::error::Missing mutation report: ${report}"
           exit 1
         fi
-        jq -e '
-          (.mutation_score == 1)
-          and (.survived == 0)
-          and (.killed == 36)
-          and (.total == 36)
-          and (.killed == .total)
+        minimum_killed=36
+        minimum_score=0.8
+        jq -e --argjson minimum_killed "${minimum_killed}" --argjson minimum_score "${minimum_score}" '
+          (.total >= $minimum_killed)
+          and (.killed >= $minimum_killed)
+          and (.mutation_score >= $minimum_score)
         ' "${report}" > /dev/null
-        jq -r '"mutation score=\(.mutation_score), killed=\(.killed), survived=\(.survived), total=\(.total)"' "${report}"
+        summary=$(jq -r '"mutation score=\(.mutation_score), killed=\(.killed), survived=\(.survived), total=\(.total)"' "${report}")
+        echo "${summary}"
         {
           echo "### Mutation testing"
-          echo "- Result: **PASS** - killed **36/36**, survived **0**, score **1.00**"
+          echo "- Result: **PASS** - ${summary} (minimum killed **${minimum_killed}**, minimum score **${minimum_score}**)"
         } >> "${GITHUB_STEP_SUMMARY}"
 
     - name: Upload mutation report

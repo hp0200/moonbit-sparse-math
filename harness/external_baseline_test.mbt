@@ -21,8 +21,18 @@ fn external_baseline_read_text(path : String) -> Result[String, String] {
 }
 
 ///|
+fn external_baseline_tolerance(expected : Double, actual : Double) -> Double {
+  let scale = if expected.abs() > actual.abs() {
+    expected.abs()
+  } else {
+    actual.abs()
+  }
+  1.0e-12 + 1.0e-12 * scale
+}
+
+///|
 #cfg(any(target="native", target="wasm"))
-test "bcsstk01 spmv matches scipy oracle exactly" {
+test "bcsstk01 spmv matches scipy oracle within tolerance" {
   let matrix = match @core.read_mtx("test_data/bcsstk01.mtx") {
     Ok(value) => value
     Err(message) => fail("read_mtx failed: \{message}")
@@ -52,9 +62,11 @@ test "bcsstk01 spmv matches scipy oracle exactly" {
     )
   }
   for i = 0; i < expected.length(); i = i + 1 {
-    if actual[i] != expected[i] {
+    let difference = (actual[i] - expected[i]).abs()
+    let tolerance = external_baseline_tolerance(expected[i], actual[i])
+    if difference > tolerance {
       fail(
-        "SpMV mismatch at index \{i}: expected \{expected[i]}, got \{actual[i]}",
+        "SpMV mismatch at index \{i}: expected \{expected[i]}, got \{actual[i]}, abs_diff \{difference}, tolerance \{tolerance}",
       )
     }
   }

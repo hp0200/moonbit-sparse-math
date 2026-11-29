@@ -6,7 +6,7 @@ import {
 }
 
 // Values
-pub fn cg_solve(@core.SparseMatrix[Double], Array[Double], Double) -> Array[Double]
+pub fn cg_solve(@core.SparseMatrix[Double], Array[Double], Double) -> Result[Array[Double], @core.SparseError]
 
 pub fn pcg_solve(@core.SparseMatrix[Double], Array[Double], Double, Int32) -> Result[Array[Double], String]
 

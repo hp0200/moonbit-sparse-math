@@ -8,6 +8,8 @@ import {
 }
 
 // Values
+pub fn estimate_condition_number(@core.SparseMatrix[Double]) -> Result[Double, String]
+
 pub fn estimate_conditioning(@core.SparseMatrix[Double]) -> String
 
 pub fn get_connected_components(@core.SparseMatrix[Double]) -> Array[Int32]
