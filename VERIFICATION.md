@@ -6,7 +6,7 @@
 
 | 层级 | 机制 | 当前规模 | 主要作用 |
 | --- | --- | --- | --- |
-| 单元测试 | `moon test`，覆盖核心、格式转换、诊断、排序、算子、求解器、WASM 演示 | **99 个测试** | 固定已知边界、回归行为与错误路径 |
+| 单元测试 | `moon test`，覆盖核心、格式转换、诊断、排序、算子、求解器、WASM 演示 | **106 个测试** | 固定已知边界、回归行为与错误路径 |
 | 性质测试 Harness | 6 个语料生成器 × 10 条数学性质，确定性 seed | **small 60/60，medium 60/60** | 检查线性性、转置对合、格式往返、SpGEMM 等价等代数性质 |
 | 形式化合约 | `src/contracts.mbt` 运行时合约 + `src/contracts_proof` Why3/SMT 证书 | **4 条 `proven`；C1-C6 runtime-only** | 表达关键前置/后置条件，并对可建模部分做机器证明 |
 | 变异测试 | `tools/mutate.sh` 注入源码，逐个运行完整 `moon test` | **36 个变异体，36 killed，0 survived** | 量化测试套件发现真实实现缺陷的能力 |
@@ -19,7 +19,7 @@
                   ├──────────────────────────────┤
                   │ 性质 Harness：60 + 60 cases  │
                   ├──────────────────────────────┤
-                  │ 单元测试：99 tests           │
+                  │ 单元测试：106 tests          │
                   └──────────────────────────────┘
 ```
 
@@ -27,7 +27,7 @@
 
 | 验证入口 | 命令 | 实际结果 |
 | --- | --- | --- |
-| 单元测试 | `moon test` | `Total tests: 99, passed: 99, failed: 0.` |
+| 单元测试 | `moon test` | `Total tests: 106, passed: 106, failed: 0.` |
 | Harness small | `moon run harness/runner --seed=42 --scale=small` | `total: 60, passed: 60, failed: 0` |
 | Harness medium | `moon run harness/runner --seed=42 --scale=medium` | `total: 60, passed: 60, failed: 0` |
 | 格式检查（本次变更） | `moon fmt --check test/ordering_test.mbt test/diagnostics_test.mbt` | 通过 |
@@ -44,7 +44,7 @@ Harness 的 60 个组合来自 6 个确定性语料（`random_sparse`、`diagona
 - `is_symmetric merges duplicate coordinates when checking mirrors`
 - `is_symmetric accepts a difference exactly at relative tolerance`
 
-后续真实矩阵外部对拍、条件数估算与求解器错误路径改动又新增 8 个测试；当前 `moon test` 总数为 99。
+后续真实矩阵外部对拍、条件数估算、求解器错误路径与 GMRES 改动又新增 15 个测试；当前 `moon test` 总数为 106。
 
 ## 3. 形式化验证结果
 
@@ -170,4 +170,4 @@ CI 入口为 `.github/workflows/ci.yml`，包含 `build-and-test`、`lint`、`un
 
 ## 结论
 
-当前测试套件对 36 个核心算法变异体达到 **100% mutation score**，性质 Harness 在 small/medium 两档各 60/60 通过，单元测试 99/99 通过；形式化层有 4 条模型证书机器证明，C1-C6 生产合约仍如实保持 `unknown / runtime-only`。已知限制已在第 5 节完整列出，不以模型证明或脚本分数替代真实工程边界。
+当前测试套件对 36 个核心算法变异体达到 **100% mutation score**，性质 Harness 在 small/medium 两档各 60/60 通过，单元测试 106/106 通过；形式化层有 4 条模型证书机器证明，C1-C6 生产合约仍如实保持 `unknown / runtime-only`。已知限制已在第 5 节完整列出，不以模型证明或脚本分数替代真实工程边界。

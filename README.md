@@ -1,6 +1,6 @@
 # moonbit-sparse-math
 [![CI](https://github.com/hp0200/moonbit-sparse-math/actions/workflows/ci.yml/badge.svg)](https://github.com/hp0200/moonbit-sparse-math/actions/workflows/ci.yml)
-[![mooncakes](https://img.shields.io/badge/mooncakes-v0.4.1-green)](https://mooncakes.io/docs/#/hp0200/moonbit-sparse-math)
+[![mooncakes](https://img.shields.io/badge/mooncakes-v0.5.0-green)](https://mooncakes.io/docs/#/hp0200/moonbit-sparse-math)
 
 🌐 [在线体验：5000 节点星云交互演示](https://hp0200.github.io/moonbit-sparse-math/examples/showcase.html)
 
@@ -13,7 +13,7 @@
 ## 📁 项目结构
 - `src/core/`：CSR、CSC、COO 稀疏矩阵结构与基础运算
 - `src/ops/`：稀疏矩阵乘法等代数运算
-- `src/solvers/`：共轭梯度与预条件共轭梯度求解器
+- `src/solvers/`：CG、PCG 与 GMRES 稀疏线性方程组求解器
 - `src/algebra/`：格式转换与数值诊断工具
 - `src/wasm/`：WebAssembly 零拷贝接口
 - `test/`：跨包集成与回归测试
@@ -21,7 +21,7 @@
 ## 📦 当前已实现功能
 - **数据格式**：CSR / CSC / COO 与稠密二维数组双向转换；Matrix Market (`.mtx`) 读写及对称矩阵展开。
 - **核心运算**：SpMV、矩阵转置、SPA SpGEMM、基础稀疏算子（加减、缩放、Hadamard 积、对角缩放、行切片）。
-- **求解与诊断**：PCG 预条件共轭梯度；对角占优、对称性、正定性、连通分量诊断；幂迭代条件数估算。
+- **求解与诊断**：支持对称与非对称线性方程组（PCG & GMRES）；对角占优、对称性、正定性、连通分量诊断；幂迭代条件数估算。
 - **结构分析**：RCM (Reverse Cuthill-McKee) 重排序；稀疏矩阵与有向图邻接表双向互转。
 - **数值类型**：泛型 `Int` / `Double` / `Float`；`Complex` 复数类型与复 SpMV。
 - **WebAssembly 与生态**：Wasm 零拷贝内存互通；Luna-Flow 泛型代数接入；SpMV V128 SIMD 优化与真实 Benchmark 跑分。
@@ -42,7 +42,7 @@
 - [x] 接入 Luna-Flow 泛型代数生态
 - [x] 多 Target CI（wasm / wasm-gc / js）与棘轮式测试门禁
 - [x] SciPy 真实矩阵 (`bcsstk01`) SpMV 外部基线对拍
-- [ ] GMRES 广义最小残差法求解器 (用于非对称矩阵)
+- [x] GMRES 广义最小残差法求解器（用于非对称矩阵）
 - [ ] SpGEMM SIMD / 基于 BSR 分块格式的 GPU 深度优化
 - [ ] 端侧医疗图像卷积与处理示例
 
@@ -78,7 +78,7 @@
 
 ## 🧪 测试 & CI
 
-当前验证基线：`moon test` **99/99**、Harness small/medium 各 **60/60**、**4 goals proved**、变异测试 **36/36 killed（100%）**。
+当前验证基线：`moon test` **106/106**、Harness small/medium 各 **60/60**、**4 goals proved**、变异测试 **36/36 killed（100%）**。
 
 ### CI 流水线
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.5.0] - 2026-12-01
+### Added
+- Added a restarted GMRES solver with Arnoldi orthogonalization and Givens rotations, providing full support for non-symmetric sparse linear systems.
+
 ## [0.4.1] - 2026-11-29
 ### Added
 - True condition-number estimation via power iteration on `A^T * A`.
