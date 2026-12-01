@@ -21,7 +21,7 @@ pub using @core {
 pub using @ops {matmul}
 
 ///|
-pub using @solvers {cg_solve, pcg_solve}
+pub using @solvers {cg_solve, gmres_solve, pcg_solve}
 
 ///|
 pub using @algebra {
