@@ -64,6 +64,7 @@ pub(all) struct CscMatrix[T] {
 pub(all) enum SparseError {
   DimensionMismatch
   NumericalBreakdown
+  NotConverged
 }
 
 pub(all) struct SparseMatrix[T] {
