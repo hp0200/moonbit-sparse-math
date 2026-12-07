@@ -6,11 +6,15 @@ import {
 }
 
 // Values
+pub fn build_elimination_tree(@core.SparseMatrix[Double]) -> Array[Int32]
+
 pub fn cg_solve(@core.SparseMatrix[Double], Array[Double], Double) -> Result[Array[Double], @core.SparseError]
 
 pub fn gmres_solve(@core.SparseMatrix[Double], Array[Double], Int32, Double, Int32) -> Result[Array[Double], @core.SparseError]
 
 pub fn pcg_solve(@core.SparseMatrix[Double], Array[Double], Double, Int32) -> Result[Array[Double], String]
+
+pub fn symbolic_cholesky(@core.SparseMatrix[Double]) -> Result[@core.SparseMatrix[Double], @core.SparseError]
 
 // Errors
 
