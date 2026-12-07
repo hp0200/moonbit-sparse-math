@@ -21,7 +21,13 @@ pub using @core {
 pub using @ops {matmul}
 
 ///|
-pub using @solvers {cg_solve, gmres_solve, pcg_solve}
+pub using @solvers {
+  build_elimination_tree,
+  cg_solve,
+  gmres_solve,
+  pcg_solve,
+  symbolic_cholesky,
+}
 
 ///|
 pub using @algebra {
