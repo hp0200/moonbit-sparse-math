@@ -60,9 +60,10 @@ fn validate_cg_input(
 /// Solves `A x = b` with the conjugate gradient method.
 ///
 /// Returns `DimensionMismatch` for incompatible inputs and
-/// `NumericalBreakdown` for invalid values, non-positive curvature,
-/// convergence failure, or other numerical breakdowns. This function never
-/// panics on malformed numerical input.
+/// `StructuralSingular` when the sparsity pattern cannot support a full-rank
+/// solve. `NumericalBreakdown` is returned for invalid values, non-positive
+/// curvature, convergence failure, or other numerical breakdowns. This
+/// function never panics on malformed numerical input.
 pub fn cg_solve(
   a : @core.SparseMatrix[Double],
   b : Array[Double],
@@ -71,6 +72,9 @@ pub fn cg_solve(
   let n = match validate_cg_input(a, b, tol) {
     Ok(value) => value
     Err(error) => return Err(error)
+  }
+  if is_structurally_singular(a) {
+    return Err(@core.SparseError::StructuralSingular)
   }
   let x : Array[Double] = []
   let r : Array[Double] = []

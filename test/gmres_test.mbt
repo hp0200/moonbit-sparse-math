@@ -44,6 +44,7 @@ fn gmres_error_label(error : @core.SparseError) -> String {
     @core.SparseError::DimensionMismatch => "DimensionMismatch"
     @core.SparseError::NumericalBreakdown => "NumericalBreakdown"
     @core.SparseError::NotConverged => "NotConverged"
+    @core.SparseError::StructuralSingular => "StructuralSingular"
   }
 }
 

@@ -120,9 +120,11 @@ fn gmres_update_solution(
 /// Solves `A x = b` with restarted GMRES for a real non-symmetric system.
 ///
 /// `tol` is a relative residual threshold. The function returns
-/// `NotConverged` when `max_iter` Arnoldi iterations are exhausted without
-/// meeting that threshold, and `NumericalBreakdown` for invalid inputs,
-/// non-finite values, Arnoldi breakdown, or a singular least-squares system.
+/// `StructuralSingular` when the sparsity pattern cannot support a full-rank
+/// solve, `NotConverged` when `max_iter` Arnoldi iterations are exhausted
+/// without meeting that threshold, and `NumericalBreakdown` for invalid
+/// inputs, non-finite values, Arnoldi breakdown, or a singular least-squares
+/// system.
 pub fn gmres_solve(
   a : @core.SparseMatrix[Double],
   b : Array[Double],
@@ -133,6 +135,9 @@ pub fn gmres_solve(
   let n = match gmres_validate(a, b, restart, tol, max_iter) {
     Ok(value) => value
     Err(error) => return Err(error)
+  }
+  if is_structurally_singular(a) {
+    return Err(@core.SparseError::StructuralSingular)
   }
   let x = Array::make(n, 0.0)
   if n == 0 {

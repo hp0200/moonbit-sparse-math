@@ -106,7 +106,8 @@ pub fn numeric_cholesky(
 ///
 /// The forward solve traverses the lower-triangular factor row by row. The
 /// backward solve uses the transpose of `L`, whose rows expose the upper
-/// triangular system `L^T x = y` directly.
+/// triangular system `L^T x = y` directly. A structurally singular sparsity
+/// pattern is rejected before numeric factorization begins.
 pub fn cholesky_solve(
   a : @core.SparseMatrix[Double],
   b : Array[Double],
@@ -122,6 +123,9 @@ pub fn cholesky_solve(
     if !numeric_cholesky_is_finite(value) {
       return Err(@core.SparseError::NumericalBreakdown)
     }
+  }
+  if is_structurally_singular(a) {
+    return Err(@core.SparseError::StructuralSingular)
   }
 
   let factor = match numeric_cholesky(a) {
