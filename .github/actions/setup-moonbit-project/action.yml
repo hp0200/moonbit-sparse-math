@@ -1,5 +1,5 @@
 name: Setup MoonBit project
-description: Install MoonBit, restore caches, and prepare the Luna-Flow dependency.
+description: Install MoonBit, restore caches, and prepare the Luna-Flow workspace.
 
 runs:
   using: composite
@@ -35,3 +35,13 @@ runs:
         repository: Luna-Flow/luna-generic
         ref: 42a52b5ce1799d1b0e7efe8bad7ea3056735245d
         path: .mooncakes/Luna-Flow/luna-generic
+
+    - name: Configure local Luna-Flow workspace
+      shell: bash
+      run: |
+        cat > moon.work <<'EOF'
+        members = [
+          ".",
+          "./.mooncakes/Luna-Flow/luna-generic",
+        ]
+        EOF

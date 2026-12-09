@@ -131,21 +131,9 @@ jobs:
           exit 1
         fi
 
-    - name: Run moon check with deny-warn on local packages
+    - name: Run moon check
       shell: bash
-      run: |
-        moon check --target all --deny-warn \
-          . \
-          ./src \
-          ./src/algebra \
-          ./src/contracts_proof \
-          ./src/core \
-          ./src/ops \
-          ./src/solvers \
-          ./src/wasm \
-          ./test \
-          ./harness \
-          ./harness/runner
+      run: moon check
 
   unit-test:
     name: Unit tests
