@@ -1,6 +1,6 @@
 import {
-  "hp0200/moonbit-sparse-math/harness" @harness,
-  "moonbitlang/core/env" @env,
+  "hp0200/moonbit-sparse-math/harness",
+  "moonbitlang/core/env",
 }
 
 pkgtype(kind: "executable")

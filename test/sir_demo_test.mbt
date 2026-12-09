@@ -15,7 +15,7 @@ test "SIR epidemic model simulation" {
   let infected : Array[Double] = [1.0, 0.0, 0.0, 0.0]
 
   println("=== 医院病区 SIR 传播模拟 ===")
-  println("初始感染分布: \{infected}")
+  println("初始感染分布: \{Repr(infected)}")
 
   // 模拟 5 天
   for day = 1; day <= 5; day = day + 1 {

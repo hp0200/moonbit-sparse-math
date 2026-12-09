@@ -1,15 +1,15 @@
 ///|
-const NEBULA_NODE_COUNT : Int = 5000
+const NEBULA_NODE_COUNT : Int32 = 5000
 
 ///|
-const NEBULA_STEP_COUNT : Int = 60
+const NEBULA_STEP_COUNT : Int32 = 60
 
 ///|
 extern "wasm" fn store_i32(address : Int32, value : Int32) =
   #|(func (param i32 i32) (i32.store (local.get 0) (local.get 1)))
 
 ///|
-fn build_nebula_graph(node_count : Int) -> @core.SparseMatrix[Double] {
+fn build_nebula_graph(node_count : Int32) -> @core.SparseMatrix[Double] {
   let values : Array[Double] = []
   let col_indices : Array[Int32] = []
   let row_ptr : Array[Int32] = [0]
@@ -31,7 +31,7 @@ fn build_nebula_graph(node_count : Int) -> @core.SparseMatrix[Double] {
     row_ptr.push(values.length())
   }
 
-  @core.SparseMatrix::{ values, col_indices, row_ptr }
+  @core.SparseMatrix::{ values, col_indices, row_ptr, }
 }
 
 ///|
@@ -40,7 +40,7 @@ fn build_nebula_graph(node_count : Int) -> @core.SparseMatrix[Double] {
 /// Returns `(linear_memory_ptr, f64_element_count)` for a row-major matrix of
 /// 60 frames x 5000 nodes. The caller can create a Float64Array view directly
 /// over the WASM memory.
-pub fn run_nebula_demo() -> (Int, Int) {
+pub fn run_nebula_demo() -> (Int32, Int32) {
   let matrix = build_nebula_graph(NEBULA_NODE_COUNT)
   let element_count = NEBULA_STEP_COUNT * NEBULA_NODE_COUNT
   let start_address = allocate_linear_bytes(element_count * 8)
@@ -67,56 +67,56 @@ pub fn run_nebula_demo() -> (Int, Int) {
 }
 
 ///|
-pub fn nebula_result_ptr(result : (Int, Int)) -> Int {
+pub fn nebula_result_ptr(result : (Int32, Int32)) -> Int32 {
   let (ptr, _) = result
   ptr
 }
 
 ///|
-pub fn nebula_result_count(result : (Int, Int)) -> Int {
+pub fn nebula_result_count(result : (Int32, Int32)) -> Int32 {
   let (_, count) = result
   count
 }
 
 ///|
-pub fn nebula_node_count() -> Int {
+pub fn nebula_node_count() -> Int32 {
   NEBULA_NODE_COUNT
 }
 
 ///|
-pub fn nebula_step_count() -> Int {
+pub fn nebula_step_count() -> Int32 {
   NEBULA_STEP_COUNT
 }
 
 ///|
-const DYN_GENERATION : Int = 0
+const DYN_GENERATION : Int32 = 0
 
 ///|
-const DYN_ROWS : Int = 1
+const DYN_ROWS : Int32 = 1
 
 ///|
-const DYN_ITERATIONS : Int = 2
+const DYN_ITERATIONS : Int32 = 2
 
 ///|
-const DYN_NNZ : Int = 3
+const DYN_NNZ : Int32 = 3
 
 ///|
-const DYN_ROW_PTR_ADDR : Int = 4
+const DYN_ROW_PTR_ADDR : Int32 = 4
 
 ///|
-const DYN_COL_INDICES_ADDR : Int = 5
+const DYN_COL_INDICES_ADDR : Int32 = 5
 
 ///|
-const DYN_ARENA_BASE : Int = 6
+const DYN_ARENA_BASE : Int32 = 6
 
 ///|
-const DYN_ARENA_CAPACITY : Int = 7
+const DYN_ARENA_CAPACITY : Int32 = 7
 
 ///|
-let dynamic_state : Array[Int] = [0, 0, 0, 0, 0, 0, 0, 0]
+let dynamic_state : Array[Int32] = [0, 0, 0, 0, 0, 0, 0, 0]
 
 ///|
-fn clamp_int(value : Int, minimum : Int, maximum : Int) -> Int {
+fn clamp_int(value : Int32, minimum : Int32, maximum : Int32) -> Int32 {
   if value < minimum {
     minimum
   } else if value > maximum {
@@ -127,13 +127,13 @@ fn clamp_int(value : Int, minimum : Int, maximum : Int) -> Int {
 }
 
 ///|
-fn align_to_8(value : Int) -> Int {
-  ((value + 7) / 8) * 8
+fn align_to_8(value : Int32) -> Int32 {
+  (value + 7) / 8 * 8
 }
 
 ///|
-fn ensure_dynamic_arena(required_bytes : Int) -> Int {
-  let rounded_bytes = ((required_bytes + 65535) / 65536) * 65536
+fn ensure_dynamic_arena(required_bytes : Int32) -> Int32 {
+  let rounded_bytes = (required_bytes + 65535) / 65536 * 65536
   if dynamic_state[DYN_ARENA_BASE] != 0 &&
     required_bytes <= dynamic_state[DYN_ARENA_CAPACITY] {
     return dynamic_state[DYN_ARENA_BASE]
@@ -149,17 +149,17 @@ fn ensure_dynamic_arena(required_bytes : Int) -> Int {
 
 ///|
 fn build_dynamic_offsets(
-  nodes_count : Int,
-  degree : Int,
-  generation : Int,
-) -> Array[Int] {
-  let offsets : Array[Int] = []
+  nodes_count : Int32,
+  degree : Int32,
+  generation : Int32,
+) -> Array[Int32] {
+  let offsets : Array[Int32] = []
   let seen : Array[Bool] = Array::make(nodes_count, false)
   offsets.push(0)
   seen[0] = true
 
   let pair_count = (degree - 1) / 2
-  let local_pair_target = (pair_count * 2) / 3
+  let local_pair_target = pair_count * 2 / 3
   let mut distance = 1
   while distance < nodes_count && offsets.length() < 1 + local_pair_target * 2 {
     if !seen[distance] {
@@ -178,7 +178,7 @@ fn build_dynamic_offsets(
   let mut scan = 0
   while offsets.length() < degree && scan < nodes_count * 4 {
     let jump = 1 +
-      ((scan * 7919 + generation * 104729 + pair_count * 31337) % max_jump)
+      (scan * 7919 + generation * 104729 + pair_count * 31337) % max_jump
     if !seen[jump] {
       seen[jump] = true
       offsets.push(jump)
@@ -210,16 +210,18 @@ fn build_dynamic_offsets(
 
 ///|
 fn build_dynamic_graph(
-  nodes_count : Int,
-  sparsity_factor : Int,
-  generation : Int,
-) -> (@core.SparseMatrix[Double], Int) {
-  let average_degree = (nodes_count * sparsity_factor) / 1000
+  nodes_count : Int32,
+  sparsity_factor : Int32,
+  generation : Int32,
+) -> (@core.SparseMatrix[Double], Int32) {
+  let average_degree = nodes_count * sparsity_factor / 1000
   let mut degree = if average_degree < 3 { 3 } else { average_degree }
   if degree % 2 == 0 {
     degree = degree + 1
   }
-  let max_degree = if nodes_count % 2 == 0 { nodes_count - 1 } else {
+  let max_degree = if nodes_count % 2 == 0 {
+    nodes_count - 1
+  } else {
     nodes_count - 2
   }
   if degree > max_degree {
@@ -244,7 +246,7 @@ fn build_dynamic_graph(
     row_ptr[row + 1] = values.length()
   }
 
-  (@core.SparseMatrix::{ values, col_indices, row_ptr }, degree)
+  (@core.SparseMatrix::{ values, col_indices, row_ptr, }, degree)
 }
 
 ///|
@@ -256,10 +258,10 @@ fn build_dynamic_graph(
 /// of doubles. The CSR structure and graph metadata are exposed through the
 /// `dynamic_*` accessors below.
 pub fn compute_dynamic_graph(
-  nodes_count : Int,
-  sparsity_factor : Int,
-  iterations : Int,
-) -> (Int, Int) {
+  nodes_count : Int32,
+  sparsity_factor : Int32,
+  iterations : Int32,
+) -> (Int32, Int32) {
   let nodes = clamp_int(nodes_count, 8, 20000)
   let sparsity = clamp_int(sparsity_factor, 1, 50)
   let step_count = clamp_int(iterations, 1, 240)
@@ -294,7 +296,8 @@ pub fn compute_dynamic_graph(
   let row_ptr_bytes = (nodes + 1) * 4
   let col_indices_bytes = nnz * 4
   let required = align_to_8(energy_bytes) +
-    align_to_8(row_ptr_bytes) + align_to_8(col_indices_bytes)
+    align_to_8(row_ptr_bytes) +
+    align_to_8(col_indices_bytes)
   let base = ensure_dynamic_arena(required)
   let energy_addr = base
   let row_ptr_addr = energy_addr + align_to_8(energy_bytes)
@@ -320,38 +323,38 @@ pub fn compute_dynamic_graph(
 }
 
 ///|
-pub fn dynamic_result_ptr(result : (Int, Int)) -> Int {
+pub fn dynamic_result_ptr(result : (Int32, Int32)) -> Int32 {
   let (ptr, _) = result
   ptr
 }
 
 ///|
-pub fn dynamic_result_count(result : (Int, Int)) -> Int {
+pub fn dynamic_result_count(result : (Int32, Int32)) -> Int32 {
   let (_, count) = result
   count
 }
 
 ///|
-pub fn dynamic_graph_rows() -> Int {
+pub fn dynamic_graph_rows() -> Int32 {
   dynamic_state[DYN_ROWS]
 }
 
 ///|
-pub fn dynamic_graph_iterations() -> Int {
+pub fn dynamic_graph_iterations() -> Int32 {
   dynamic_state[DYN_ITERATIONS]
 }
 
 ///|
-pub fn dynamic_graph_nnz() -> Int {
+pub fn dynamic_graph_nnz() -> Int32 {
   dynamic_state[DYN_NNZ]
 }
 
 ///|
-pub fn dynamic_row_ptr_addr() -> Int {
+pub fn dynamic_row_ptr_addr() -> Int32 {
   dynamic_state[DYN_ROW_PTR_ADDR]
 }
 
 ///|
-pub fn dynamic_col_indices_addr() -> Int {
+pub fn dynamic_col_indices_addr() -> Int32 {
   dynamic_state[DYN_COL_INDICES_ADDR]
 }

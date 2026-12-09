@@ -66,6 +66,9 @@ pub(all) enum SparseError {
   NumericalBreakdown
   NotConverged
 }
+pub fn SparseError::equal(Self, Self) -> Bool
+pub fn SparseError::not_equal(Self, Self) -> Bool
+pub fn SparseError::to_repr(Self) -> @debug.Repr
 
 pub(all) struct SparseMatrix[T] {
   values : Array[T]

@@ -21,6 +21,7 @@ fn external_baseline_read_text(path : String) -> Result[String, String] {
 }
 
 ///|
+#cfg(any(target="native", target="wasm"))
 fn external_baseline_tolerance(expected : Double, actual : Double) -> Double {
   let scale = if expected.abs() > actual.abs() {
     expected.abs()

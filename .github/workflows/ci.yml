@@ -35,7 +35,7 @@ jobs:
       run: moon test
 
   lint:
-    name: Lint and historic drift visibility
+    name: Lint
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
@@ -131,37 +131,9 @@ jobs:
           exit 1
         fi
 
-    - name: Run moon check and report historic warnings
+    - name: Run moon check with deny-warn
       shell: bash
-      run: |
-        set -euo pipefail
-        set +e
-        moon check --no-mbti 2>&1 | tee moon-check.log
-        check_exit=${PIPESTATUS[0]}
-        set -e
-
-        warnings=$(grep -oE '\([0-9]+ warnings,' moon-check.log | tail -1 | grep -oE '[0-9]+' || true)
-        errors=$(grep -oE '[0-9]+ errors\)' moon-check.log | tail -1 | grep -oE '[0-9]+' || true)
-        warnings=${warnings:-$(grep -c '^Warning: \[' moon-check.log || true)}
-        errors=${errors:-0}
-        if [[ "${check_exit}" -ne 0 && "${errors}" -eq 0 ]]; then
-          errors=1
-        fi
-
-        echo "warnings: ${warnings} (See also: #44)"
-        echo "errors: ${errors}"
-        if [[ "${warnings}" -gt 0 ]]; then
-          echo "::warning title=moon check historic warnings::${warnings} warning(s); See also #44 https://github.com/hp0200/moonbit-sparse-math/issues/44"
-        fi
-        {
-          echo "### moon check"
-          echo "- warnings: ${warnings} (See also: [#44](https://github.com/hp0200/moonbit-sparse-math/issues/44))"
-          echo "- errors: ${errors}"
-        } >> "${GITHUB_STEP_SUMMARY}"
-
-        if [[ "${check_exit}" -ne 0 || "${errors}" -ne 0 ]]; then
-          exit 1
-        fi
+      run: moon check --deny-warn
 
   unit-test:
     name: Unit tests

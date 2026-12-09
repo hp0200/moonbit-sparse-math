@@ -30,7 +30,18 @@ pub(all) struct Complex {
   real : Double
   imag : Double
 }
+pub fn Complex::add(Self, Self) -> Self
+pub fn Complex::div(Self, Self) -> Self
+pub fn Complex::equal(Self, Self) -> Bool
+pub fn Complex::inv(Self) -> Self
+pub fn Complex::mul(Self, Self) -> Self
+pub fn Complex::neg(Self) -> Self
 pub fn Complex::new(Double, Double) -> Self
+pub fn Complex::not_equal(Self, Self) -> Bool
+pub fn Complex::one() -> Self
+pub fn Complex::sub(Self, Self) -> Self
+pub fn Complex::to_repr(Self) -> @debug.Repr
+pub fn Complex::zero() -> Self
 pub impl @luna-generic.AddGroup for Complex
 pub impl @luna-generic.AddMonoid for Complex
 pub impl @luna-generic.Field for Complex
