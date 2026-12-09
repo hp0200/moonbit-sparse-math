@@ -24,7 +24,9 @@ pub using @ops {matmul}
 pub using @solvers {
   build_elimination_tree,
   cg_solve,
+  cholesky_solve,
   gmres_solve,
+  numeric_cholesky,
   pcg_solve,
   symbolic_cholesky,
 }

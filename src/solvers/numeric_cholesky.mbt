@@ -1,0 +1,170 @@
+///|
+fn numeric_cholesky_is_finite(value : Double) -> Bool {
+  !value.is_nan() && !value.is_inf()
+}
+
+///|
+/// Computes the numeric lower-triangular Cholesky factor of an SPD matrix.
+///
+/// The symbolic pattern is computed first and reused as the exact storage
+/// layout for the numeric factor. Rows of `L` are then filled from left to
+/// right using previously computed rows. The function returns
+/// `NumericalBreakdown` before taking a square root of a non-positive pivot or
+/// propagating a non-finite intermediate value.
+pub fn numeric_cholesky(
+  a : @core.SparseMatrix[Double],
+) -> Result[@core.SparseMatrix[Double], @core.SparseError] {
+  let pattern = match symbolic_cholesky(a) {
+    Ok(value) => value
+    Err(error) => return Err(error)
+  }
+  let n = pattern.row_ptr.length() - 1
+  let values : Array[Double] = Array::make(pattern.values.length(), 0.0)
+  let factor = @core.SparseMatrix::{
+    values,
+    col_indices: pattern.col_indices,
+    row_ptr: pattern.row_ptr,
+  }
+  if n == 0 {
+    return Ok(factor)
+  }
+
+  let row_slot : Array[Int32] = Array::make(n, -1)
+  let row_stamp : Array[Int32] = Array::make(n, -1)
+  let input_row_values : Array[Double] = Array::make(n, 0.0)
+  let input_row_stamp : Array[Int32] = Array::make(n, -1)
+
+  for row = 0; row < n; row = row + 1 {
+    for position = a.row_ptr[row]
+        position < a.row_ptr[row + 1]
+        position = position + 1 {
+      let col = a.col_indices[position]
+      if input_row_stamp[col] != row {
+        input_row_stamp[col] = row
+        input_row_values[col] = 0.0
+      }
+      input_row_values[col] = input_row_values[col] + a.values[position]
+    }
+
+    let start = factor.row_ptr[row]
+    let end = factor.row_ptr[row + 1]
+    let diagonal_position = end - 1
+    for position = start; position < end; position = position + 1 {
+      let col = factor.col_indices[position]
+      row_stamp[col] = row
+      row_slot[col] = position
+    }
+
+    for position = start; position < diagonal_position; position = position + 1 {
+      let col = factor.col_indices[position]
+      let mut sum = if input_row_stamp[col] == row {
+        input_row_values[col]
+      } else {
+        0.0
+      }
+      let pivot_position = factor.row_ptr[col + 1] - 1
+      for entry = factor.row_ptr[col]; entry < pivot_position; entry = entry + 1 {
+        let previous = factor.col_indices[entry]
+        if row_stamp[previous] == row {
+          sum = sum - values[row_slot[previous]] * values[entry]
+        }
+      }
+
+      let pivot = values[pivot_position]
+      if !numeric_cholesky_is_finite(pivot) || pivot <= 0.0 {
+        return Err(@core.SparseError::NumericalBreakdown)
+      }
+      values[position] = sum / pivot
+      if !numeric_cholesky_is_finite(values[position]) {
+        return Err(@core.SparseError::NumericalBreakdown)
+      }
+    }
+
+    let mut diagonal = if input_row_stamp[row] == row {
+      input_row_values[row]
+    } else {
+      0.0
+    }
+    for position = start; position < diagonal_position; position = position + 1 {
+      diagonal = diagonal - values[position] * values[position]
+    }
+    if !numeric_cholesky_is_finite(diagonal) || diagonal <= 0.0 {
+      return Err(@core.SparseError::NumericalBreakdown)
+    }
+    let root = diagonal.sqrt()
+    if !numeric_cholesky_is_finite(root) {
+      return Err(@core.SparseError::NumericalBreakdown)
+    }
+    values[diagonal_position] = root
+  }
+
+  Ok(factor)
+}
+
+///|
+/// Solves `A x = b` by sparse Cholesky factorization and triangular solves.
+///
+/// The forward solve traverses the lower-triangular factor row by row. The
+/// backward solve uses the transpose of `L`, whose rows expose the upper
+/// triangular system `L^T x = y` directly.
+pub fn cholesky_solve(
+  a : @core.SparseMatrix[Double],
+  b : Array[Double],
+) -> Result[Array[Double], @core.SparseError] {
+  if a.row_ptr.length() == 0 {
+    return Err(@core.SparseError::DimensionMismatch)
+  }
+  let n = a.row_ptr.length() - 1
+  if b.length() != n {
+    return Err(@core.SparseError::DimensionMismatch)
+  }
+  for value in b {
+    if !numeric_cholesky_is_finite(value) {
+      return Err(@core.SparseError::NumericalBreakdown)
+    }
+  }
+
+  let factor = match numeric_cholesky(a) {
+    Ok(value) => value
+    Err(error) => return Err(error)
+  }
+  let y : Array[Double] = Array::make(n, 0.0)
+  for row = 0; row < n; row = row + 1 {
+    let start = factor.row_ptr[row]
+    let diagonal_position = factor.row_ptr[row + 1] - 1
+    let mut sum = b[row]
+    for position = start; position < diagonal_position; position = position + 1 {
+      sum = sum - factor.values[position] * y[factor.col_indices[position]]
+    }
+    let diagonal = factor.values[diagonal_position]
+    if !numeric_cholesky_is_finite(diagonal) || diagonal <= 0.0 {
+      return Err(@core.SparseError::NumericalBreakdown)
+    }
+    y[row] = sum / diagonal
+    if !numeric_cholesky_is_finite(y[row]) {
+      return Err(@core.SparseError::NumericalBreakdown)
+    }
+  }
+
+  let upper = @core.transpose(factor)
+  let x : Array[Double] = Array::make(n, 0.0)
+  let mut row = n - 1
+  while row >= 0 {
+    let start = upper.row_ptr[row]
+    let end = upper.row_ptr[row + 1]
+    let diagonal = upper.values[start]
+    if !numeric_cholesky_is_finite(diagonal) || diagonal <= 0.0 {
+      return Err(@core.SparseError::NumericalBreakdown)
+    }
+    let mut sum = y[row]
+    for position = start + 1; position < end; position = position + 1 {
+      sum = sum - upper.values[position] * x[upper.col_indices[position]]
+    }
+    x[row] = sum / diagonal
+    if !numeric_cholesky_is_finite(x[row]) {
+      return Err(@core.SparseError::NumericalBreakdown)
+    }
+    row = row - 1
+  }
+  Ok(x)
+}
