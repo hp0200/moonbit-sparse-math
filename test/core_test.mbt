@@ -151,11 +151,11 @@ test "cg_solve returns dimension mismatch without panicking" {
 }
 
 ///|
-test "cg_solve reports numerical breakdown on zero matrix" {
+test "cg_solve reports structural singularity on zero matrix" {
   let csr = @core.from_dense([[0.0, 0.0], [0.0, 0.0]], 0.0)
   match @solvers.cg_solve(csr, [1.0, 1.0], 1.0e-12) {
     Ok(_) => fail("zero matrix must be rejected")
-    Err(@core.NumericalBreakdown) => assert_eq(true, true)
+    Err(@core.StructuralSingular) => assert_eq(true, true)
     Err(_) => fail("unexpected sparse error")
   }
 }

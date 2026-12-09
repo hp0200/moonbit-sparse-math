@@ -14,9 +14,13 @@ pub fn cholesky_solve(@core.SparseMatrix[Double], Array[Double]) -> Result[Array
 
 pub fn gmres_solve(@core.SparseMatrix[Double], Array[Double], Int32, Double, Int32) -> Result[Array[Double], @core.SparseError]
 
+pub fn is_structurally_singular(@core.SparseMatrix[Double]) -> Bool
+
 pub fn numeric_cholesky(@core.SparseMatrix[Double]) -> Result[@core.SparseMatrix[Double], @core.SparseError]
 
 pub fn pcg_solve(@core.SparseMatrix[Double], Array[Double], Double, Int32) -> Result[Array[Double], String]
+
+pub fn structural_rank(@core.SparseMatrix[Double]) -> Int32
 
 pub fn symbolic_cholesky(@core.SparseMatrix[Double]) -> Result[@core.SparseMatrix[Double], @core.SparseError]
 

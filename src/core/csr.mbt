@@ -4,6 +4,7 @@ pub(all) enum SparseError {
   DimensionMismatch
   NumericalBreakdown
   NotConverged
+  StructuralSingular
 }
 
 ///|
