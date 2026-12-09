@@ -17,6 +17,7 @@ extern "wasm" fn allocate_linear_bytes(byte_count : Int32) -> Int32 =
   #|  (i32.shl (local.get $old_pages) (i32.const 16)))
 
 ///|
+#export_name("run_sir_web_zero_copy")
 pub fn run_sir_web_zero_copy() -> (Int32, Int32) {
   let days = 30
   let nodes = 10
@@ -61,12 +62,14 @@ pub fn run_sir_web_zero_copy() -> (Int32, Int32) {
 }
 
 ///|
+#export_name("sir_result_ptr")
 pub fn sir_result_ptr(result : (Int32, Int32)) -> Int32 {
   let (ptr, _) = result
   ptr
 }
 
 ///|
+#export_name("sir_result_count")
 pub fn sir_result_count(result : (Int32, Int32)) -> Int32 {
   let (_, count) = result
   count
