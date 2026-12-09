@@ -2,6 +2,8 @@ import {
   "hp0200/moonbit-sparse-math/src/core",
 }
 
+pkgtype(kind: "foreign_library")
+
 supported_targets = "wasm+wasm-gc"
 
 options(
