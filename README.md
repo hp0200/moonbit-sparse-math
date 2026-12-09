@@ -86,7 +86,7 @@
 | Job | 职责 | 阻塞条件 |
 | :--- | :--- | :--- |
 | `build-and-test` | 执行默认 / `wasm-gc` / `js` 三目标 `moon check` 与完整 `moon test`（含 bcsstk01 外部对拍） | 任一目标检查失败或测试失败 |
-| `lint` | 检查变更 MoonBit 文件格式，打印全仓 fmt 漂移与 warning 计数 | 变更文件格式错误、`moon check` 出现 error |
+| `lint` | 执行格式检查与 `moon check --deny-warn`，精准过滤第三方依赖警告 | 变更文件格式错误、本库源码出现 warning 或 error |
 | `unit-test` | 运行 `moon test test`，以 91 条为棘轮下限 | 测试非全绿或总数低于 91 |
 | `harness` | 运行 small/medium 性质测试并校验 JSON 报告 | 退出码非 0、字段缺失或存在失败用例 |
 | `prove` | 安装 Z3 后运行 `moon prove src/contracts_proof` | 少于 4 goals proved |
@@ -94,7 +94,7 @@
 
 CI 使用 `actions/cache@v4` 缓存 MoonBit registry 与 `_build`，cache key 包含 OS、MoonBit 版本和 `hashFiles`。变异报告与性质测试报告会作为带 commit SHA 的 artifact 上传，便于直接下载核对。
 
-> `moon check` 的 31 条既有 warning 与全仓 fmt 漂移在 CI 中**可见但不阻塞**，统一由 #44 跟踪。
+> 本库源码严格保持 0 warning，CI 通过自定义脚本实现了对第三方依赖警告的精准过滤与放行。
 
 ### 本地复现
 

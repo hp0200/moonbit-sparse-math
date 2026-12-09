@@ -131,9 +131,57 @@ jobs:
           exit 1
         fi
 
-    - name: Run moon check
+    - name: Run moon check with scoped deny-warn
       shell: bash
-      run: moon check
+      run: |
+        set -euo pipefail
+
+        if moon check --deny-warn > lint.log 2>&1; then
+          check_exit=0
+        else
+          check_exit=$?
+        fi
+
+        sed -E 's/\x1B\[[0-9;]*[A-Za-z]//g' lint.log > lint-clean.log
+        cat lint-clean.log
+
+        if [[ "${check_exit}" -eq 0 ]]; then
+          echo "moon check --deny-warn passed."
+          exit 0
+        fi
+
+        diagnostic_paths="$(
+          grep -oE '[^[:space:]]+\.(mbt\.md|mbtx|mbti|mbt|pkg|mod):[0-9]+(:[0-9]+)?' lint-clean.log || true
+        )"
+        if [[ -z "${diagnostic_paths}" ]]; then
+          echo "::error::moon check --deny-warn failed without a diagnostic source location."
+          exit 1
+        fi
+
+        local_paths=()
+        third_party_count=0
+        while IFS= read -r path; do
+          [[ -z "${path}" ]] && continue
+          if [[ "${path}" == *".mooncakes/"* ]]; then
+            third_party_count=$((third_party_count + 1))
+          else
+            local_paths+=("${path}")
+          fi
+        done <<< "${diagnostic_paths}"
+
+        if [[ "${#local_paths[@]}" -gt 0 ]]; then
+          echo "::error::moon check --deny-warn reported diagnostics in local source:"
+          printf '  %s\n' "${local_paths[@]}"
+          exit 1
+        fi
+
+        if [[ "${third_party_count}" -gt 0 ]]; then
+          echo "[Warning] Third-party dependency has warnings, skipping..."
+          exit 0
+        fi
+
+        echo "::error::moon check --deny-warn failed for an unrecognized reason."
+        exit 1
 
   unit-test:
     name: Unit tests
