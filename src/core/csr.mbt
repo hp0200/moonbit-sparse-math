@@ -7,6 +7,12 @@ pub(all) enum SparseError {
 }
 
 ///|
+pub extend SparseError with Eq::{equal, not_equal}
+
+///|
+pub extend SparseError with Debug::{to_repr}
+
+///|
 pub(all) struct SparseMatrix[T] {
   values : Array[T]
   col_indices : Array[Int32]
@@ -89,6 +95,7 @@ pub fn[T : @luna_generic.Ring] spmv(
 }
 
 ///|
+#warnings("-alert_experimental")
 pub fn spmv_simd(
   csr : SparseMatrix[Double],
   x : Array[Double],

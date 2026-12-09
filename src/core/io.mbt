@@ -151,6 +151,7 @@ fn parse_mtx_text(content : String) -> Result[SparseMatrix[Double], String] {
 }
 
 ///|
+#warnings("-alert_internal")
 #cfg(any(target="native", target="wasm"))
 fn read_mtx_file(path : String) -> Result[String, String] {
   let text : Array[String] = [""]
@@ -172,6 +173,7 @@ fn read_mtx_file(path : String) -> Result[String, String] {
 }
 
 ///|
+#warnings("-alert_internal")
 #cfg(any(target="native", target="wasm"))
 fn write_mtx_file(path : String, content : String) -> Result[Unit, String] {
   let errors : Array[String] = []

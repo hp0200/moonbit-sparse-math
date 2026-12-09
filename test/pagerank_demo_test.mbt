@@ -20,5 +20,5 @@ test "pagerank demo" {
     pr = next_pr
   }
 
-  println("Final PageRank after 20 iterations: \{pr}")
+  println("Final PageRank after 20 iterations: \{Repr(pr)}")
 }
