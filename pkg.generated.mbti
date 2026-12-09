@@ -11,6 +11,8 @@ pub fn build_elimination_tree(@core.SparseMatrix[Double]) -> Array[Int32]
 
 pub fn cg_solve(@core.SparseMatrix[Double], Array[Double], Double) -> Result[Array[Double], @core.SparseError]
 
+pub fn cholesky_solve(@core.SparseMatrix[Double], Array[Double]) -> Result[Array[Double], @core.SparseError]
+
 pub fn[T : @luna-generic.Ring] coo_to_csc(@core.CooMatrix[T]) -> @core.CscMatrix[T]
 
 pub fn[T] csc_to_coo(@core.CscMatrix[T]) -> @core.CooMatrix[T]
@@ -32,6 +34,8 @@ pub fn gmres_solve(@core.SparseMatrix[Double], Array[Double], Int32, Double, Int
 pub fn is_diagonally_dominant(@core.SparseMatrix[Double]) -> Bool
 
 pub fn[T : @luna-generic.Ring + Eq] matmul(@core.SparseMatrix[T], @core.SparseMatrix[T]) -> Result[@core.SparseMatrix[T], @core.SparseError]
+
+pub fn numeric_cholesky(@core.SparseMatrix[Double]) -> Result[@core.SparseMatrix[Double], @core.SparseError]
 
 pub fn pcg_solve(@core.SparseMatrix[Double], Array[Double], Double, Int32) -> Result[Array[Double], String]
 
