@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.6.0] - 2026-12-09
+### Added
+- Added elimination tree construction and symbolic Cholesky factorization, including fill-in prediction for sparse SPD matrices.
+- Added numeric Cholesky factorization (`numeric_cholesky`) and the direct solver (`cholesky_solve`) with forward/backward substitution for exact SPD solves.
+- Non-positive pivots and non-finite intermediates now return `SparseError::NumericalBreakdown` without producing NaN.
+
 ## [0.5.0] - 2026-12-01
 ### Added
 - Added a restarted GMRES solver with Arnoldi orthogonalization and Givens rotations, providing full support for non-symmetric sparse linear systems.
