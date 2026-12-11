@@ -182,3 +182,20 @@ test "benchmark spmv scalar vs simd 1000x1000" (b : @bench.T) {
 
   b.bench(name="spmv_simd", fn() { b.keep(@core.spmv_simd(matrix, x)) })
 }
+
+///|
+test "benchmark sell c sigma spmv 1000x1000" (b : @bench.T) {
+  let matrix = generate_random_csr(1000, 1L)
+  let x = Array::make(1000, 1.0)
+  let sell = @core.csr_to_sell(matrix, 2)
+
+  assert_eq(@core.spmv_sell_simd(sell, x).length(), 1000)
+
+  b.bench(name="spmv_csr_scalar_for_sell", fn() {
+    b.keep(@core.spmv(matrix, x).unwrap())
+  })
+  b.bench(name="spmv_sell_scalar", fn() {
+    b.keep(@core.spmv_sell_scalar(sell, x))
+  })
+  b.bench(name="spmv_sell_simd", fn() { b.keep(@core.spmv_sell_simd(sell, x)) })
+}
