@@ -357,7 +357,7 @@ jobs:
           echo "::error::Missing mutation report: ${report}"
           exit 1
         fi
-        minimum_killed=36
+        minimum_killed=52
         minimum_score=0.8
         jq -e --argjson minimum_killed "${minimum_killed}" --argjson minimum_score "${minimum_score}" '
           (.total >= $minimum_killed)

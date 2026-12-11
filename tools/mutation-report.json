@@ -1,34 +1,34 @@
 {
-  "label": "final",
-  "generated_at": "2026-11-28T09:09:55.713374+00:00",
-  "started_at": "2026-11-28T09:09:24.326566+00:00",
+  "label": "release-v0.7.0",
+  "generated_at": "2026-12-11T05:04:07.445710+00:00",
+  "started_at": "2026-12-11T05:03:10.599497+00:00",
   "command": "moon test",
   "baseline": {
     "skipped": false,
     "exit_code": 0,
-    "duration": "125ms",
+    "duration": "1094ms",
     "passed": true,
-    "output_tail": "=== 医院病区 SIR 传播模拟 ===\n初始感染分布: [1, 0, 0, 0]\n第 1 天模拟完成\n第 2 天模拟完成\n第 3 天模拟完成\n第 4 天模拟完成\n第 5 天模拟完成\nFinal PageRank after 20 iterations: [0.38777626659975784, 0.21479839439841172, 0.3973865794707458]\n=== 医疗病区患者流转稀疏矩阵示例 ===\n本次模拟包含 4 个病区。\n矩阵健康度诊断结果：健康：矩阵对角占优，病区流转网络具有稳定收敛趋势。\n当前患者分布：\n心内科：120 人\n呼吸科：80 人\n康复科：60 人\n急诊观察区：40 人\n下一轮病区患者预测：\n心内科：109 人\n呼吸科：80 人\n康复科：64 人\n急诊观察区：52 人\nPCG 线性方程组求解成功，解向量如下：\nx[0] = 0.2222222222222222\nx[1] = 0.11111111111111113\nx[2] = 1.4444444444444444\n=== 示例执行结束 ===\n=========== 医疗稀疏矩阵演示 ===========\n1. 原始数据已输入 (4x4矩阵)\n2. 数据已极限压缩为 CSR 格式！\n提取出的非零数值: [5, 1, 1, 6, 2, 2, 7, 1, 1, 8]\n对应的列索引: [0, 1, 0, 1, 2, 1, 2, 3, 2, 3]\n3. 智能诊断结果: Good\n4. 今天的各病区人数: [10, 20, 30, 40]\n   第二天的预测人数: [70, 190, 290, 350]\n========================================\nTotal tests: 91, passed: 91, failed: 0.\n"
+    "output_tail": "=== 医院病区 SIR 传播模拟 ===\n初始感染分布: [1, 0, 0, 0]\n第 1 天模拟完成\n第 2 天模拟完成\n第 3 天模拟完成\n第 4 天模拟完成\n第 5 天模拟完成\nFinal PageRank after 20 iterations: [0.38777626659975784, 0.21479839439841172, 0.3973865794707458]\n=== 医疗病区患者流转稀疏矩阵示例 ===\n本次模拟包含 4 个病区。\n矩阵健康度诊断结果：健康：矩阵对角占优，病区流转网络具有稳定收敛趋势。\n当前患者分布：\n心内科：120 人\n呼吸科：80 人\n康复科：60 人\n急诊观察区：40 人\n下一轮病区患者预测：\n心内科：109 人\n呼吸科：80 人\n康复科：64 人\n急诊观察区：52 人\nPCG 线性方程组求解成功，解向量如下：\nx[0] = 0.2222222222222222\nx[1] = 0.11111111111111113\nx[2] = 1.4444444444444444\n=== 示例执行结束 ===\n=========== 医疗稀疏矩阵演示 ===========\n1. 原始数据已输入 (4x4矩阵)\n2. 数据已极限压缩为 CSR 格式！\n提取出的非零数值: [5, 1, 1, 6, 2, 2, 7, 1, 1, 8]\n对应的列索引: [0, 1, 0, 1, 2, 1, 2, 3, 2, 3]\n3. 智能诊断结果: Good\n4. 今天的各病区人数: [10, 20, 30, 40]\n   第二天的预测人数: [70, 190, 290, 350]\n========================================\nTotal tests: 125, passed: 125, failed: 0.\n"
   },
-  "total": 36,
-  "killed": 36,
+  "total": 52,
+  "killed": 52,
   "survived": 0,
   "mutation_score": 1.0,
   "mutation_percent": 100.0,
   "by_operator": {
     "arithmetic": {
-      "total": 6,
-      "killed": 6,
+      "total": 7,
+      "killed": 7,
       "survived": 0
     },
     "relational": {
-      "total": 6,
-      "killed": 6,
+      "total": 16,
+      "killed": 16,
       "survived": 0
     },
     "boundary": {
-      "total": 6,
-      "killed": 6,
+      "total": 8,
+      "killed": 8,
       "survived": 0
     },
     "accumulation": {
@@ -37,13 +37,13 @@
       "survived": 0
     },
     "logical": {
-      "total": 6,
-      "killed": 6,
+      "total": 7,
+      "killed": 7,
       "survived": 0
     },
     "data": {
-      "total": 6,
-      "killed": 6,
+      "total": 8,
+      "killed": 8,
       "survived": 0
     }
   },
@@ -77,6 +77,21 @@
       "total": 6,
       "killed": 6,
       "survived": 0
+    },
+    "src/solvers/solver.mbt": {
+      "total": 5,
+      "killed": 5,
+      "survived": 0
+    },
+    "src/solvers/gmres.mbt": {
+      "total": 3,
+      "killed": 3,
+      "survived": 0
+    },
+    "src/core/io.mbt": {
+      "total": 8,
+      "killed": 8,
+      "survived": 0
     }
   },
   "mutants": [
@@ -92,8 +107,8 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "594ms",
-      "output_tail": "rning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\demo_test.mbt:24:27 ]\n    │\n 24 │   println(\"   第二天的预测人数: \\{next_day}\")\n    │                                   ────┬───  \n    │                                       ╰───── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\nWarning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\pagerank_demo_test.mbt:23:50 ]\n    │\n 23 │   println(\"Final PageRank after 20 iterations: \\{pr}\")\n    │                                                  ─┬  \n    │                                                   ╰── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\nWarning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\sir_demo_test.mbt:18:22 ]\n    │\n 18 │   println(\"初始感染分布: \\{infected}\")\n    │                            ────┬───  \n    │                                ╰───── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\n"
+      "duration": "797ms",
+      "output_tail": "输入 (4x4矩阵)\n2. 数据已极限压缩为 CSR 格式！\n提取出的非零数值: [5, 1, 1, 6, 2, 2, 7, 1, 1, 8]\n对应的列索引: [0, 1, 0, 1, 2, 1, 2, 3, 2, 3]\n3. 智能诊断结果: Good\n4. 今天的各病区人数: [10, 20, 30, 40]\n   第二天的预测人数: [70, 190, 290, 350]\n========================================\n[hp0200/moonbit-sparse-math] test test/property_harness_test.mbt:2 (\"property harness small corpus has no failures\") failed: test/property_harness_test.mbt:8:3-8:30@hp0200/moonbit-sparse-math FAILED: `12 != 0`\ndiff:\n-12 +0\n[hp0200/moonbit-sparse-math] test test/fuzzing_test.mbt:28 (\"fuzzing sparse matmul against brute force\") failed: test/fuzzing_test.mbt:78:5-78:53@hp0200/moonbit-sparse-math FAILED: `[[2]] != [[-2]]`\ndiff:\n-[[2]] +[[-2]]\n[hp0200/moonbit-sparse-math] test test/core_test.mbt:175 (\"spgemm matmul basic\") failed: test/core_test.mbt:184:3-184:56@hp0200/moonbit-sparse-math FAILED: `[[-14, -12], [-15, -18]] != [[14, 12], [15, 18]]`\ndiff:\n-[[-14, -12], [-15, -18]] +[[14, 12], [15, 18]]\n[hp0200/moonbit-sparse-math] test test/core_test.mbt:188 (\"spgemm cancellation to zero\") failed: test/core_test.mbt:196:3-196:42@hp0200/moonbit-sparse-math FAILED: `[-1, 1, -1] != [1, -1, 1]`\ndiff:\n-[-1, 1, -1] +[1, -1, 1]\nTotal tests: 125, passed: 121, failed: 4.\n"
     },
     {
       "id": "arith-02",
@@ -107,7 +122,7 @@
       "status": "killed",
       "failure_kind": "build_failure",
       "exit_code": 1,
-      "duration": "281ms",
+      "duration": "187ms",
       "output_tail": "Error: [4018]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\src\\ops\\spgemm.mbt:46:43 ]\n    │\n 46 │         acc[b_col] = acc[b_col] + a_value / b.values[b_pos]\n    │                                           ┬  \n    │                                           ╰── Type T does not implement trait Div: Div is missing from its declaration\n────╯\n"
     },
     {
@@ -116,14 +131,14 @@
       "operator": "arithmetic",
       "operator_label": "算术",
       "mutation": "+ -> -",
-      "line": 81,
+      "line": 90,
       "original": "sum = sum + csr.values[k] * x[col]",
       "mutated": "sum = sum - csr.values[k] * x[col]",
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "938ms",
-      "output_tail": "rning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\demo_test.mbt:24:27 ]\n    │\n 24 │   println(\"   第二天的预测人数: \\{next_day}\")\n    │                                   ────┬───  \n    │                                       ╰───── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\nWarning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\pagerank_demo_test.mbt:23:50 ]\n    │\n 23 │   println(\"Final PageRank after 20 iterations: \\{pr}\")\n    │                                                  ─┬  \n    │                                                   ╰── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\nWarning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\sir_demo_test.mbt:18:22 ]\n    │\n 18 │   println(\"初始感染分布: \\{infected}\")\n    │                            ────┬───  \n    │                                ╰───── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\n"
+      "duration": "1172ms",
+      "output_tail": "\"spmv with Float matrix\") failed: test/core_test.mbt:287:3-287:29@hp0200/moonbit-sparse-math FAILED: `[-14, -15] != [14, 15]`\ndiff:\n-[-14, -15] +[14, 15]\n[hp0200/moonbit-sparse-math] test test/core_test.mbt:313 (\"spmv with Complex[Double] matrix\") failed: test/core_test.mbt:327:3-327:72@hp0200/moonbit-sparse-math FAILED: `false != true`\ndiff:\n-false +true\n[hp0200/moonbit-sparse-math] test test/core_test.mbt:333 (\"spmv simd matches scalar\") failed: test/core_test.mbt:345:3-345:47@hp0200/moonbit-sparse-math FAILED: `[0, 2, 14, 30, 55] != [0, -2, -14, -30, -55]`\ndiff:\n[0, -2 +-2, -14 +-14, -30 +-30, -55 +-55]\n[hp0200/moonbit-sparse-math] test test/contracts_test.mbt:54 (\"contracts: PCG respects bounds and reduces residual\") failed: test/contracts_test.mbt:60:21-60:60@hp0200/moonbit-sparse-math FAILED: PCG contract failed: C6: search direction is not positive definite\n[hp0200/moonbit-sparse-math] test test/contracts_test.mbt:71 (\"contracts: PCG handles an already converged initial guess\") failed: test/contracts_test.mbt:77:21-77:71@hp0200/moonbit-sparse-math FAILED: PCG early-exit contract failed: C6: search direction is not positive definite\nTotal tests: 125, passed: 113, failed: 12.\n"
     },
     {
       "id": "arith-04",
@@ -131,14 +146,14 @@
       "operator": "arithmetic",
       "operator_label": "算术",
       "mutation": "* -> /",
-      "line": 129,
+      "line": 139,
       "original": "sum = sum + csr.values[k] * x[csr.col_indices[k]]",
       "mutated": "sum = sum + csr.values[k] / x[csr.col_indices[k]]",
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "922ms",
-      "output_tail": "rning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\demo_test.mbt:24:27 ]\n    │\n 24 │   println(\"   第二天的预测人数: \\{next_day}\")\n    │                                   ────┬───  \n    │                                       ╰───── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\nWarning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\pagerank_demo_test.mbt:23:50 ]\n    │\n 23 │   println(\"Final PageRank after 20 iterations: \\{pr}\")\n    │                                                  ─┬  \n    │                                                   ╰── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\nWarning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\sir_demo_test.mbt:18:22 ]\n    │\n 18 │   println(\"初始感染分布: \\{infected}\")\n    │                            ────┬───  \n    │                                ╰───── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\n"
+      "duration": "1250ms",
+      "output_tail": "=== 医院病区 SIR 传播模拟 ===\n初始感染分布: [1, 0, 0, 0]\n第 1 天模拟完成\n第 2 天模拟完成\n第 3 天模拟完成\n第 4 天模拟完成\n第 5 天模拟完成\nFinal PageRank after 20 iterations: [0.38777626659975784, 0.21479839439841172, 0.3973865794707458]\n=== 医疗病区患者流转稀疏矩阵示例 ===\n本次模拟包含 4 个病区。\n矩阵健康度诊断结果：健康：矩阵对角占优，病区流转网络具有稳定收敛趋势。\n当前患者分布：\n心内科：120 人\n呼吸科：80 人\n康复科：60 人\n急诊观察区：40 人\n下一轮病区患者预测：\n心内科：109 人\n呼吸科：80 人\n康复科：64 人\n急诊观察区：52 人\nPCG 线性方程组求解成功，解向量如下：\nx[0] = 0.2222222222222222\nx[1] = 0.11111111111111113\nx[2] = 1.4444444444444444\n=== 示例执行结束 ===\n=========== 医疗稀疏矩阵演示 ===========\n1. 原始数据已输入 (4x4矩阵)\n2. 数据已极限压缩为 CSR 格式！\n提取出的非零数值: [5, 1, 1, 6, 2, 2, 7, 1, 1, 8]\n对应的列索引: [0, 1, 0, 1, 2, 1, 2, 3, 2, 3]\n3. 智能诊断结果: Good\n4. 今天的各病区人数: [10, 20, 30, 40]\n   第二天的预测人数: [70, 190, 290, 350]\n========================================\n[hp0200/moonbit-sparse-math] test test/core_test.mbt:333 (\"spmv simd matches scalar\") failed: test/core_test.mbt:345:3-345:47@hp0200/moonbit-sparse-math FAILED: `[0, 2, 3, 30, 31] != [0, 2, 14, 30, 55]`\ndiff:\n[0, 2, -3 +14, 30, -31 +55]\nTotal tests: 125, passed: 124, failed: 1.\n"
     },
     {
       "id": "arith-05",
@@ -152,8 +167,8 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "906ms",
-      "output_tail": "rning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\demo_test.mbt:24:27 ]\n    │\n 24 │   println(\"   第二天的预测人数: \\{next_day}\")\n    │                                   ────┬───  \n    │                                       ╰───── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\nWarning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\pagerank_demo_test.mbt:23:50 ]\n    │\n 23 │   println(\"Final PageRank after 20 iterations: \\{pr}\")\n    │                                                  ─┬  \n    │                                                   ╰── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\nWarning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\sir_demo_test.mbt:18:22 ]\n    │\n 18 │   println(\"初始感染分布: \\{infected}\")\n    │                            ────┬───  \n    │                                ╰───── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\n"
+      "duration": "1172ms",
+      "output_tail": "=== 医院病区 SIR 传播模拟 ===\n初始感染分布: [1, 0, 0, 0]\n第 1 天模拟完成\n第 2 天模拟完成\n第 3 天模拟完成\n第 4 天模拟完成\n第 5 天模拟完成\nFinal PageRank after 20 iterations: [0.38777626659975784, 0.21479839439841172, 0.3973865794707458]\n=== 医疗病区患者流转稀疏矩阵示例 ===\n本次模拟包含 4 个病区。\n矩阵健康度诊断结果：健康：矩阵对角占优，病区流转网络具有稳定收敛趋势。\n当前患者分布：\n心内科：120 人\n呼吸科：80 人\n康复科：60 人\n急诊观察区：40 人\n下一轮病区患者预测：\n心内科：109 人\n呼吸科：80 人\n康复科：64 人\n急诊观察区：52 人\nPCG 线性方程组求解成功，解向量如下：\nx[0] = 0.2222222222222222\nx[1] = 0.11111111111111113\nx[2] = 1.4444444444444444\n=== 示例执行结束 ===\n=========== 医疗稀疏矩阵演示 ===========\n1. 原始数据已输入 (4x4矩阵)\n2. 数据已极限压缩为 CSR 格式！\n提取出的非零数值: [5, 1, 1, 6, 2, 2, 7, 1, 1, 8]\n对应的列索引: [0, 1, 0, 1, 2, 1, 2, 3, 2, 3]\n3. 智能诊断结果: Good\n4. 今天的各病区人数: [10, 20, 30, 40]\n   第二天的预测人数: [70, 190, 290, 350]\n========================================\n[hp0200/moonbit-sparse-math] test test/ordering_test.mbt:161 (\"apply_ordering merges duplicate CSR coordinates\") failed: test/ordering_test.mbt:172:3-172:59@hp0200/moonbit-sparse-math FAILED: `false` is not true\nTotal tests: 125, passed: 124, failed: 1.\n"
     },
     {
       "id": "arith-06",
@@ -167,8 +182,8 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "937ms",
-      "output_tail": "rning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\demo_test.mbt:24:27 ]\n    │\n 24 │   println(\"   第二天的预测人数: \\{next_day}\")\n    │                                   ────┬───  \n    │                                       ╰───── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\nWarning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\pagerank_demo_test.mbt:23:50 ]\n    │\n 23 │   println(\"Final PageRank after 20 iterations: \\{pr}\")\n    │                                                  ─┬  \n    │                                                   ╰── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\nWarning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\sir_demo_test.mbt:18:22 ]\n    │\n 18 │   println(\"初始感染分布: \\{infected}\")\n    │                            ────┬───  \n    │                                ╰───── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\n"
+      "duration": "1171ms",
+      "output_tail": "=== 医院病区 SIR 传播模拟 ===\n初始感染分布: [1, 0, 0, 0]\n第 1 天模拟完成\n第 2 天模拟完成\n第 3 天模拟完成\n第 4 天模拟完成\n第 5 天模拟完成\nFinal PageRank after 20 iterations: [0.38777626659975784, 0.21479839439841172, 0.3973865794707458]\n=== 医疗病区患者流转稀疏矩阵示例 ===\n本次模拟包含 4 个病区。\n矩阵健康度诊断结果：健康：矩阵对角占优，病区流转网络具有稳定收敛趋势。\n当前患者分布：\n心内科：120 人\n呼吸科：80 人\n康复科：60 人\n急诊观察区：40 人\n下一轮病区患者预测：\n心内科：109 人\n呼吸科：80 人\n康复科：64 人\n急诊观察区：52 人\nPCG 线性方程组求解成功，解向量如下：\nx[0] = 0.2222222222222222\nx[1] = 0.11111111111111113\nx[2] = 1.4444444444444444\n=== 示例执行结束 ===\n=========== 医疗稀疏矩阵演示 ===========\n1. 原始数据已输入 (4x4矩阵)\n2. 数据已极限压缩为 CSR 格式！\n提取出的非零数值: [5, 1, 1, 6, 2, 2, 7, 1, 1, 8]\n对应的列索引: [0, 1, 0, 1, 2, 1, 2, 3, 2, 3]\n3. 智能诊断结果: Good\n4. 今天的各病区人数: [10, 20, 30, 40]\n   第二天的预测人数: [70, 190, 290, 350]\n========================================\n[hp0200/moonbit-sparse-math] test test/basic_ops_test.mbt:58 (\"scale handles nonzero, zero, and malformed stored rows\") failed: test/basic_ops_test.mbt:61:3-61:46@hp0200/moonbit-sparse-math FAILED: `[-0.5, 1, -1.5] != [-2, 4, -6]`\ndiff:\n-[-0.5, 1, -1.5] +[-2, 4, -6]\nTotal tests: 125, passed: 124, failed: 1.\n"
     },
     {
       "id": "rel-01",
@@ -182,8 +197,8 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "625ms",
-      "output_tail": "rning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\demo_test.mbt:24:27 ]\n    │\n 24 │   println(\"   第二天的预测人数: \\{next_day}\")\n    │                                   ────┬───  \n    │                                       ╰───── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\nWarning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\pagerank_demo_test.mbt:23:50 ]\n    │\n 23 │   println(\"Final PageRank after 20 iterations: \\{pr}\")\n    │                                                  ─┬  \n    │                                                   ╰── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\nWarning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\sir_demo_test.mbt:18:22 ]\n    │\n 18 │   println(\"初始感染分布: \\{infected}\")\n    │                            ────┬───  \n    │                                ╰───── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\n"
+      "duration": "766ms",
+      "output_tail": "结束 ===\n=========== 医疗稀疏矩阵演示 ===========\n1. 原始数据已输入 (4x4矩阵)\n2. 数据已极限压缩为 CSR 格式！\n提取出的非零数值: [5, 1, 1, 6, 2, 2, 7, 1, 1, 8]\n对应的列索引: [0, 1, 0, 1, 2, 1, 2, 3, 2, 3]\n3. 智能诊断结果: Good\n4. 今天的各病区人数: [10, 20, 30, 40]\n   第二天的预测人数: [70, 190, 290, 350]\n========================================\n[hp0200/moonbit-sparse-math] test test/property_harness_test.mbt:2 (\"property harness small corpus has no failures\") failed: test/property_harness_test.mbt:8:3-8:30@hp0200/moonbit-sparse-math FAILED: `12 != 0`\ndiff:\n-12 +0\n[hp0200/moonbit-sparse-math] test test/fuzzing_test.mbt:28 (\"fuzzing sparse matmul against brute force\") failed: test/fuzzing_test.mbt:78:5-78:53@hp0200/moonbit-sparse-math FAILED: `[[0]] != [[-2]]`\ndiff:\n-[[0]] +[[-2]]\n[hp0200/moonbit-sparse-math] test test/core_test.mbt:175 (\"spgemm matmul basic\") failed: test/core_test.mbt:184:3-184:56@hp0200/moonbit-sparse-math FAILED: `[[], []] != [[14, 12], [15, 18]]`\ndiff:\n-[[], []] +[[14, 12], [15, 18]]\n[hp0200/moonbit-sparse-math] test test/core_test.mbt:188 (\"spgemm cancellation to zero\") failed: test/core_test.mbt:196:3-196:42@hp0200/moonbit-sparse-math FAILED: `[0] != [1, -1, 1]`\ndiff:\n-[0] +[1, -1, 1]\nTotal tests: 125, passed: 121, failed: 4.\n"
     },
     {
       "id": "rel-02",
@@ -191,14 +206,14 @@
       "operator": "relational",
       "operator_label": "关系",
       "mutation": "!= -> ==",
-      "line": 72,
+      "line": 81,
       "original": "if x.length() != rows {",
       "mutated": "if x.length() == rows {",
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "954ms",
-      "output_tail": "-sparse-math\\test\\pagerank_demo_test.mbt:23:50 ]\n    │\n 23 │   println(\"Final PageRank after 20 iterations: \\{pr}\")\n    │                                                  ─┬  \n    │                                                   ╰── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\nWarning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\sir_demo_test.mbt:18:22 ]\n    │\n 18 │   println(\"初始感染分布: \\{infected}\")\n    │                            ────┬───  \n    │                                ╰───── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\n"
+      "duration": "1188ms",
+      "output_tail": "tion[278]:0x4f89)\n[hp0200/moonbit-sparse-math] test test/contracts_test.mbt:54 (\"contracts: PCG respects bounds and reduces residual\") failed: test/contracts_test.mbt:60:21-60:60@hp0200/moonbit-sparse-math FAILED: PCG contract failed: C6: spmv rejected the initial guess\n[hp0200/moonbit-sparse-math] test test/contracts_test.mbt:71 (\"contracts: PCG handles an already converged initial guess\") failed: test/contracts_test.mbt:77:21-77:71@hp0200/moonbit-sparse-math FAILED: PCG early-exit contract failed: C6: spmv rejected the initial guess\nTotal tests: 125, passed: 100, failed: 25.\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\n"
     },
     {
       "id": "rel-03",
@@ -212,8 +227,8 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "859ms",
-      "output_tail": "rning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\demo_test.mbt:24:27 ]\n    │\n 24 │   println(\"   第二天的预测人数: \\{next_day}\")\n    │                                   ────┬───  \n    │                                       ╰───── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\nWarning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\pagerank_demo_test.mbt:23:50 ]\n    │\n 23 │   println(\"Final PageRank after 20 iterations: \\{pr}\")\n    │                                                  ─┬  \n    │                                                   ╰── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\nWarning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\sir_demo_test.mbt:18:22 ]\n    │\n 18 │   println(\"初始感染分布: \\{infected}\")\n    │                            ────┬───  \n    │                                ╰───── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\n"
+      "duration": "1250ms",
+      "output_tail": "=== 医院病区 SIR 传播模拟 ===\n初始感染分布: [1, 0, 0, 0]\n第 1 天模拟完成\n第 2 天模拟完成\n第 3 天模拟完成\n第 4 天模拟完成\n第 5 天模拟完成\nFinal PageRank after 20 iterations: [0.38777626659975784, 0.21479839439841172, 0.3973865794707458]\n=== 医疗病区患者流转稀疏矩阵示例 ===\n本次模拟包含 4 个病区。\n矩阵健康度诊断结果：健康：矩阵对角占优，病区流转网络具有稳定收敛趋势。\n当前患者分布：\n心内科：120 人\n呼吸科：80 人\n康复科：60 人\n急诊观察区：40 人\n下一轮病区患者预测：\n心内科：109 人\n呼吸科：80 人\n康复科：64 人\n急诊观察区：52 人\nPCG 线性方程组求解成功，解向量如下：\nx[0] = 0.2222222222222222\nx[1] = 0.11111111111111113\nx[2] = 1.4444444444444444\n=== 示例执行结束 ===\n=========== 医疗稀疏矩阵演示 ===========\n1. 原始数据已输入 (4x4矩阵)\n2. 数据已极限压缩为 CSR 格式！\n提取出的非零数值: [5, 1, 1, 6, 2, 2, 7, 1, 1, 8]\n对应的列索引: [0, 1, 0, 1, 2, 1, 2, 3, 2, 3]\n3. 智能诊断结果: Good\n4. 今天的各病区人数: [10, 20, 30, 40]\n   第二天的预测人数: [70, 190, 290, 350]\n========================================\n[hp0200/moonbit-sparse-math] test test/ordering_test.mbt:176 (\"rcm_ordering orders neighbors by degree then index\") failed: test/ordering_test.mbt:187:3-187:54@hp0200/moonbit-sparse-math FAILED: `[3, 4, 1, 0, 2] != [3, 1, 4, 0, 2]`\ndiff:\n[3, -4 +1, -1 +4, 0, 2]\nTotal tests: 125, passed: 124, failed: 1.\n"
     },
     {
       "id": "rel-04",
@@ -227,8 +242,8 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "937ms",
-      "output_tail": "rning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\demo_test.mbt:24:27 ]\n    │\n 24 │   println(\"   第二天的预测人数: \\{next_day}\")\n    │                                   ────┬───  \n    │                                       ╰───── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\nWarning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\pagerank_demo_test.mbt:23:50 ]\n    │\n 23 │   println(\"Final PageRank after 20 iterations: \\{pr}\")\n    │                                                  ─┬  \n    │                                                   ╰── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\nWarning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\sir_demo_test.mbt:18:22 ]\n    │\n 18 │   println(\"初始感染分布: \\{infected}\")\n    │                            ────┬───  \n    │                                ╰───── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\n"
+      "duration": "1187ms",
+      "output_tail": "完成\n第 5 天模拟完成\nFinal PageRank after 20 iterations: [0.38777626659975784, 0.21479839439841172, 0.3973865794707458]\n=== 医疗病区患者流转稀疏矩阵示例 ===\n本次模拟包含 4 个病区。\n矩阵健康度诊断结果：健康：矩阵对角占优，病区流转网络具有稳定收敛趋势。\n当前患者分布：\n心内科：120 人\n呼吸科：80 人\n康复科：60 人\n急诊观察区：40 人\n下一轮病区患者预测：\n心内科：109 人\n呼吸科：80 人\n康复科：64 人\n急诊观察区：52 人\nPCG 线性方程组求解成功，解向量如下：\nx[0] = 0.2222222222222222\nx[1] = 0.11111111111111113\nx[2] = 1.4444444444444444\n=== 示例执行结束 ===\n=========== 医疗稀疏矩阵演示 ===========\n1. 原始数据已输入 (4x4矩阵)\n2. 数据已极限压缩为 CSR 格式！\n提取出的非零数值: [5, 1, 1, 6, 2, 2, 7, 1, 1, 8]\n对应的列索引: [0, 1, 0, 1, 2, 1, 2, 3, 2, 3]\n3. 智能诊断结果: Good\n4. 今天的各病区人数: [10, 20, 30, 40]\n   第二天的预测人数: [70, 190, 290, 350]\n========================================\n[hp0200/moonbit-sparse-math] test test/basic_ops_test.mbt:84 (\"elementwise_mul keeps only common nonzero structure\") failed: test/basic_ops_test.mbt:89:3-89:45@hp0200/moonbit-sparse-math FAILED: `[5, 18] != [4, 2, 21]`\ndiff:\n-[5, 18] +[4, 2, 21]\n[hp0200/moonbit-sparse-math] test test/basic_ops_test.mbt:99 (\"add and elementwise_mul normalize duplicate and zero storage\") failed: test/basic_ops_test.mbt:114:3-114:42@hp0200/moonbit-sparse-math FAILED: `[] != [15, 24]`\ndiff:\n-[] +[15, 24]\nTotal tests: 125, passed: 123, failed: 2.\n"
     },
     {
       "id": "rel-05",
@@ -242,8 +257,8 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "735ms",
-      "output_tail": "rning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\demo_test.mbt:24:27 ]\n    │\n 24 │   println(\"   第二天的预测人数: \\{next_day}\")\n    │                                   ────┬───  \n    │                                       ╰───── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\nWarning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\pagerank_demo_test.mbt:23:50 ]\n    │\n 23 │   println(\"Final PageRank after 20 iterations: \\{pr}\")\n    │                                                  ─┬  \n    │                                                   ╰── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\nWarning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\sir_demo_test.mbt:18:22 ]\n    │\n 18 │   println(\"初始感染分布: \\{infected}\")\n    │                            ────┬───  \n    │                                ╰───── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\n"
+      "duration": "922ms",
+      "output_tail": "=== 医院病区 SIR 传播模拟 ===\n初始感染分布: [1, 0, 0, 0]\n第 1 天模拟完成\n第 2 天模拟完成\n第 3 天模拟完成\n第 4 天模拟完成\n第 5 天模拟完成\nFinal PageRank after 20 iterations: [0.38777626659975784, 0.21479839439841172, 0.3973865794707458]\n=== 医疗病区患者流转稀疏矩阵示例 ===\n本次模拟包含 4 个病区。\n矩阵健康度诊断结果：健康：矩阵对角占优，病区流转网络具有稳定收敛趋势。\n当前患者分布：\n心内科：120 人\n呼吸科：80 人\n康复科：60 人\n急诊观察区：40 人\n下一轮病区患者预测：\n心内科：109 人\n呼吸科：80 人\n康复科：64 人\n急诊观察区：52 人\nPCG 线性方程组求解成功，解向量如下：\nx[0] = 0.2222222222222222\nx[1] = 0.11111111111111113\nx[2] = 1.4444444444444444\n=== 示例执行结束 ===\n=========== 医疗稀疏矩阵演示 ===========\n1. 原始数据已输入 (4x4矩阵)\n2. 数据已极限压缩为 CSR 格式！\n提取出的非零数值: [5, 1, 1, 6, 2, 2, 7, 1, 1, 8]\n对应的列索引: [0, 1, 0, 1, 2, 1, 2, 3, 2, 3]\n3. 智能诊断结果: Good\n4. 今天的各病区人数: [10, 20, 30, 40]\n   第二天的预测人数: [70, 190, 290, 350]\n========================================\n[hp0200/moonbit-sparse-math] test test/diagnostics_test.mbt:49 (\"is_symmetric accepts a difference exactly at relative tolerance\") failed: test/diagnostics_test.mbt:51:3-51:46@hp0200/moonbit-sparse-math FAILED: `false != true`\ndiff:\n-false +true\nTotal tests: 125, passed: 124, failed: 1.\n"
     },
     {
       "id": "rel-06",
@@ -257,8 +272,8 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "875ms",
-      "output_tail": "rning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\demo_test.mbt:24:27 ]\n    │\n 24 │   println(\"   第二天的预测人数: \\{next_day}\")\n    │                                   ────┬───  \n    │                                       ╰───── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\nWarning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\pagerank_demo_test.mbt:23:50 ]\n    │\n 23 │   println(\"Final PageRank after 20 iterations: \\{pr}\")\n    │                                                  ─┬  \n    │                                                   ╰── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\nWarning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\sir_demo_test.mbt:18:22 ]\n    │\n 18 │   println(\"初始感染分布: \\{infected}\")\n    │                            ────┬───  \n    │                                ╰───── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\n"
+      "duration": "1218ms",
+      "output_tail": "109 人\n呼吸科：80 人\n康复科：64 人\n急诊观察区：52 人\nPCG 线性方程组求解成功，解向量如下：\nx[0] = 0.2222222222222222\nx[1] = 0.11111111111111113\nx[2] = 1.4444444444444444\n=== 示例执行结束 ===\n=========== 医疗稀疏矩阵演示 ===========\n1. 原始数据已输入 (4x4矩阵)\n2. 数据已极限压缩为 CSR 格式！\n提取出的非零数值: [5, 1, 1, 6, 2, 2, 7, 1, 1, 8]\n对应的列索引: [0, 1, 0, 1, 2, 1, 2, 3, 2, 3]\n3. 智能诊断结果: Good\n4. 今天的各病区人数: [10, 20, 30, 40]\n   第二天的预测人数: [70, 190, 290, 350]\n========================================\n[hp0200/moonbit-sparse-math] test test/ordering_test.mbt:176 (\"rcm_ordering orders neighbors by degree then index\") failed: test/ordering_test.mbt:187:3-187:54@hp0200/moonbit-sparse-math FAILED: `[3, 1, 2, 0, 4] != [3, 1, 4, 0, 2]`\ndiff:\n[3, 1, -2 +4, 0, -4 +2]\n[hp0200/moonbit-sparse-math] test test/ordering_test.mbt:191 (\"rcm_ordering starts tied components at the lowest index\") failed: test/ordering_test.mbt:193:3-193:45@hp0200/moonbit-sparse-math FAILED: `[0, 1] != [1, 0]`\ndiff:\n-[0, 1] +[1, 0]\n[hp0200/moonbit-sparse-math] test test/ordering_test.mbt:197 (\"rcm_ordering symmetrizes directed edges\") failed: test/ordering_test.mbt:202:3-202:48@hp0200/moonbit-sparse-math FAILED: `[0, 1, 2] != [1, 0, 2]`\ndiff:\n[-0 +1, -1 +0, 2]\nTotal tests: 125, passed: 122, failed: 3.\n"
     },
     {
       "id": "bound-01",
@@ -272,8 +287,8 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "922ms",
-      "output_tail": "rning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\demo_test.mbt:24:27 ]\n    │\n 24 │   println(\"   第二天的预测人数: \\{next_day}\")\n    │                                   ────┬───  \n    │                                       ╰───── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\nWarning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\pagerank_demo_test.mbt:23:50 ]\n    │\n 23 │   println(\"Final PageRank after 20 iterations: \\{pr}\")\n    │                                                  ─┬  \n    │                                                   ╰── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\nWarning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\sir_demo_test.mbt:18:22 ]\n    │\n 18 │   println(\"初始感染分布: \\{infected}\")\n    │                            ────┬───  \n    │                                ╰───── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\n"
+      "duration": "1282ms",
+      "output_tail": "] (wasm://wasm/004ece2a:wasm-function[536]:0x25138)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.__test_636f72655f746573742e6d6274_21 (wasm://wasm/004ece2a:wasm-function[330]:0xb427)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.__test_636f72655f746573742e6d6274_21.dyncall (wasm://wasm/004ece2a:wasm-function[229]:0x4e54)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_catch_error (wasm://wasm/004ece2a:wasm-function[287]:0x557e)\n    at impl @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver for @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver_Internal_No_Args with run_test (wasm://wasm/004ece2a:wasm-function[284]:0x54f3)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_do_execute (wasm://wasm/004ece2a:wasm-function[280]:0x501e)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_execute (wasm://wasm/004ece2a:wasm-function[279]:0x4fa0)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_execute.wrapper[stamp=28486] (wasm://wasm/004ece2a:wasm-function[278]:0x4f89)\nTotal tests: 125, passed: 120, failed: 5.\n"
     },
     {
       "id": "bound-02",
@@ -281,14 +296,14 @@
       "operator": "boundary",
       "operator_label": "边界",
       "mutation": "< -> <=",
-      "line": 77,
+      "line": 86,
       "original": "for i = 0; i < rows; i = i + 1 {",
       "mutated": "for i = 0; i <= rows; i = i + 1 {",
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "875ms",
-      "output_tail": "rning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\demo_test.mbt:24:27 ]\n    │\n 24 │   println(\"   第二天的预测人数: \\{next_day}\")\n    │                                   ────┬───  \n    │                                       ╰───── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\nWarning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\pagerank_demo_test.mbt:23:50 ]\n    │\n 23 │   println(\"Final PageRank after 20 iterations: \\{pr}\")\n    │                                                  ─┬  \n    │                                                   ╰── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\nWarning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\sir_demo_test.mbt:18:22 ]\n    │\n 18 │   println(\"初始感染分布: \\{infected}\")\n    │                            ────┬───  \n    │                                ╰───── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\n"
+      "duration": "1156ms",
+      "output_tail": "ece2a:wasm-function[475]:0x1f5fc)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.__test_636f6e7472616374735f746573742e6d6274_5 (wasm://wasm/004ece2a:wasm-function[310]:0x856e)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.__test_636f6e7472616374735f746573742e6d6274_5.dyncall (wasm://wasm/004ece2a:wasm-function[155]:0x4c87)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_catch_error (wasm://wasm/004ece2a:wasm-function[287]:0x557e)\n    at impl @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver for @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver_Internal_No_Args with run_test (wasm://wasm/004ece2a:wasm-function[284]:0x54f3)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_do_execute (wasm://wasm/004ece2a:wasm-function[280]:0x501e)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_execute (wasm://wasm/004ece2a:wasm-function[279]:0x4fa0)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_execute.wrapper[stamp=28486] (wasm://wasm/004ece2a:wasm-function[278]:0x4f89)\nTotal tests: 125, passed: 97, failed: 28.\n"
     },
     {
       "id": "bound-03",
@@ -302,8 +317,8 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "937ms",
-      "output_tail": "rning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\demo_test.mbt:24:27 ]\n    │\n 24 │   println(\"   第二天的预测人数: \\{next_day}\")\n    │                                   ────┬───  \n    │                                       ╰───── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\nWarning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\pagerank_demo_test.mbt:23:50 ]\n    │\n 23 │   println(\"Final PageRank after 20 iterations: \\{pr}\")\n    │                                                  ─┬  \n    │                                                   ╰── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\nWarning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\sir_demo_test.mbt:18:22 ]\n    │\n 18 │   println(\"初始感染分布: \\{infected}\")\n    │                            ────┬───  \n    │                                ╰───── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\n"
+      "duration": "1140ms",
+      "output_tail": "ece2a:wasm-function[481]:0x2000b)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.__test_636f6e7472616374735f746573742e6d6274_1 (wasm://wasm/004ece2a:wasm-function[314]:0x8ea2)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.__test_636f6e7472616374735f746573742e6d6274_1.dyncall (wasm://wasm/004ece2a:wasm-function[256]:0x4efa)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_catch_error (wasm://wasm/004ece2a:wasm-function[287]:0x557e)\n    at impl @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver for @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver_Internal_No_Args with run_test (wasm://wasm/004ece2a:wasm-function[284]:0x54f3)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_do_execute (wasm://wasm/004ece2a:wasm-function[280]:0x501e)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_execute (wasm://wasm/004ece2a:wasm-function[279]:0x4fa0)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_execute.wrapper[stamp=28486] (wasm://wasm/004ece2a:wasm-function[278]:0x4f89)\nTotal tests: 125, passed: 120, failed: 5.\n"
     },
     {
       "id": "bound-04",
@@ -317,8 +332,8 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "860ms",
-      "output_tail": "rning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\demo_test.mbt:24:27 ]\n    │\n 24 │   println(\"   第二天的预测人数: \\{next_day}\")\n    │                                   ────┬───  \n    │                                       ╰───── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\nWarning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\pagerank_demo_test.mbt:23:50 ]\n    │\n 23 │   println(\"Final PageRank after 20 iterations: \\{pr}\")\n    │                                                  ─┬  \n    │                                                   ╰── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\nWarning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\sir_demo_test.mbt:18:22 ]\n    │\n 18 │   println(\"初始感染分布: \\{infected}\")\n    │                            ────┬───  \n    │                                ╰───── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\n"
+      "duration": "1235ms",
+      "output_tail": "ece2a:wasm-function[478]:0x1feae)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.__test_636f6e7472616374735f746573742e6d6274_2 (wasm://wasm/004ece2a:wasm-function[313]:0x8e10)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.__test_636f6e7472616374735f746573742e6d6274_2.dyncall (wasm://wasm/004ece2a:wasm-function[231]:0x4e60)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_catch_error (wasm://wasm/004ece2a:wasm-function[287]:0x557e)\n    at impl @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver for @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver_Internal_No_Args with run_test (wasm://wasm/004ece2a:wasm-function[284]:0x54f3)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_do_execute (wasm://wasm/004ece2a:wasm-function[280]:0x501e)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_execute (wasm://wasm/004ece2a:wasm-function[279]:0x4fa0)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_execute.wrapper[stamp=28486] (wasm://wasm/004ece2a:wasm-function[278]:0x4f89)\nTotal tests: 125, passed: 117, failed: 8.\n"
     },
     {
       "id": "bound-05",
@@ -332,8 +347,8 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "890ms",
-      "output_tail": "rning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\demo_test.mbt:24:27 ]\n    │\n 24 │   println(\"   第二天的预测人数: \\{next_day}\")\n    │                                   ────┬───  \n    │                                       ╰───── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\nWarning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\pagerank_demo_test.mbt:23:50 ]\n    │\n 23 │   println(\"Final PageRank after 20 iterations: \\{pr}\")\n    │                                                  ─┬  \n    │                                                   ╰── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\nWarning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\sir_demo_test.mbt:18:22 ]\n    │\n 18 │   println(\"初始感染分布: \\{infected}\")\n    │                            ────┬───  \n    │                                ╰───── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\n"
+      "duration": "1187ms",
+      "output_tail": " (wasm://wasm/004ece2a:wasm-function[214]:0x4df8)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_catch_error (wasm://wasm/004ece2a:wasm-function[287]:0x557e)\n    at impl @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver for @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver_Internal_No_Args with run_test (wasm://wasm/004ece2a:wasm-function[284]:0x54f3)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_do_execute (wasm://wasm/004ece2a:wasm-function[280]:0x501e)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_execute (wasm://wasm/004ece2a:wasm-function[279]:0x4fa0)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_execute.wrapper[stamp=28486] (wasm://wasm/004ece2a:wasm-function[278]:0x4f89)\n[hp0200/moonbit-sparse-math] test test/basic_ops_test.mbt:133 (\"get_row_slice extracts head, middle, and tail intervals\") failed: test/basic_ops_test.mbt:140:3-140:77@hp0200/moonbit-sparse-math FAILED: `[[4, 3, 0], [4, 6, 5]] != [[0, 3, 0], [4, 0, 5]]`\ndiff:\n[[-4 +0, 3, 0], [4, -6 +0, 5]]\nTotal tests: 125, passed: 117, failed: 8.\n"
     },
     {
       "id": "bound-06",
@@ -347,8 +362,8 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "844ms",
-      "output_tail": "rning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\demo_test.mbt:24:27 ]\n    │\n 24 │   println(\"   第二天的预测人数: \\{next_day}\")\n    │                                   ────┬───  \n    │                                       ╰───── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\nWarning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\pagerank_demo_test.mbt:23:50 ]\n    │\n 23 │   println(\"Final PageRank after 20 iterations: \\{pr}\")\n    │                                                  ─┬  \n    │                                                   ╰── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\nWarning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\sir_demo_test.mbt:18:22 ]\n    │\n 18 │   println(\"初始感染分布: \\{infected}\")\n    │                            ────┬───  \n    │                                ╰───── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\n"
+      "duration": "985ms",
+      "output_tail": "a symmetric positive definite matrix\") failed: test/diagnostics_test.mbt:57:3-57:54@hp0200/moonbit-sparse-math FAILED: `false != true`\ndiff:\n-false +true\n[hp0200/moonbit-sparse-math] test test/diagnostics_test.mbt:79 (\"is_positive_definite handles a single node matrix\") failed: test/diagnostics_test.mbt:81:3-81:54@hp0200/moonbit-sparse-math FAILED: `false != true`\ndiff:\n-false +true\n[hp0200/moonbit-sparse-math] test test/contracts_test.mbt:43 (\"contracts: symmetry and positive-definiteness diagnostics agree\") failed: test/contracts_test.mbt:46:3-46:55@hp0200/moonbit-sparse-math FAILED: `false` is not true\n[hp0200/moonbit-sparse-math] test test/contracts_test.mbt:54 (\"contracts: PCG respects bounds and reduces residual\") failed: test/contracts_test.mbt:60:21-60:60@hp0200/moonbit-sparse-math FAILED: PCG contract failed: C6: matrix must be symmetric positive definite\n[hp0200/moonbit-sparse-math] test test/contracts_test.mbt:71 (\"contracts: PCG handles an already converged initial guess\") failed: test/contracts_test.mbt:77:21-77:71@hp0200/moonbit-sparse-math FAILED: PCG early-exit contract failed: C6: matrix must be symmetric positive definite\nTotal tests: 125, passed: 120, failed: 5.\n"
     },
     {
       "id": "accum-01",
@@ -362,8 +377,8 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "781ms",
-      "output_tail": "rning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\demo_test.mbt:24:27 ]\n    │\n 24 │   println(\"   第二天的预测人数: \\{next_day}\")\n    │                                   ────┬───  \n    │                                       ╰───── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\nWarning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\pagerank_demo_test.mbt:23:50 ]\n    │\n 23 │   println(\"Final PageRank after 20 iterations: \\{pr}\")\n    │                                                  ─┬  \n    │                                                   ╰── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\nWarning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\sir_demo_test.mbt:18:22 ]\n    │\n 18 │   println(\"初始感染分布: \\{infected}\")\n    │                            ────┬───  \n    │                                ╰───── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\n"
+      "duration": "1000ms",
+      "output_tail": "阵演示 ===========\n1. 原始数据已输入 (4x4矩阵)\n2. 数据已极限压缩为 CSR 格式！\n提取出的非零数值: [5, 1, 1, 6, 2, 2, 7, 1, 1, 8]\n对应的列索引: [0, 1, 0, 1, 2, 1, 2, 3, 2, 3]\n3. 智能诊断结果: Good\n4. 今天的各病区人数: [10, 20, 30, 40]\n   第二天的预测人数: [70, 190, 290, 350]\n========================================\n[hp0200/moonbit-sparse-math] test test/property_harness_test.mbt:2 (\"property harness small corpus has no failures\") failed: test/property_harness_test.mbt:8:3-8:30@hp0200/moonbit-sparse-math FAILED: `6 != 0`\ndiff:\n-6 +0\n[hp0200/moonbit-sparse-math] test test/fuzzing_test.mbt:28 (\"fuzzing sparse matmul against brute force\") failed: test/fuzzing_test.mbt:78:5-78:53@hp0200/moonbit-sparse-math FAILED: `[[2]] != [[0]]`\ndiff:\n-[[2]] +[[0]]\n[hp0200/moonbit-sparse-math] test test/core_test.mbt:175 (\"spgemm matmul basic\") failed: test/core_test.mbt:184:3-184:56@hp0200/moonbit-sparse-math FAILED: `[[10, 12], [15, 18]] != [[14, 12], [15, 18]]`\ndiff:\n[[-10 +14, 12], [15, 18]]\n[hp0200/moonbit-sparse-math] test test/core_test.mbt:188 (\"spgemm cancellation to zero\") failed: test/core_test.mbt:196:3-196:42@hp0200/moonbit-sparse-math FAILED: `[-1, 1, -1, 1] != [1, -1, 1]`\ndiff:\n-[-1, 1, -1, 1] +[1, -1, 1]\nTotal tests: 125, passed: 121, failed: 4.\n"
     },
     {
       "id": "accum-02",
@@ -377,8 +392,8 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "938ms",
-      "output_tail": "rning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\demo_test.mbt:24:27 ]\n    │\n 24 │   println(\"   第二天的预测人数: \\{next_day}\")\n    │                                   ────┬───  \n    │                                       ╰───── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\nWarning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\pagerank_demo_test.mbt:23:50 ]\n    │\n 23 │   println(\"Final PageRank after 20 iterations: \\{pr}\")\n    │                                                  ─┬  \n    │                                                   ╰── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\nWarning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\sir_demo_test.mbt:18:22 ]\n    │\n 18 │   println(\"初始感染分布: \\{infected}\")\n    │                            ────┬───  \n    │                                ╰───── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\n"
+      "duration": "1218ms",
+      "output_tail": "59975784, 0.21479839439841172, 0.3973865794707458]\n=== 医疗病区患者流转稀疏矩阵示例 ===\n本次模拟包含 4 个病区。\n矩阵健康度诊断结果：健康：矩阵对角占优，病区流转网络具有稳定收敛趋势。\n当前患者分布：\n心内科：120 人\n呼吸科：80 人\n康复科：60 人\n急诊观察区：40 人\n下一轮病区患者预测：\n心内科：109 人\n呼吸科：80 人\n康复科：64 人\n急诊观察区：52 人\nPCG 线性方程组求解成功，解向量如下：\nx[0] = 0.2222222222222222\nx[1] = 0.11111111111111113\nx[2] = 1.4444444444444444\n=== 示例执行结束 ===\n=========== 医疗稀疏矩阵演示 ===========\n1. 原始数据已输入 (4x4矩阵)\n2. 数据已极限压缩为 CSR 格式！\n提取出的非零数值: [5, 1, 1, 6, 2, 2, 7, 1, 1, 8]\n对应的列索引: [0, 1, 0, 1, 2, 1, 2, 3, 2, 3]\n3. 智能诊断结果: Good\n4. 今天的各病区人数: [10, 20, 30, 40]\n   第二天的预测人数: [70, 190, 290, 350]\n========================================\n[hp0200/moonbit-sparse-math] test test/coo_test.mbt:23 (\"coo from_coo sorts and merges duplicate coordinates\") failed: test/coo_test.mbt:33:3-33:41@hp0200/moonbit-sparse-math FAILED: `[3, 1, 4] != [3, 1, 6]`\ndiff:\n[3, 1, -4 +6]\nTotal tests: 125, passed: 124, failed: 1.\nWarning: [0053]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\src\\core\\coo.mbt:35:12 ]\n    │\n 35 │ pub fn[T : @luna_generic.Ring] from_coo(coo : CooMatrix[T]) -> SparseMatrix[T] {\n    │            ─────────┬────────  \n    │                     ╰────────── Warning (unused_trait_bound): This trait bound is unused.\n────╯\n"
     },
     {
       "id": "accum-03",
@@ -392,8 +407,8 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "859ms",
-      "output_tail": "rning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\demo_test.mbt:24:27 ]\n    │\n 24 │   println(\"   第二天的预测人数: \\{next_day}\")\n    │                                   ────┬───  \n    │                                       ╰───── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\nWarning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\pagerank_demo_test.mbt:23:50 ]\n    │\n 23 │   println(\"Final PageRank after 20 iterations: \\{pr}\")\n    │                                                  ─┬  \n    │                                                   ╰── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\nWarning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\sir_demo_test.mbt:18:22 ]\n    │\n 18 │   println(\"初始感染分布: \\{infected}\")\n    │                            ────┬───  \n    │                                ╰───── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\n"
+      "duration": "1079ms",
+      "output_tail": "=== 医院病区 SIR 传播模拟 ===\n初始感染分布: [1, 0, 0, 0]\n第 1 天模拟完成\n第 2 天模拟完成\n第 3 天模拟完成\n第 4 天模拟完成\n第 5 天模拟完成\nFinal PageRank after 20 iterations: [0.38777626659975784, 0.21479839439841172, 0.3973865794707458]\n=== 医疗病区患者流转稀疏矩阵示例 ===\n本次模拟包含 4 个病区。\n矩阵健康度诊断结果：健康：矩阵对角占优，病区流转网络具有稳定收敛趋势。\n当前患者分布：\n心内科：120 人\n呼吸科：80 人\n康复科：60 人\n急诊观察区：40 人\n下一轮病区患者预测：\n心内科：109 人\n呼吸科：80 人\n康复科：64 人\n急诊观察区：52 人\nPCG 线性方程组求解成功，解向量如下：\nx[0] = 0.2222222222222222\nx[1] = 0.11111111111111113\nx[2] = 1.4444444444444444\n=== 示例执行结束 ===\n=========== 医疗稀疏矩阵演示 ===========\n1. 原始数据已输入 (4x4矩阵)\n2. 数据已极限压缩为 CSR 格式！\n提取出的非零数值: [5, 1, 1, 6, 2, 2, 7, 1, 1, 8]\n对应的列索引: [0, 1, 0, 1, 2, 1, 2, 3, 2, 3]\n3. 智能诊断结果: Good\n4. 今天的各病区人数: [10, 20, 30, 40]\n   第二天的预测人数: [70, 190, 290, 350]\n========================================\n[hp0200/moonbit-sparse-math] test test/ordering_test.mbt:161 (\"apply_ordering merges duplicate CSR coordinates\") failed: test/ordering_test.mbt:172:3-172:59@hp0200/moonbit-sparse-math FAILED: `false` is not true\nTotal tests: 125, passed: 124, failed: 1.\n"
     },
     {
       "id": "accum-04",
@@ -401,14 +416,14 @@
       "operator": "accumulation",
       "operator_label": "累加",
       "mutation": "sum = sum + x -> sum = x",
-      "line": 81,
+      "line": 90,
       "original": "sum = sum + csr.values[k] * x[col]",
       "mutated": "sum = csr.values[k] * x[col]",
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "922ms",
-      "output_tail": "rning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\demo_test.mbt:24:27 ]\n    │\n 24 │   println(\"   第二天的预测人数: \\{next_day}\")\n    │                                   ────┬───  \n    │                                       ╰───── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\nWarning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\pagerank_demo_test.mbt:23:50 ]\n    │\n 23 │   println(\"Final PageRank after 20 iterations: \\{pr}\")\n    │                                                  ─┬  \n    │                                                   ╰── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\nWarning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\sir_demo_test.mbt:18:22 ]\n    │\n 18 │   println(\"初始感染分布: \\{infected}\")\n    │                            ────┬───  \n    │                                ╰───── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\n"
+      "duration": "1234ms",
+      "output_tail": "wasm/004ecad6:wasm-function[278]:0x4f89)\n[hp0200/moonbit-sparse-math] test test/core_test.mbt:241 (\"pcg solve hilbert 3x3 ill conditioned\") failed: test/core_test.mbt:260:7-260:42@hp0200/moonbit-sparse-math FAILED: `false != true`\ndiff:\n-false +true\n[hp0200/moonbit-sparse-math] test test/core_test.mbt:271 (\"spmv with Int matrix\") failed: test/core_test.mbt:277:3-277:25@hp0200/moonbit-sparse-math FAILED: `[10, 15] != [14, 15]`\ndiff:\n[-10 +14, 15]\n[hp0200/moonbit-sparse-math] test test/core_test.mbt:281 (\"spmv with Float matrix\") failed: test/core_test.mbt:287:3-287:29@hp0200/moonbit-sparse-math FAILED: `[10, 15] != [14, 15]`\ndiff:\n[-10 +14, 15]\n[hp0200/moonbit-sparse-math] test test/core_test.mbt:333 (\"spmv simd matches scalar\") failed: test/core_test.mbt:345:3-345:47@hp0200/moonbit-sparse-math FAILED: `[0, 2, 14, 30, 55] != [0, 2, 9, 16, 25]`\ndiff:\n[0, 2, -14 +9, -30 +16, -55 +25]\n[hp0200/moonbit-sparse-math] test test/contracts_test.mbt:54 (\"contracts: PCG respects bounds and reduces residual\") failed: test/contracts_test.mbt:60:21-60:60@hp0200/moonbit-sparse-math FAILED: PCG contract failed: C6: search direction is not positive definite\nTotal tests: 125, passed: 108, failed: 17.\n"
     },
     {
       "id": "accum-05",
@@ -422,8 +437,8 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "953ms",
-      "output_tail": "rning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\demo_test.mbt:24:27 ]\n    │\n 24 │   println(\"   第二天的预测人数: \\{next_day}\")\n    │                                   ────┬───  \n    │                                       ╰───── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\nWarning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\pagerank_demo_test.mbt:23:50 ]\n    │\n 23 │   println(\"Final PageRank after 20 iterations: \\{pr}\")\n    │                                                  ─┬  \n    │                                                   ╰── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\nWarning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\sir_demo_test.mbt:18:22 ]\n    │\n 18 │   println(\"初始感染分布: \\{infected}\")\n    │                            ────┬───  \n    │                                ╰───── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\n"
+      "duration": "1172ms",
+      "output_tail": ", 7, 1, 1, 8]\n对应的列索引: [0, 1, 0, 1, 2, 1, 2, 3, 2, 3]\n3. 智能诊断结果: Good\n4. 今天的各病区人数: [10, 20, 30, 40]\n   第二天的预测人数: [70, 190, 290, 350]\n========================================\n[hp0200/moonbit-sparse-math] test test/property_harness_test.mbt:2 (\"property harness small corpus has no failures\") failed: test/property_harness_test.mbt:8:3-8:30@hp0200/moonbit-sparse-math FAILED: `6 != 0`\ndiff:\n-6 +0\n[hp0200/moonbit-sparse-math] test test/basic_ops_test.mbt:31 (\"add merges overlapping structure\") failed: test/basic_ops_test.mbt:36:3-36:61@hp0200/moonbit-sparse-math FAILED: `[4, 5, 6, 7, 8, 9] != [5, 7, 6, 7, 11, 13]`\ndiff:\n[-4 +5, -5 +7, 6, 7, -8 +11, -9 +13]\n[hp0200/moonbit-sparse-math] test test/basic_ops_test.mbt:43 (\"add cancels exact zeros and rejects dimension mismatch\") failed: test/basic_ops_test.mbt:48:3-48:34@hp0200/moonbit-sparse-math FAILED: `[-1, -2, 3, -4] != [3]`\ndiff:\n-[-1, -2, 3, -4] +[3]\n[hp0200/moonbit-sparse-math] test test/basic_ops_test.mbt:99 (\"add and elementwise_mul normalize duplicate and zero storage\") failed: test/basic_ops_test.mbt:108:3-108:37@hp0200/moonbit-sparse-math FAILED: `[5, 6] != [8, 10]`\ndiff:\n-[5, 6] +[8, 10]\nTotal tests: 125, passed: 121, failed: 4.\n"
     },
     {
       "id": "accum-06",
@@ -437,8 +452,8 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "766ms",
-      "output_tail": "rning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\demo_test.mbt:24:27 ]\n    │\n 24 │   println(\"   第二天的预测人数: \\{next_day}\")\n    │                                   ────┬───  \n    │                                       ╰───── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\nWarning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\pagerank_demo_test.mbt:23:50 ]\n    │\n 23 │   println(\"Final PageRank after 20 iterations: \\{pr}\")\n    │                                                  ─┬  \n    │                                                   ╰── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\nWarning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\sir_demo_test.mbt:18:22 ]\n    │\n 18 │   println(\"初始感染分布: \\{infected}\")\n    │                            ────┬───  \n    │                                ╰───── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\n"
+      "duration": "937ms",
+      "output_tail": "=== 医院病区 SIR 传播模拟 ===\n初始感染分布: [1, 0, 0, 0]\n第 1 天模拟完成\n第 2 天模拟完成\n第 3 天模拟完成\n第 4 天模拟完成\n第 5 天模拟完成\nFinal PageRank after 20 iterations: [0.38777626659975784, 0.21479839439841172, 0.3973865794707458]\n=== 医疗病区患者流转稀疏矩阵示例 ===\n本次模拟包含 4 个病区。\n矩阵健康度诊断结果：健康：矩阵对角占优，病区流转网络具有稳定收敛趋势。\n当前患者分布：\n心内科：120 人\n呼吸科：80 人\n康复科：60 人\n急诊观察区：40 人\n下一轮病区患者预测：\n心内科：109 人\n呼吸科：80 人\n康复科：64 人\n急诊观察区：52 人\nPCG 线性方程组求解成功，解向量如下：\nx[0] = 0.2222222222222222\nx[1] = 0.11111111111111113\nx[2] = 1.4444444444444444\n=== 示例执行结束 ===\n=========== 医疗稀疏矩阵演示 ===========\n1. 原始数据已输入 (4x4矩阵)\n2. 数据已极限压缩为 CSR 格式！\n提取出的非零数值: [5, 1, 1, 6, 2, 2, 7, 1, 1, 8]\n对应的列索引: [0, 1, 0, 1, 2, 1, 2, 3, 2, 3]\n3. 智能诊断结果: Good\n4. 今天的各病区人数: [10, 20, 30, 40]\n   第二天的预测人数: [70, 190, 290, 350]\n========================================\n[hp0200/moonbit-sparse-math] test test/diagnostics_test.mbt:39 (\"is_symmetric merges duplicate coordinates when checking mirrors\") failed: test/diagnostics_test.mbt:45:3-45:46@hp0200/moonbit-sparse-math FAILED: `false != true`\ndiff:\n-false +true\nTotal tests: 125, passed: 124, failed: 1.\n"
     },
     {
       "id": "logic-01",
@@ -452,8 +467,8 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "922ms",
-      "output_tail": "rning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\demo_test.mbt:24:27 ]\n    │\n 24 │   println(\"   第二天的预测人数: \\{next_day}\")\n    │                                   ────┬───  \n    │                                       ╰───── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\nWarning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\pagerank_demo_test.mbt:23:50 ]\n    │\n 23 │   println(\"Final PageRank after 20 iterations: \\{pr}\")\n    │                                                  ─┬  \n    │                                                   ╰── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\nWarning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\sir_demo_test.mbt:18:22 ]\n    │\n 18 │   println(\"初始感染分布: \\{infected}\")\n    │                            ────┬───  \n    │                                ╰───── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\n"
+      "duration": "1234ms",
+      "output_tail": "ecdc2:wasm-function[478]:0x1fec8)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.__test_636f6e7472616374735f746573742e6d6274_2 (wasm://wasm/004ecdc2:wasm-function[313]:0x8e10)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.__test_636f6e7472616374735f746573742e6d6274_2.dyncall (wasm://wasm/004ecdc2:wasm-function[231]:0x4e60)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_catch_error (wasm://wasm/004ecdc2:wasm-function[287]:0x557e)\n    at impl @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver for @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver_Internal_No_Args with run_test (wasm://wasm/004ecdc2:wasm-function[284]:0x54f3)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_do_execute (wasm://wasm/004ecdc2:wasm-function[280]:0x501e)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_execute (wasm://wasm/004ecdc2:wasm-function[279]:0x4fa0)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_execute.wrapper[stamp=28485] (wasm://wasm/004ecdc2:wasm-function[278]:0x4f89)\nTotal tests: 125, passed: 118, failed: 7.\n"
     },
     {
       "id": "logic-02",
@@ -467,8 +482,8 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "921ms",
-      "output_tail": "rning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\demo_test.mbt:24:27 ]\n    │\n 24 │   println(\"   第二天的预测人数: \\{next_day}\")\n    │                                   ────┬───  \n    │                                       ╰───── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\nWarning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\pagerank_demo_test.mbt:23:50 ]\n    │\n 23 │   println(\"Final PageRank after 20 iterations: \\{pr}\")\n    │                                                  ─┬  \n    │                                                   ╰── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\nWarning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\sir_demo_test.mbt:18:22 ]\n    │\n 18 │   println(\"初始感染分布: \\{infected}\")\n    │                            ────┬───  \n    │                                ╰───── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\n"
+      "duration": "1141ms",
+      "output_tail": "s a single node matrix\") failed: test/diagnostics_test.mbt:81:3-81:54@hp0200/moonbit-sparse-math FAILED: `false != true`\ndiff:\n-false +true\n[hp0200/moonbit-sparse-math] test test/diagnostics_test.mbt:91 (\"is_positive_definite keeps relative precision for tiny matrices\") failed: test/diagnostics_test.mbt:93:3-93:54@hp0200/moonbit-sparse-math FAILED: `false != true`\ndiff:\n-false +true\n[hp0200/moonbit-sparse-math] test test/contracts_test.mbt:43 (\"contracts: symmetry and positive-definiteness diagnostics agree\") failed: test/contracts_test.mbt:46:3-46:55@hp0200/moonbit-sparse-math FAILED: `false` is not true\n[hp0200/moonbit-sparse-math] test test/contracts_test.mbt:54 (\"contracts: PCG respects bounds and reduces residual\") failed: test/contracts_test.mbt:60:21-60:60@hp0200/moonbit-sparse-math FAILED: PCG contract failed: C6: matrix must be symmetric positive definite\n[hp0200/moonbit-sparse-math] test test/contracts_test.mbt:71 (\"contracts: PCG handles an already converged initial guess\") failed: test/contracts_test.mbt:77:21-77:71@hp0200/moonbit-sparse-math FAILED: PCG early-exit contract failed: C6: matrix must be symmetric positive definite\nTotal tests: 125, passed: 117, failed: 8.\n"
     },
     {
       "id": "logic-03",
@@ -482,8 +497,8 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "985ms",
-      "output_tail": "rning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\demo_test.mbt:24:27 ]\n    │\n 24 │   println(\"   第二天的预测人数: \\{next_day}\")\n    │                                   ────┬───  \n    │                                       ╰───── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\nWarning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\pagerank_demo_test.mbt:23:50 ]\n    │\n 23 │   println(\"Final PageRank after 20 iterations: \\{pr}\")\n    │                                                  ─┬  \n    │                                                   ╰── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\nWarning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\sir_demo_test.mbt:18:22 ]\n    │\n 18 │   println(\"初始感染分布: \\{infected}\")\n    │                            ────┬───  \n    │                                ╰───── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\n"
+      "duration": "1266ms",
+      "output_tail": "=== 医院病区 SIR 传播模拟 ===\n初始感染分布: [1, 0, 0, 0]\n第 1 天模拟完成\n第 2 天模拟完成\n第 3 天模拟完成\n第 4 天模拟完成\n第 5 天模拟完成\nFinal PageRank after 20 iterations: [0.38777626659975784, 0.21479839439841172, 0.3973865794707458]\n=== 医疗病区患者流转稀疏矩阵示例 ===\n本次模拟包含 4 个病区。\n矩阵健康度诊断结果：健康：矩阵对角占优，病区流转网络具有稳定收敛趋势。\n当前患者分布：\n心内科：120 人\n呼吸科：80 人\n康复科：60 人\n急诊观察区：40 人\n下一轮病区患者预测：\n心内科：109 人\n呼吸科：80 人\n康复科：64 人\n急诊观察区：52 人\nPCG 线性方程组求解成功，解向量如下：\nx[0] = 0.2222222222222222\nx[1] = 0.11111111111111113\nx[2] = 1.4444444444444444\n=== 示例执行结束 ===\n=========== 医疗稀疏矩阵演示 ===========\n1. 原始数据已输入 (4x4矩阵)\n2. 数据已极限压缩为 CSR 格式！\n提取出的非零数值: [5, 1, 1, 6, 2, 2, 7, 1, 1, 8]\n对应的列索引: [0, 1, 0, 1, 2, 1, 2, 3, 2, 3]\n3. 智能诊断结果: Good\n4. 今天的各病区人数: [10, 20, 30, 40]\n   第二天的预测人数: [70, 190, 290, 350]\n========================================\n[hp0200/moonbit-sparse-math] test test/ordering_test.mbt:197 (\"rcm_ordering symmetrizes directed edges\") failed: test/ordering_test.mbt:202:3-202:48@hp0200/moonbit-sparse-math FAILED: `[1, 2, 0] != [1, 0, 2]`\ndiff:\n[1, -2 +0, -0 +2]\nTotal tests: 125, passed: 124, failed: 1.\n"
     },
     {
       "id": "logic-04",
@@ -497,8 +512,8 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "953ms",
-      "output_tail": "rning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\demo_test.mbt:24:27 ]\n    │\n 24 │   println(\"   第二天的预测人数: \\{next_day}\")\n    │                                   ────┬───  \n    │                                       ╰───── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\nWarning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\pagerank_demo_test.mbt:23:50 ]\n    │\n 23 │   println(\"Final PageRank after 20 iterations: \\{pr}\")\n    │                                                  ─┬  \n    │                                                   ╰── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\nWarning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\sir_demo_test.mbt:18:22 ]\n    │\n 18 │   println(\"初始感染分布: \\{infected}\")\n    │                            ────┬───  \n    │                                ╰───── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\n"
+      "duration": "1187ms",
+      "output_tail": "ece2a:wasm-function[478]:0x1fec8)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.__test_636f6e7472616374735f746573742e6d6274_2 (wasm://wasm/004ece2a:wasm-function[313]:0x8e10)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.__test_636f6e7472616374735f746573742e6d6274_2.dyncall (wasm://wasm/004ece2a:wasm-function[231]:0x4e60)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_catch_error (wasm://wasm/004ece2a:wasm-function[287]:0x557e)\n    at impl @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver for @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver_Internal_No_Args with run_test (wasm://wasm/004ece2a:wasm-function[284]:0x54f3)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_do_execute (wasm://wasm/004ece2a:wasm-function[280]:0x501e)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_execute (wasm://wasm/004ece2a:wasm-function[279]:0x4fa0)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_execute.wrapper[stamp=28486] (wasm://wasm/004ece2a:wasm-function[278]:0x4f89)\nTotal tests: 125, passed: 118, failed: 7.\n"
     },
     {
       "id": "logic-05",
@@ -512,8 +527,8 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "891ms",
-      "output_tail": "rning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\demo_test.mbt:24:27 ]\n    │\n 24 │   println(\"   第二天的预测人数: \\{next_day}\")\n    │                                   ────┬───  \n    │                                       ╰───── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\nWarning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\pagerank_demo_test.mbt:23:50 ]\n    │\n 23 │   println(\"Final PageRank after 20 iterations: \\{pr}\")\n    │                                                  ─┬  \n    │                                                   ╰── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\nWarning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\sir_demo_test.mbt:18:22 ]\n    │\n 18 │   println(\"初始感染分布: \\{infected}\")\n    │                            ────┬───  \n    │                                ╰───── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\n"
+      "duration": "1109ms",
+      "output_tail": "ece2a:wasm-function[479]:0x1ff34)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.__test_636f6e7472616374735f746573742e6d6274_2 (wasm://wasm/004ece2a:wasm-function[313]:0x8d0f)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.__test_636f6e7472616374735f746573742e6d6274_2.dyncall (wasm://wasm/004ece2a:wasm-function[231]:0x4e60)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_catch_error (wasm://wasm/004ece2a:wasm-function[287]:0x557e)\n    at impl @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver for @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver_Internal_No_Args with run_test (wasm://wasm/004ece2a:wasm-function[284]:0x54f3)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_do_execute (wasm://wasm/004ece2a:wasm-function[280]:0x501e)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_execute (wasm://wasm/004ece2a:wasm-function[279]:0x4fa0)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_execute.wrapper[stamp=28486] (wasm://wasm/004ece2a:wasm-function[278]:0x4f89)\nTotal tests: 125, passed: 120, failed: 5.\n"
     },
     {
       "id": "logic-06",
@@ -527,8 +542,8 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "921ms",
-      "output_tail": "rning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\demo_test.mbt:24:27 ]\n    │\n 24 │   println(\"   第二天的预测人数: \\{next_day}\")\n    │                                   ────┬───  \n    │                                       ╰───── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\nWarning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\pagerank_demo_test.mbt:23:50 ]\n    │\n 23 │   println(\"Final PageRank after 20 iterations: \\{pr}\")\n    │                                                  ─┬  \n    │                                                   ╰── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\nWarning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\sir_demo_test.mbt:18:22 ]\n    │\n 18 │   println(\"初始感染分布: \\{infected}\")\n    │                            ────┬───  \n    │                                ╰───── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\n"
+      "duration": "1188ms",
+      "output_tail": "=== 医院病区 SIR 传播模拟 ===\n初始感染分布: [1, 0, 0, 0]\n第 1 天模拟完成\n第 2 天模拟完成\n第 3 天模拟完成\n第 4 天模拟完成\n第 5 天模拟完成\nFinal PageRank after 20 iterations: [0.38777626659975784, 0.21479839439841172, 0.3973865794707458]\n=== 医疗病区患者流转稀疏矩阵示例 ===\n本次模拟包含 4 个病区。\n矩阵健康度诊断结果：健康：矩阵对角占优，病区流转网络具有稳定收敛趋势。\n当前患者分布：\n心内科：120 人\n呼吸科：80 人\n康复科：60 人\n急诊观察区：40 人\n下一轮病区患者预测：\n心内科：109 人\n呼吸科：80 人\n康复科：64 人\n急诊观察区：52 人\nPCG 线性方程组求解成功，解向量如下：\nx[0] = 0.2222222222222222\nx[1] = 0.11111111111111113\nx[2] = 1.4444444444444444\n=== 示例执行结束 ===\n=========== 医疗稀疏矩阵演示 ===========\n1. 原始数据已输入 (4x4矩阵)\n2. 数据已极限压缩为 CSR 格式！\n提取出的非零数值: [5, 1, 1, 6, 2, 2, 7, 1, 1, 8]\n对应的列索引: [0, 1, 0, 1, 2, 1, 2, 3, 2, 3]\n3. 智能诊断结果: Good\n4. 今天的各病区人数: [10, 20, 30, 40]\n   第二天的预测人数: [70, 190, 290, 350]\n========================================\n[hp0200/moonbit-sparse-math] test test/basic_ops_test.mbt:31 (\"add merges overlapping structure\") failed: test/basic_ops_test.mbt:36:3-36:61@hp0200/moonbit-sparse-math FAILED: `[5, 7, 7, 11, 13] != [5, 7, 6, 7, 11, 13]`\ndiff:\n[5, 7, -7 +6, -11 +7, -13 +11, +13]\nTotal tests: 125, passed: 124, failed: 1.\n"
     },
     {
       "id": "data-01",
@@ -542,8 +557,8 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "969ms",
-      "output_tail": "rning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\demo_test.mbt:24:27 ]\n    │\n 24 │   println(\"   第二天的预测人数: \\{next_day}\")\n    │                                   ────┬───  \n    │                                       ╰───── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\nWarning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\pagerank_demo_test.mbt:23:50 ]\n    │\n 23 │   println(\"Final PageRank after 20 iterations: \\{pr}\")\n    │                                                  ─┬  \n    │                                                   ╰── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\nWarning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\sir_demo_test.mbt:18:22 ]\n    │\n 18 │   println(\"初始感染分布: \\{infected}\")\n    │                            ────┬───  \n    │                                ╰───── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\n"
+      "duration": "1312ms",
+      "output_tail": "1, 1, 6, 2, 2, 7, 1, 1, 8]\n对应的列索引: [0, 1, 0, 1, 2, 1, 2, 3, 2, 3]\n3. 智能诊断结果: Good\n4. 今天的各病区人数: [10, 20, 30, 40]\n   第二天的预测人数: [70, 190, 290, 350]\n========================================\n[hp0200/moonbit-sparse-math] test test/property_harness_test.mbt:2 (\"property harness small corpus has no failures\") failed: test/property_harness_test.mbt:8:3-8:30@hp0200/moonbit-sparse-math FAILED: `6 != 0`\ndiff:\n-6 +0\n[hp0200/moonbit-sparse-math] test test/coo_test.mbt:2 (\"coo to_coo basic coordinates\") failed: test/coo_test.mbt:9:3-9:40@hp0200/moonbit-sparse-math FAILED: `[0, 2, 1] != [0, 0, 1]`\ndiff:\n[0, -2 +0, 1]\n[hp0200/moonbit-sparse-math] test test/coo_test.mbt:14 (\"coo csr round trip preserves dense matrix\") failed: test/coo_test.mbt:19:3-19:50@hp0200/moonbit-sparse-math FAILED: `[[5, 0, 0], [0, 3, 0], [0, 0, 2]] != [[1, 0, 2, 0], [0, 3, 0, 0], [4, 0, 0, 5]]`\ndiff:\n[[-5 +1, 0, -0 +2, +0], [0, 3, 0, +0], [-0 +4, 0, -2 +0, +5]]\n[hp0200/moonbit-sparse-math] test test/coo_test.mbt:44 (\"coo int round trip\") failed: test/coo_test.mbt:48:3-48:48@hp0200/moonbit-sparse-math FAILED: `[[1, 0], [0, 3]] != [[1, 0, 2], [0, 3, 0]]`\ndiff:\n[[1, 0, +2], [0, 3, +0]]\nTotal tests: 125, passed: 121, failed: 4.\n"
     },
     {
       "id": "data-02",
@@ -557,8 +572,8 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "922ms",
-      "output_tail": "rning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\demo_test.mbt:24:27 ]\n    │\n 24 │   println(\"   第二天的预测人数: \\{next_day}\")\n    │                                   ────┬───  \n    │                                       ╰───── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\nWarning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\pagerank_demo_test.mbt:23:50 ]\n    │\n 23 │   println(\"Final PageRank after 20 iterations: \\{pr}\")\n    │                                                  ─┬  \n    │                                                   ╰── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\nWarning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\sir_demo_test.mbt:18:22 ]\n    │\n 18 │   println(\"初始感染分布: \\{infected}\")\n    │                            ────┬───  \n    │                                ╰───── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\n"
+      "duration": "1125ms",
+      "output_tail": "6, 2, 2, 7, 1, 1, 8]\n对应的列索引: [0, 1, 0, 1, 2, 1, 2, 3, 2, 3]\n3. 智能诊断结果: Good\n4. 今天的各病区人数: [10, 20, 30, 40]\n   第二天的预测人数: [70, 190, 290, 350]\n========================================\n[hp0200/moonbit-sparse-math] test test/property_harness_test.mbt:2 (\"property harness small corpus has no failures\") failed: test/property_harness_test.mbt:8:3-8:30@hp0200/moonbit-sparse-math FAILED: `6 != 0`\ndiff:\n-6 +0\n[hp0200/moonbit-sparse-math] test test/coo_test.mbt:2 (\"coo to_coo basic coordinates\") failed: test/coo_test.mbt:10:3-10:40@hp0200/moonbit-sparse-math FAILED: `[0, 0, 1] != [0, 2, 1]`\ndiff:\n[0, -0 +2, 1]\n[hp0200/moonbit-sparse-math] test test/coo_test.mbt:14 (\"coo csr round trip preserves dense matrix\") failed: test/coo_test.mbt:19:3-19:50@hp0200/moonbit-sparse-math FAILED: `[[3, 0, 0], [0, 3, 0], [0, 0, 9]] != [[1, 0, 2, 0], [0, 3, 0, 0], [4, 0, 0, 5]]`\ndiff:\n[[-3 +1, 0, -0 +2, +0], [0, 3, 0, +0], [-0 +4, 0, -9 +0, +5]]\n[hp0200/moonbit-sparse-math] test test/coo_test.mbt:44 (\"coo int round trip\") failed: test/coo_test.mbt:48:3-48:48@hp0200/moonbit-sparse-math FAILED: `[[3, 0], [0, 3]] != [[1, 0, 2], [0, 3, 0]]`\ndiff:\n[[-3 +1, 0, +2], [0, 3, +0]]\nTotal tests: 125, passed: 121, failed: 4.\n"
     },
     {
       "id": "data-03",
@@ -572,8 +587,8 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "890ms",
-      "output_tail": "rning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\demo_test.mbt:24:27 ]\n    │\n 24 │   println(\"   第二天的预测人数: \\{next_day}\")\n    │                                   ────┬───  \n    │                                       ╰───── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\nWarning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\pagerank_demo_test.mbt:23:50 ]\n    │\n 23 │   println(\"Final PageRank after 20 iterations: \\{pr}\")\n    │                                                  ─┬  \n    │                                                   ╰── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\nWarning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\sir_demo_test.mbt:18:22 ]\n    │\n 18 │   println(\"初始感染分布: \\{infected}\")\n    │                            ────┬───  \n    │                                ╰───── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\n"
+      "duration": "1157ms",
+      "output_tail": ", 8]\n对应的列索引: [0, 1, 0, 1, 2, 1, 2, 3, 2, 3]\n3. 智能诊断结果: Good\n4. 今天的各病区人数: [10, 20, 30, 40]\n   第二天的预测人数: [70, 190, 290, 350]\n========================================\n[hp0200/moonbit-sparse-math] test test/property_harness_test.mbt:2 (\"property harness small corpus has no failures\") failed: test/property_harness_test.mbt:8:3-8:30@hp0200/moonbit-sparse-math FAILED: `6 != 0`\ndiff:\n-6 +0\n[hp0200/moonbit-sparse-math] test test/coo_test.mbt:14 (\"coo csr round trip preserves dense matrix\") failed: test/coo_test.mbt:19:3-19:50@hp0200/moonbit-sparse-math FAILED: `[[1, 0, 4], [0, 3, 0], [2, 0, 0]] != [[1, 0, 2, 0], [0, 3, 0, 0], [4, 0, 0, 5]]`\ndiff:\n[[1, 0, -4 +2, +0], [0, 3, 0, +0], [-2 +4, 0, 0, +5]]\n[hp0200/moonbit-sparse-math] test test/coo_test.mbt:23 (\"coo from_coo sorts and merges duplicate coordinates\") failed: test/coo_test.mbt:34:3-34:40@hp0200/moonbit-sparse-math FAILED: `[0, 0, 1] != [0, 1, 2]`\ndiff:\n[0, -0 +1, -1 +2]\n[hp0200/moonbit-sparse-math] test test/coo_test.mbt:44 (\"coo int round trip\") failed: test/coo_test.mbt:48:3-48:48@hp0200/moonbit-sparse-math FAILED: `[[1, 0], [0, 3]] != [[1, 0, 2], [0, 3, 0]]`\ndiff:\n[[1, 0, +2], [0, 3, +0]]\nTotal tests: 125, passed: 121, failed: 4.\n"
     },
     {
       "id": "data-04",
@@ -587,8 +602,8 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "922ms",
-      "output_tail": "rning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\demo_test.mbt:24:27 ]\n    │\n 24 │   println(\"   第二天的预测人数: \\{next_day}\")\n    │                                   ────┬───  \n    │                                       ╰───── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\nWarning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\pagerank_demo_test.mbt:23:50 ]\n    │\n 23 │   println(\"Final PageRank after 20 iterations: \\{pr}\")\n    │                                                  ─┬  \n    │                                                   ╰── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\nWarning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\sir_demo_test.mbt:18:22 ]\n    │\n 18 │   println(\"初始感染分布: \\{infected}\")\n    │                            ────┬───  \n    │                                ╰───── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\n"
+      "duration": "1218ms",
+      "output_tail": "测人数: [70, 190, 290, 350]\n========================================\n[hp0200/moonbit-sparse-math] test harness/external_baseline_test.mbt:35 (\"bcsstk01 spmv matches scipy oracle within tolerance\") failed: harness/external_baseline_test.mbt:69:7-71:8@hp0200/moonbit-sparse-math FAILED: SpMV mismatch at index 0: expected -8519074.07407707, got -5664537.03704, abs_diff 2854537.03703707, tolerance 0.00000851907507407707\n[hp0200/moonbit-sparse-math] test test/property_harness_test.mbt:2 (\"property harness small corpus has no failures\") failed: test/property_harness_test.mbt:8:3-8:30@hp0200/moonbit-sparse-math FAILED: `6 != 0`\ndiff:\n-6 +0\n[hp0200/moonbit-sparse-math] test test/coo_test.mbt:14 (\"coo csr round trip preserves dense matrix\") failed: test/coo_test.mbt:19:3-19:50@hp0200/moonbit-sparse-math FAILED: `[[1], [0], [4]] != [[1, 0, 2, 0], [0, 3, 0, 0], [4, 0, 0, 5]]`\ndiff:\n[[1, +0, +2, +0], [0, +3, +0, +0], [4, +0, +0, +5]]\n[hp0200/moonbit-sparse-math] test test/coo_test.mbt:44 (\"coo int round trip\") failed: test/coo_test.mbt:48:3-48:48@hp0200/moonbit-sparse-math FAILED: `[[1, 0], [0, 3]] != [[1, 0, 2], [0, 3, 0]]`\ndiff:\n[[1, 0, +2], [0, 3, +0]]\nTotal tests: 125, passed: 121, failed: 4.\n"
     },
     {
       "id": "data-05",
@@ -596,14 +611,14 @@
       "operator": "data",
       "operator_label": "数据",
       "mutation": "transpose row index -> column index",
-      "line": 169,
+      "line": 179,
       "original": "t_col_indices[pos] = i",
       "mutated": "t_col_indices[pos] = col",
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "953ms",
-      "output_tail": "rning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\demo_test.mbt:24:27 ]\n    │\n 24 │   println(\"   第二天的预测人数: \\{next_day}\")\n    │                                   ────┬───  \n    │                                       ╰───── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\nWarning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\pagerank_demo_test.mbt:23:50 ]\n    │\n 23 │   println(\"Final PageRank after 20 iterations: \\{pr}\")\n    │                                                  ─┬  \n    │                                                   ╰── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\nWarning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\sir_demo_test.mbt:18:22 ]\n    │\n 18 │   println(\"初始感染分布: \\{infected}\")\n    │                            ────┬───  \n    │                                ╰───── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\n"
+      "duration": "1266ms",
+      "output_tail": "oonbit-sparse-math FAILED: `12 != 0`\ndiff:\n-12 +0\n[hp0200/moonbit-sparse-math] test test/numeric_cholesky_test.mbt:44 (\"cholesky_solve matches analytic 3x3 SPD solution\") failed: test/numeric_cholesky_test.mbt:52:3-52:75@hp0200/moonbit-sparse-math FAILED: `false` is not true\n[hp0200/moonbit-sparse-math] test test/numeric_cholesky_test.mbt:81 (\"cholesky_solve handles an ill-conditioned Hilbert SPD system\") failed: test/numeric_cholesky_test.mbt:91:3-91:37@hp0200/moonbit-sparse-math FAILED: `false` is not true\n[hp0200/moonbit-sparse-math] test test/numeric_cholesky_test.mbt:103 (\"numeric cholesky solves a filled sparse star system\") failed: test/numeric_cholesky_test.mbt:115:3-117:4@hp0200/moonbit-sparse-math FAILED: `false` is not true\n[hp0200/moonbit-sparse-math] test test/core_test.mbt:53 (\"transpose basic\") failed: test/core_test.mbt:58:3-58:46@hp0200/moonbit-sparse-math FAILED: `[[2, 0], [0, 3]] != [[1, 2], [0, 3]]`\ndiff:\n[-[2, 0] +[1, 2], [0, 3]]\n[hp0200/moonbit-sparse-math] test test/core_test.mbt:104 (\"estimate_condition_number known 2x2\") failed: test/core_test.mbt:107:18-107:59@hp0200/moonbit-sparse-math FAILED: `false` is not true\nTotal tests: 125, passed: 119, failed: 6.\n"
     },
     {
       "id": "data-06",
@@ -611,14 +626,254 @@
       "operator": "data",
       "operator_label": "数据",
       "mutation": "transpose scatter uses row instead of column",
-      "line": 167,
+      "line": 177,
       "original": "let pos = t_row_ptr[col] + next[col]",
       "mutated": "let pos = t_row_ptr[i] + next[i]",
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "875ms",
-      "output_tail": "rning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\demo_test.mbt:24:27 ]\n    │\n 24 │   println(\"   第二天的预测人数: \\{next_day}\")\n    │                                   ────┬───  \n    │                                       ╰───── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\nWarning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\pagerank_demo_test.mbt:23:50 ]\n    │\n 23 │   println(\"Final PageRank after 20 iterations: \\{pr}\")\n    │                                                  ─┬  \n    │                                                   ╰── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\nWarning: [0020]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\test\\sir_demo_test.mbt:18:22 ]\n    │\n 18 │   println(\"初始感染分布: \\{infected}\")\n    │                            ────┬───  \n    │                                ╰───── Warning (deprecated): Use Debug instead of Show for debugging purposes. See https://github.com/moonbitlang/core/blob/main/debug/README.mbt.md\n────╯\n"
+      "duration": "1125ms",
+      "output_tail": "oonbit-sparse-math FAILED: `12 != 0`\ndiff:\n-12 +0\n[hp0200/moonbit-sparse-math] test test/numeric_cholesky_test.mbt:44 (\"cholesky_solve matches analytic 3x3 SPD solution\") failed: test/numeric_cholesky_test.mbt:52:3-52:75@hp0200/moonbit-sparse-math FAILED: `false` is not true\n[hp0200/moonbit-sparse-math] test test/numeric_cholesky_test.mbt:81 (\"cholesky_solve handles an ill-conditioned Hilbert SPD system\") failed: test/numeric_cholesky_test.mbt:91:3-91:37@hp0200/moonbit-sparse-math FAILED: `false` is not true\n[hp0200/moonbit-sparse-math] test test/numeric_cholesky_test.mbt:103 (\"numeric cholesky solves a filled sparse star system\") failed: test/numeric_cholesky_test.mbt:115:3-117:4@hp0200/moonbit-sparse-math FAILED: `false` is not true\n[hp0200/moonbit-sparse-math] test test/core_test.mbt:53 (\"transpose basic\") failed: test/core_test.mbt:58:3-58:46@hp0200/moonbit-sparse-math FAILED: `[[0, 0], [0, 3]] != [[1, 2], [0, 3]]`\ndiff:\n[-[0, 0] +[1, 2], [0, 3]]\n[hp0200/moonbit-sparse-math] test test/core_test.mbt:104 (\"estimate_condition_number known 2x2\") failed: test/core_test.mbt:107:18-107:59@hp0200/moonbit-sparse-math FAILED: `false` is not true\nTotal tests: 125, passed: 119, failed: 6.\n"
+    },
+    {
+      "id": "solver-01",
+      "file": "src/solvers/solver.mbt",
+      "operator": "logical",
+      "operator_label": "逻辑",
+      "mutation": "!diagonal_found -> diagonal_found",
+      "line": 169,
+      "original": "if !diagonal_found || diagonal == 0.0 {",
+      "mutated": "if diagonal_found || diagonal == 0.0 {",
+      "status": "killed",
+      "failure_kind": "test_failure",
+      "exit_code": 2,
+      "duration": "1188ms",
+      "output_tail": "core_test.mbt:212 (\"pcg solve basic\") failed: Error\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.__test_636f72655f746573742e6d6274_22 (wasm://wasm/004ecdbe:wasm-function[329]:0xb1c6)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.__test_636f72655f746573742e6d6274_22.dyncall (wasm://wasm/004ecdbe:wasm-function[252]:0x4ee0)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_catch_error (wasm://wasm/004ecdbe:wasm-function[287]:0x557e)\n    at impl @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver for @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver_Internal_No_Args with run_test (wasm://wasm/004ecdbe:wasm-function[284]:0x54f3)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_do_execute (wasm://wasm/004ecdbe:wasm-function[280]:0x501e)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_execute (wasm://wasm/004ecdbe:wasm-function[279]:0x4fa0)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_execute.wrapper[stamp=28485] (wasm://wasm/004ecdbe:wasm-function[278]:0x4f89)\nTotal tests: 125, passed: 124, failed: 1.\n"
+    },
+    {
+      "id": "solver-02",
+      "file": "src/solvers/solver.mbt",
+      "operator": "relational",
+      "operator_label": "关系",
+      "mutation": "pap <= 0 -> pap > 0",
+      "line": 207,
+      "original": "if pap <= 0.0 {",
+      "mutated": "if pap > 0.0 {",
+      "status": "killed",
+      "failure_kind": "test_failure",
+      "exit_code": 2,
+      "duration": "593ms",
+      "output_tail": "core_test.mbt:212 (\"pcg solve basic\") failed: Error\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.__test_636f72655f746573742e6d6274_22 (wasm://wasm/004ece2a:wasm-function[329]:0xb1c6)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.__test_636f72655f746573742e6d6274_22.dyncall (wasm://wasm/004ece2a:wasm-function[252]:0x4ee0)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_catch_error (wasm://wasm/004ece2a:wasm-function[287]:0x557e)\n    at impl @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver for @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver_Internal_No_Args with run_test (wasm://wasm/004ece2a:wasm-function[284]:0x54f3)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_do_execute (wasm://wasm/004ece2a:wasm-function[280]:0x501e)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_execute (wasm://wasm/004ece2a:wasm-function[279]:0x4fa0)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_execute.wrapper[stamp=28486] (wasm://wasm/004ece2a:wasm-function[278]:0x4f89)\nTotal tests: 125, passed: 124, failed: 1.\n"
+    },
+    {
+      "id": "solver-03",
+      "file": "src/solvers/solver.mbt",
+      "operator": "relational",
+      "operator_label": "关系",
+      "mutation": "residual_sq convergence <= -> >",
+      "line": 218,
+      "original": "if residual_sq <= threshold {",
+      "mutated": "if residual_sq > threshold {",
+      "status": "killed",
+      "failure_kind": "test_failure",
+      "exit_code": 2,
+      "duration": "625ms",
+      "output_tail": "=== 医院病区 SIR 传播模拟 ===\n初始感染分布: [1, 0, 0, 0]\n第 1 天模拟完成\n第 2 天模拟完成\n第 3 天模拟完成\n第 4 天模拟完成\n第 5 天模拟完成\nFinal PageRank after 20 iterations: [0.38777626659975784, 0.21479839439841172, 0.3973865794707458]\n=== 医疗病区患者流转稀疏矩阵示例 ===\n本次模拟包含 4 个病区。\n矩阵健康度诊断结果：健康：矩阵对角占优，病区流转网络具有稳定收敛趋势。\n当前患者分布：\n心内科：120 人\n呼吸科：80 人\n康复科：60 人\n急诊观察区：40 人\n下一轮病区患者预测：\n心内科：109 人\n呼吸科：80 人\n康复科：64 人\n急诊观察区：52 人\nPCG 线性方程组求解成功，解向量如下：\nx[0] = 0.1806930693069307\nx[1] = 0.4818481848184818\nx[2] = 1.0841584158415842\n=== 示例执行结束 ===\n=========== 医疗稀疏矩阵演示 ===========\n1. 原始数据已输入 (4x4矩阵)\n2. 数据已极限压缩为 CSR 格式！\n提取出的非零数值: [5, 1, 1, 6, 2, 2, 7, 1, 1, 8]\n对应的列索引: [0, 1, 0, 1, 2, 1, 2, 3, 2, 3]\n3. 智能诊断结果: Good\n4. 今天的各病区人数: [10, 20, 30, 40]\n   第二天的预测人数: [70, 190, 290, 350]\n========================================\n[hp0200/moonbit-sparse-math] test test/core_test.mbt:212 (\"pcg solve basic\") failed: test/core_test.mbt:220:7-220:51@hp0200/moonbit-sparse-math FAILED: `false != true`\ndiff:\n-false +true\n[hp0200/moonbit-sparse-math] test test/core_test.mbt:241 (\"pcg solve hilbert 3x3 ill conditioned\") failed: test/core_test.mbt:260:7-260:42@hp0200/moonbit-sparse-math FAILED: `false != true`\ndiff:\n-false +true\nTotal tests: 125, passed: 123, failed: 2.\n"
+    },
+    {
+      "id": "solver-04",
+      "file": "src/solvers/solver.mbt",
+      "operator": "relational",
+      "operator_label": "关系",
+      "mutation": "rz_new <= 0 -> rz_new > 0",
+      "line": 226,
+      "original": "if rz_new <= 0.0 {",
+      "mutated": "if rz_new > 0.0 {",
+      "status": "killed",
+      "failure_kind": "test_failure",
+      "exit_code": 2,
+      "duration": "610ms",
+      "output_tail": "core_test.mbt:212 (\"pcg solve basic\") failed: Error\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.__test_636f72655f746573742e6d6274_22 (wasm://wasm/004ece2a:wasm-function[329]:0xb1c6)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.__test_636f72655f746573742e6d6274_22.dyncall (wasm://wasm/004ece2a:wasm-function[252]:0x4ee0)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_catch_error (wasm://wasm/004ece2a:wasm-function[287]:0x557e)\n    at impl @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver for @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver_Internal_No_Args with run_test (wasm://wasm/004ece2a:wasm-function[284]:0x54f3)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_do_execute (wasm://wasm/004ece2a:wasm-function[280]:0x501e)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_execute (wasm://wasm/004ece2a:wasm-function[279]:0x4fa0)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_execute.wrapper[stamp=28486] (wasm://wasm/004ece2a:wasm-function[278]:0x4f89)\nTotal tests: 125, passed: 124, failed: 1.\n"
+    },
+    {
+      "id": "solver-05",
+      "file": "src/solvers/solver.mbt",
+      "operator": "relational",
+      "operator_label": "关系",
+      "mutation": "PCG dimension check != -> ==",
+      "line": 155,
+      "original": "if n == 0 || n != rows {",
+      "mutated": "if n == 0 || n == rows {",
+      "status": "killed",
+      "failure_kind": "test_failure",
+      "exit_code": 2,
+      "duration": "656ms",
+      "output_tail": "core_test.mbt:212 (\"pcg solve basic\") failed: Error\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.__test_636f72655f746573742e6d6274_22 (wasm://wasm/004ece2a:wasm-function[329]:0xb1c6)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.__test_636f72655f746573742e6d6274_22.dyncall (wasm://wasm/004ece2a:wasm-function[252]:0x4ee0)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_catch_error (wasm://wasm/004ece2a:wasm-function[287]:0x557e)\n    at impl @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver for @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver_Internal_No_Args with run_test (wasm://wasm/004ece2a:wasm-function[284]:0x54f3)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_do_execute (wasm://wasm/004ece2a:wasm-function[280]:0x501e)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_execute (wasm://wasm/004ece2a:wasm-function[279]:0x4fa0)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_execute.wrapper[stamp=28486] (wasm://wasm/004ece2a:wasm-function[278]:0x4f89)\nTotal tests: 125, passed: 124, failed: 1.\n"
+    },
+    {
+      "id": "solver-06",
+      "file": "src/solvers/gmres.mbt",
+      "operator": "relational",
+      "operator_label": "关系",
+      "mutation": "GMRES relative residual convergence <= -> >",
+      "line": 309,
+      "original": "if residual_norm / b_norm <= tol {",
+      "mutated": "if residual_norm / b_norm > tol {",
+      "status": "killed",
+      "failure_kind": "test_failure",
+      "exit_code": 2,
+      "duration": "656ms",
+      "output_tail": "果：健康：矩阵对角占优，病区流转网络具有稳定收敛趋势。\n当前患者分布：\n心内科：120 人\n呼吸科：80 人\n康复科：60 人\n急诊观察区：40 人\n下一轮病区患者预测：\n心内科：109 人\n呼吸科：80 人\n康复科：64 人\n急诊观察区：52 人\nPCG 线性方程组求解成功，解向量如下：\nx[0] = 0.2222222222222222\nx[1] = 0.11111111111111113\nx[2] = 1.4444444444444444\n=== 示例执行结束 ===\n=========== 医疗稀疏矩阵演示 ===========\n1. 原始数据已输入 (4x4矩阵)\n2. 数据已极限压缩为 CSR 格式！\n提取出的非零数值: [5, 1, 1, 6, 2, 2, 7, 1, 1, 8]\n对应的列索引: [0, 1, 0, 1, 2, 1, 2, 3, 2, 3]\n3. 智能诊断结果: Good\n4. 今天的各病区人数: [10, 20, 30, 40]\n   第二天的预测人数: [70, 190, 290, 350]\n========================================\n[hp0200/moonbit-sparse-math] test test/gmres_test.mbt:65 (\"gmres restart path converges\") failed: test/gmres_test.mbt:73:3-73:57@hp0200/moonbit-sparse-math FAILED: `false` is not true\n[hp0200/moonbit-sparse-math] test test/gmres_test.mbt:105 (\"gmres reports singular system as Err\") failed: test/gmres_test.mbt:109:14-109:68@hp0200/moonbit-sparse-math FAILED: singular inconsistent system should return Err\n[hp0200/moonbit-sparse-math] test test/gmres_test.mbt:114 (\"gmres returns NotConverged when max_iter is exhausted\") failed: test/gmres_test.mbt:122:14-122:67@hp0200/moonbit-sparse-math FAILED: exhausted max_iter should return NotConverged\nTotal tests: 125, passed: 122, failed: 3.\n"
+    },
+    {
+      "id": "solver-07",
+      "file": "src/solvers/gmres.mbt",
+      "operator": "arithmetic",
+      "operator_label": "算术",
+      "mutation": "GMRES solution update + -> -",
+      "line": 110,
+      "original": "x[row] = x[row] + coefficient * basis[i][row]",
+      "mutated": "x[row] = x[row] - coefficient * basis[i][row]",
+      "status": "killed",
+      "failure_kind": "test_failure",
+      "exit_code": 2,
+      "duration": "578ms",
+      "output_tail": "=== 医院病区 SIR 传播模拟 ===\n初始感染分布: [1, 0, 0, 0]\n第 1 天模拟完成\n第 2 天模拟完成\n第 3 天模拟完成\n第 4 天模拟完成\n第 5 天模拟完成\nFinal PageRank after 20 iterations: [0.38777626659975784, 0.21479839439841172, 0.3973865794707458]\n=== 医疗病区患者流转稀疏矩阵示例 ===\n本次模拟包含 4 个病区。\n矩阵健康度诊断结果：健康：矩阵对角占优，病区流转网络具有稳定收敛趋势。\n当前患者分布：\n心内科：120 人\n呼吸科：80 人\n康复科：60 人\n急诊观察区：40 人\n下一轮病区患者预测：\n心内科：109 人\n呼吸科：80 人\n康复科：64 人\n急诊观察区：52 人\nPCG 线性方程组求解成功，解向量如下：\nx[0] = 0.2222222222222222\nx[1] = 0.11111111111111113\nx[2] = 1.4444444444444444\n=== 示例执行结束 ===\n=========== 医疗稀疏矩阵演示 ===========\n1. 原始数据已输入 (4x4矩阵)\n2. 数据已极限压缩为 CSR 格式！\n提取出的非零数值: [5, 1, 1, 6, 2, 2, 7, 1, 1, 8]\n对应的列索引: [0, 1, 0, 1, 2, 1, 2, 3, 2, 3]\n3. 智能诊断结果: Good\n4. 今天的各病区人数: [10, 20, 30, 40]\n   第二天的预测人数: [70, 190, 290, 350]\n========================================\n[hp0200/moonbit-sparse-math] test test/gmres_test.mbt:52 (\"gmres solves a non-symmetric 3x3 system\") failed: test/gmres_test.mbt:60:3-60:57@hp0200/moonbit-sparse-math FAILED: `false` is not true\n[hp0200/moonbit-sparse-math] test test/gmres_test.mbt:65 (\"gmres restart path converges\") failed: test/gmres_test.mbt:71:19-71:78@hp0200/moonbit-sparse-math FAILED: restarted GMRES failed: NotConverged\nTotal tests: 125, passed: 123, failed: 2.\n"
+    },
+    {
+      "id": "solver-08",
+      "file": "src/solvers/gmres.mbt",
+      "operator": "relational",
+      "operator_label": "关系",
+      "mutation": "GMRES restart validation <= -> >",
+      "line": 31,
+      "original": "if restart <= 0 || max_iter <= 0 || !gmres_is_finite(tol) || tol <= 0.0 {",
+      "mutated": "if restart > 0 || max_iter <= 0 || !gmres_is_finite(tol) || tol <= 0.0 {",
+      "status": "killed",
+      "failure_kind": "test_failure",
+      "exit_code": 2,
+      "duration": "578ms",
+      "output_tail": " 第二天的预测人数: [70, 190, 290, 350]\n========================================\n[hp0200/moonbit-sparse-math] test test/gmres_test.mbt:52 (\"gmres solves a non-symmetric 3x3 system\") failed: test/gmres_test.mbt:58:19-58:68@hp0200/moonbit-sparse-math FAILED: GMRES failed: NumericalBreakdown\n[hp0200/moonbit-sparse-math] test test/gmres_test.mbt:65 (\"gmres restart path converges\") failed: test/gmres_test.mbt:71:19-71:78@hp0200/moonbit-sparse-math FAILED: restarted GMRES failed: NumericalBreakdown\n[hp0200/moonbit-sparse-math] test test/gmres_test.mbt:77 (\"gmres rejects dimension mismatch\") failed: test/gmres_test.mbt:81:19-81:78@hp0200/moonbit-sparse-math FAILED: unexpected GMRES error: NumericalBreakdown\n[hp0200/moonbit-sparse-math] test test/gmres_test.mbt:114 (\"gmres returns NotConverged when max_iter is exhausted\") failed: test/gmres_test.mbt:121:19-121:78@hp0200/moonbit-sparse-math FAILED: unexpected GMRES error: NumericalBreakdown\n[hp0200/moonbit-sparse-math] test test/gmres_test.mbt:127 (\"gmres handles zero right-hand side\") failed: test/gmres_test.mbt:132:7-132:71@hp0200/moonbit-sparse-math FAILED: zero right-hand side failed: NumericalBreakdown\nTotal tests: 125, passed: 120, failed: 5.\n"
+    },
+    {
+      "id": "io-01",
+      "file": "src/core/io.mbt",
+      "operator": "relational",
+      "operator_label": "关系",
+      "mutation": "write_mtx values/cols length check != -> ==",
+      "line": 225,
+      "original": "if csr.values.length() != csr.col_indices.length() {",
+      "mutated": "if csr.values.length() == csr.col_indices.length() {",
+      "status": "killed",
+      "failure_kind": "test_failure",
+      "exit_code": 2,
+      "duration": "1266ms",
+      "output_tail": "=== 医院病区 SIR 传播模拟 ===\n初始感染分布: [1, 0, 0, 0]\n第 1 天模拟完成\n第 2 天模拟完成\n第 3 天模拟完成\n第 4 天模拟完成\n第 5 天模拟完成\nFinal PageRank after 20 iterations: [0.38777626659975784, 0.21479839439841172, 0.3973865794707458]\n=== 医疗病区患者流转稀疏矩阵示例 ===\n本次模拟包含 4 个病区。\n矩阵健康度诊断结果：健康：矩阵对角占优，病区流转网络具有稳定收敛趋势。\n当前患者分布：\n心内科：120 人\n呼吸科：80 人\n康复科：60 人\n急诊观察区：40 人\n下一轮病区患者预测：\n心内科：109 人\n呼吸科：80 人\n康复科：64 人\n急诊观察区：52 人\nPCG 线性方程组求解成功，解向量如下：\nx[0] = 0.2222222222222222\nx[1] = 0.11111111111111113\nx[2] = 1.4444444444444444\n=== 示例执行结束 ===\n=========== 医疗稀疏矩阵演示 ===========\n1. 原始数据已输入 (4x4矩阵)\n2. 数据已极限压缩为 CSR 格式！\n提取出的非零数值: [5, 1, 1, 6, 2, 2, 7, 1, 1, 8]\n对应的列索引: [0, 1, 0, 1, 2, 1, 2, 3, 2, 3]\n3. 智能诊断结果: Good\n4. 今天的各病区人数: [10, 20, 30, 40]\n   第二天的预测人数: [70, 190, 290, 350]\n========================================\n[hp0200/moonbit-sparse-math] test test/io_test.mbt:2 (\"mtx write read round trip\") failed: test/io_test.mbt:12:21-12:57@hp0200/moonbit-sparse-math FAILED: write_mtx failed: invalid CSR matrix: values and col_indices differ in length\nTotal tests: 125, passed: 124, failed: 1.\n"
+    },
+    {
+      "id": "io-02",
+      "file": "src/core/io.mbt",
+      "operator": "relational",
+      "operator_label": "关系",
+      "mutation": "write_mtx row_ptr start check != -> ==",
+      "line": 228,
+      "original": "if csr.row_ptr[0] != 0 {",
+      "mutated": "if csr.row_ptr[0] == 0 {",
+      "status": "killed",
+      "failure_kind": "test_failure",
+      "exit_code": 2,
+      "duration": "1125ms",
+      "output_tail": "=== 医院病区 SIR 传播模拟 ===\n初始感染分布: [1, 0, 0, 0]\n第 1 天模拟完成\n第 2 天模拟完成\n第 3 天模拟完成\n第 4 天模拟完成\n第 5 天模拟完成\nFinal PageRank after 20 iterations: [0.38777626659975784, 0.21479839439841172, 0.3973865794707458]\n=== 医疗病区患者流转稀疏矩阵示例 ===\n本次模拟包含 4 个病区。\n矩阵健康度诊断结果：健康：矩阵对角占优，病区流转网络具有稳定收敛趋势。\n当前患者分布：\n心内科：120 人\n呼吸科：80 人\n康复科：60 人\n急诊观察区：40 人\n下一轮病区患者预测：\n心内科：109 人\n呼吸科：80 人\n康复科：64 人\n急诊观察区：52 人\nPCG 线性方程组求解成功，解向量如下：\nx[0] = 0.2222222222222222\nx[1] = 0.11111111111111113\nx[2] = 1.4444444444444444\n=== 示例执行结束 ===\n=========== 医疗稀疏矩阵演示 ===========\n1. 原始数据已输入 (4x4矩阵)\n2. 数据已极限压缩为 CSR 格式！\n提取出的非零数值: [5, 1, 1, 6, 2, 2, 7, 1, 1, 8]\n对应的列索引: [0, 1, 0, 1, 2, 1, 2, 3, 2, 3]\n3. 智能诊断结果: Good\n4. 今天的各病区人数: [10, 20, 30, 40]\n   第二天的预测人数: [70, 190, 290, 350]\n========================================\n[hp0200/moonbit-sparse-math] test test/io_test.mbt:2 (\"mtx write read round trip\") failed: test/io_test.mbt:12:21-12:57@hp0200/moonbit-sparse-math FAILED: write_mtx failed: invalid CSR matrix: row_ptr must start at zero\nTotal tests: 125, passed: 124, failed: 1.\n"
+    },
+    {
+      "id": "io-03",
+      "file": "src/core/io.mbt",
+      "operator": "relational",
+      "operator_label": "关系",
+      "mutation": "write_mtx row_ptr coverage check != -> ==",
+      "line": 249,
+      "original": "if csr.row_ptr[rows] != csr.values.length() {",
+      "mutated": "if csr.row_ptr[rows] == csr.values.length() {",
+      "status": "killed",
+      "failure_kind": "test_failure",
+      "exit_code": 2,
+      "duration": "1297ms",
+      "output_tail": "=== 医院病区 SIR 传播模拟 ===\n初始感染分布: [1, 0, 0, 0]\n第 1 天模拟完成\n第 2 天模拟完成\n第 3 天模拟完成\n第 4 天模拟完成\n第 5 天模拟完成\nFinal PageRank after 20 iterations: [0.38777626659975784, 0.21479839439841172, 0.3973865794707458]\n=== 医疗病区患者流转稀疏矩阵示例 ===\n本次模拟包含 4 个病区。\n矩阵健康度诊断结果：健康：矩阵对角占优，病区流转网络具有稳定收敛趋势。\n当前患者分布：\n心内科：120 人\n呼吸科：80 人\n康复科：60 人\n急诊观察区：40 人\n下一轮病区患者预测：\n心内科：109 人\n呼吸科：80 人\n康复科：64 人\n急诊观察区：52 人\nPCG 线性方程组求解成功，解向量如下：\nx[0] = 0.2222222222222222\nx[1] = 0.11111111111111113\nx[2] = 1.4444444444444444\n=== 示例执行结束 ===\n=========== 医疗稀疏矩阵演示 ===========\n1. 原始数据已输入 (4x4矩阵)\n2. 数据已极限压缩为 CSR 格式！\n提取出的非零数值: [5, 1, 1, 6, 2, 2, 7, 1, 1, 8]\n对应的列索引: [0, 1, 0, 1, 2, 1, 2, 3, 2, 3]\n3. 智能诊断结果: Good\n4. 今天的各病区人数: [10, 20, 30, 40]\n   第二天的预测人数: [70, 190, 290, 350]\n========================================\n[hp0200/moonbit-sparse-math] test test/io_test.mbt:2 (\"mtx write read round trip\") failed: test/io_test.mbt:12:21-12:57@hp0200/moonbit-sparse-math FAILED: write_mtx failed: invalid CSR matrix: row_ptr does not cover all values\nTotal tests: 125, passed: 124, failed: 1.\n"
+    },
+    {
+      "id": "io-04",
+      "file": "src/core/io.mbt",
+      "operator": "boundary",
+      "operator_label": "边界",
+      "mutation": "MTX row boundary > -> >=",
+      "line": 115,
+      "original": "if row < 1 || row > rows {",
+      "mutated": "if row < 1 || row >= rows {",
+      "status": "killed",
+      "failure_kind": "test_failure",
+      "exit_code": 2,
+      "duration": "1203ms",
+      "output_tail": "第 4 天模拟完成\n第 5 天模拟完成\nFinal PageRank after 20 iterations: [0.38777626659975784, 0.21479839439841172, 0.3973865794707458]\n=== 医疗病区患者流转稀疏矩阵示例 ===\n本次模拟包含 4 个病区。\n矩阵健康度诊断结果：健康：矩阵对角占优，病区流转网络具有稳定收敛趋势。\n当前患者分布：\n心内科：120 人\n呼吸科：80 人\n康复科：60 人\n急诊观察区：40 人\n下一轮病区患者预测：\n心内科：109 人\n呼吸科：80 人\n康复科：64 人\n急诊观察区：52 人\nPCG 线性方程组求解成功，解向量如下：\nx[0] = 0.2222222222222222\nx[1] = 0.11111111111111113\nx[2] = 1.4444444444444444\n=== 示例执行结束 ===\n=========== 医疗稀疏矩阵演示 ===========\n1. 原始数据已输入 (4x4矩阵)\n2. 数据已极限压缩为 CSR 格式！\n提取出的非零数值: [5, 1, 1, 6, 2, 2, 7, 1, 1, 8]\n对应的列索引: [0, 1, 0, 1, 2, 1, 2, 3, 2, 3]\n3. 智能诊断结果: Good\n4. 今天的各病区人数: [10, 20, 30, 40]\n   第二天的预测人数: [70, 190, 290, 350]\n========================================\n[hp0200/moonbit-sparse-math] test harness/external_baseline_test.mbt:35 (\"bcsstk01 spmv matches scipy oracle within tolerance\") failed: harness/external_baseline_test.mbt:39:21-39:56@hp0200/moonbit-sparse-math FAILED: read_mtx failed: line 98: row index 48 is outside 1..48\n[hp0200/moonbit-sparse-math] test test/io_test.mbt:2 (\"mtx write read round trip\") failed: test/io_test.mbt:20:21-20:56@hp0200/moonbit-sparse-math FAILED: read_mtx failed: line 5: row index 3 is outside 1..3\nTotal tests: 125, passed: 123, failed: 2.\n"
+    },
+    {
+      "id": "io-05",
+      "file": "src/core/io.mbt",
+      "operator": "boundary",
+      "operator_label": "边界",
+      "mutation": "MTX column boundary > -> >=",
+      "line": 120,
+      "original": "if col < 1 || col > cols {",
+      "mutated": "if col < 1 || col >= cols {",
+      "status": "killed",
+      "failure_kind": "test_failure",
+      "exit_code": 2,
+      "duration": "1250ms",
+      "output_tail": "完成\n第 5 天模拟完成\nFinal PageRank after 20 iterations: [0.38777626659975784, 0.21479839439841172, 0.3973865794707458]\n=== 医疗病区患者流转稀疏矩阵示例 ===\n本次模拟包含 4 个病区。\n矩阵健康度诊断结果：健康：矩阵对角占优，病区流转网络具有稳定收敛趋势。\n当前患者分布：\n心内科：120 人\n呼吸科：80 人\n康复科：60 人\n急诊观察区：40 人\n下一轮病区患者预测：\n心内科：109 人\n呼吸科：80 人\n康复科：64 人\n急诊观察区：52 人\nPCG 线性方程组求解成功，解向量如下：\nx[0] = 0.2222222222222222\nx[1] = 0.11111111111111113\nx[2] = 1.4444444444444444\n=== 示例执行结束 ===\n=========== 医疗稀疏矩阵演示 ===========\n1. 原始数据已输入 (4x4矩阵)\n2. 数据已极限压缩为 CSR 格式！\n提取出的非零数值: [5, 1, 1, 6, 2, 2, 7, 1, 1, 8]\n对应的列索引: [0, 1, 0, 1, 2, 1, 2, 3, 2, 3]\n3. 智能诊断结果: Good\n4. 今天的各病区人数: [10, 20, 30, 40]\n   第二天的预测人数: [70, 190, 290, 350]\n========================================\n[hp0200/moonbit-sparse-math] test harness/external_baseline_test.mbt:35 (\"bcsstk01 spmv matches scipy oracle within tolerance\") failed: harness/external_baseline_test.mbt:39:21-39:56@hp0200/moonbit-sparse-math FAILED: read_mtx failed: line 238: column index 48 is outside 1..48\n[hp0200/moonbit-sparse-math] test test/io_test.mbt:2 (\"mtx write read round trip\") failed: test/io_test.mbt:20:21-20:56@hp0200/moonbit-sparse-math FAILED: read_mtx failed: line 5: column index 3 is outside 1..3\nTotal tests: 125, passed: 123, failed: 2.\n"
+    },
+    {
+      "id": "io-06",
+      "file": "src/core/io.mbt",
+      "operator": "relational",
+      "operator_label": "关系",
+      "mutation": "parsed_nnz final count != -> ==",
+      "line": 145,
+      "original": "if parsed_nnz != expected_nnz {",
+      "mutated": "if parsed_nnz == expected_nnz {",
+      "status": "killed",
+      "failure_kind": "test_failure",
+      "exit_code": 2,
+      "duration": "1313ms",
+      "output_tail": " 天模拟完成\n第 4 天模拟完成\n第 5 天模拟完成\nFinal PageRank after 20 iterations: [0.38777626659975784, 0.21479839439841172, 0.3973865794707458]\n=== 医疗病区患者流转稀疏矩阵示例 ===\n本次模拟包含 4 个病区。\n矩阵健康度诊断结果：健康：矩阵对角占优，病区流转网络具有稳定收敛趋势。\n当前患者分布：\n心内科：120 人\n呼吸科：80 人\n康复科：60 人\n急诊观察区：40 人\n下一轮病区患者预测：\n心内科：109 人\n呼吸科：80 人\n康复科：64 人\n急诊观察区：52 人\nPCG 线性方程组求解成功，解向量如下：\nx[0] = 0.2222222222222222\nx[1] = 0.11111111111111113\nx[2] = 1.4444444444444444\n=== 示例执行结束 ===\n=========== 医疗稀疏矩阵演示 ===========\n1. 原始数据已输入 (4x4矩阵)\n2. 数据已极限压缩为 CSR 格式！\n提取出的非零数值: [5, 1, 1, 6, 2, 2, 7, 1, 1, 8]\n对应的列索引: [0, 1, 0, 1, 2, 1, 2, 3, 2, 3]\n3. 智能诊断结果: Good\n4. 今天的各病区人数: [10, 20, 30, 40]\n   第二天的预测人数: [70, 190, 290, 350]\n========================================\n[hp0200/moonbit-sparse-math] test harness/external_baseline_test.mbt:35 (\"bcsstk01 spmv matches scipy oracle within tolerance\") failed: harness/external_baseline_test.mbt:39:21-39:56@hp0200/moonbit-sparse-math FAILED: read_mtx failed: expected 224 entries, but found 224\n[hp0200/moonbit-sparse-math] test test/io_test.mbt:2 (\"mtx write read round trip\") failed: test/io_test.mbt:20:21-20:56@hp0200/moonbit-sparse-math FAILED: read_mtx failed: expected 3 entries, but found 3\nTotal tests: 125, passed: 123, failed: 2.\n"
+    },
+    {
+      "id": "io-07",
+      "file": "src/core/io.mbt",
+      "operator": "data",
+      "operator_label": "数据",
+      "mutation": "row index 1-based -> 0-based",
+      "line": 129,
+      "original": "row_indices.push(row - 1)",
+      "mutated": "row_indices.push(row)",
+      "status": "killed",
+      "failure_kind": "test_failure",
+      "exit_code": 2,
+      "duration": "1312ms",
+      "output_tail": "9841172, 0.3973865794707458]\n=== 医疗病区患者流转稀疏矩阵示例 ===\n本次模拟包含 4 个病区。\n矩阵健康度诊断结果：健康：矩阵对角占优，病区流转网络具有稳定收敛趋势。\n当前患者分布：\n心内科：120 人\n呼吸科：80 人\n康复科：60 人\n急诊观察区：40 人\n下一轮病区患者预测：\n心内科：109 人\n呼吸科：80 人\n康复科：64 人\n急诊观察区：52 人\nPCG 线性方程组求解成功，解向量如下：\nx[0] = 0.2222222222222222\nx[1] = 0.11111111111111113\nx[2] = 1.4444444444444444\n=== 示例执行结束 ===\n=========== 医疗稀疏矩阵演示 ===========\n1. 原始数据已输入 (4x4矩阵)\n2. 数据已极限压缩为 CSR 格式！\n提取出的非零数值: [5, 1, 1, 6, 2, 2, 7, 1, 1, 8]\n对应的列索引: [0, 1, 0, 1, 2, 1, 2, 3, 2, 3]\n3. 智能诊断结果: Good\n4. 今天的各病区人数: [10, 20, 30, 40]\n   第二天的预测人数: [70, 190, 290, 350]\n========================================\n[hp0200/moonbit-sparse-math] test harness/external_baseline_test.mbt:35 (\"bcsstk01 spmv matches scipy oracle within tolerance\") failed: harness/external_baseline_test.mbt:69:7-71:8@hp0200/moonbit-sparse-math FAILED: SpMV mismatch at index 0: expected -8519074.07407707, got -2854537.0370370694, abs_diff 5664537.037040001, tolerance 0.00000851907507407707\n[hp0200/moonbit-sparse-math] test test/io_test.mbt:2 (\"mtx write read round trip\") failed: test/io_test.mbt:16:7-16:50@hp0200/moonbit-sparse-math FAILED: `[0, 0, 1, 2] != [0, 1, 2, 3]`\ndiff:\n[0, -0 +1, -1 +2, -2 +3]\nTotal tests: 125, passed: 123, failed: 2.\n"
+    },
+    {
+      "id": "io-08",
+      "file": "src/core/io.mbt",
+      "operator": "data",
+      "operator_label": "数据",
+      "mutation": "column index 1-based -> 0-based",
+      "line": 130,
+      "original": "col_indices.push(col - 1)",
+      "mutated": "col_indices.push(col)",
+      "status": "killed",
+      "failure_kind": "test_failure",
+      "exit_code": 2,
+      "duration": "1219ms",
+      "output_tail": "st_65787465726e616c5f626173656c696e655f746573742e6d6274_0.dyncall (wasm://wasm/002f47f6:wasm-function[138]:0x4195)\n    at @hp0200/moonbit-sparse-math/harness_blackbox_test.moonbit_test_driver_internal_catch_error (wasm://wasm/002f47f6:wasm-function[151]:0x47af)\n    at impl @hp0200/moonbit-sparse-math/harness_blackbox_test.MoonBit_Test_Driver for @hp0200/moonbit-sparse-math/harness_blackbox_test.MoonBit_Test_Driver_Internal_No_Args with run_test (wasm://wasm/002f47f6:wasm-function[148]:0x4724)\n    at @hp0200/moonbit-sparse-math/harness_blackbox_test.moonbit_test_driver_internal_do_execute (wasm://wasm/002f47f6:wasm-function[144]:0x424f)\n    at @hp0200/moonbit-sparse-math/harness_blackbox_test.moonbit_test_driver_internal_execute (wasm://wasm/002f47f6:wasm-function[143]:0x41d1)\n    at @hp0200/moonbit-sparse-math/harness_blackbox_test.moonbit_test_driver_internal_execute.wrapper[stamp=18721] (wasm://wasm/002f47f6:wasm-function[142]:0x41ba)\n[hp0200/moonbit-sparse-math] test test/io_test.mbt:2 (\"mtx write read round trip\") failed: test/io_test.mbt:17:7-17:58@hp0200/moonbit-sparse-math FAILED: `[1, 2, 3] != [0, 1, 2]`\ndiff:\n-[1, 2, 3] +[0, 1, 2]\nTotal tests: 125, passed: 123, failed: 2.\n"
     }
   ]
 }

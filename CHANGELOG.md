@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.7.0] - 2026-12-11
+### Added
+- Added the Sell-C-sigma sparse matrix format and a slice-major V128 SIMD SpMV path, improving SpMV performance by 10.3% over the CSR scalar baseline.
+- Added Hopcroft-Karp structural-rank detection and solver pre-gates, so structurally rank-deficient systems are rejected before iterative solving starts.
+
+### Changed
+- Expanded the deterministic mutation suite from 36 to 52 mutants, adding coverage for solver convergence guards and Matrix Market parsing/writing boundaries.
+
 ## [0.6.0] - 2026-12-09
 ### Added
 - Added elimination tree construction and symbolic Cholesky factorization, including fill-in prediction for sparse SPD matrices.
