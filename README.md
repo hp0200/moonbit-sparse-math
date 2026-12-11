@@ -7,45 +7,79 @@
 > 面向 WebAssembly 的稀疏线性代数库，为 Luna-Flow 数值生态补齐稀疏计算能力
 
 ## ✨ 项目简介
-`moonbit-sparse-math` 是基于 MoonBit 开发的高性能稀疏矩阵库，主打 Wasm 原生场景，聚焦有限元、偏微分方程、图计算、稀疏AI算子等工程场景。
-本库不重复造通用代数抽象，**作为 Luna-Flow（floating）生态的配套稀疏后端**，和现有稠密数值能力形成互补，补齐生态中缺失的稀疏矩阵运算与稀疏求解能力。
+`moonbit-sparse-math` 是基于 MoonBit 开发的高性能稀疏矩阵库，主打 Wasm 原生场景，聚焦有限元、偏微分方程、图计算、稀疏 AI 算子等工程场景。
+本库不重复造通用代数抽象，**作为 Luna-Flow（floating）生态的配套稀疏后端**，与现有稠密数值能力形成互补，补齐生态中缺失的稀疏矩阵运算与稀疏求解能力。
+
+当前版本为 **v0.7.0**，已覆盖 CSR / CSC / COO / Sell-C-σ 多格式存储、SpMV / SpGEMM、Cholesky 直接法与 PCG / GMRES 迭代法双求解引擎、Hopcroft-Karp 结构秩判定、RCM 重排序、图格式互转、复数与 Wasm 零拷贝等能力。
 
 ## 📁 项目结构
-- `src/core/`：CSR、CSC、COO、Sell-C-σ 稀疏矩阵结构与基础运算
-- `src/ops/`：稀疏矩阵乘法等代数运算
-- `src/solvers/`：CG、PCG、GMRES 迭代求解器、Cholesky 直接求解器与结构秩前置门禁
-- `src/algebra/`：格式转换与数值诊断工具
-- `src/wasm/`：WebAssembly 零拷贝接口
-- `test/`：跨包集成与回归测试
+| 路径 | 职责 |
+| :--- | :--- |
+| `lib.mbt` | 包级公开门面，统一导出核心类型、格式转换、SpMV、SpGEMM、求解器、诊断接口与 Wasm 入口 |
+| `src/core/csr.mbt` | CSR `SparseMatrix`、稠密矩阵互转、泛型 SpMV、`Double` V128 SIMD SpMV、CSR 转置与 `SparseError` |
+| `src/core/csc.mbt` | CSC 存储，以及 CSR / CSC / COO 之间的确定性转换与重复坐标合并 |
+| `src/core/coo.mbt` | COO 存储，CSR 与 COO 双向转换，坐标排序、重复项累加与精确零剔除 |
+| `src/core/sell_matrix.mbt` | Sell-C-σ 布局：按行非零数排序、分块、slice-major 填充，以及标量 / `f64x2` SIMD SpMV |
+| `src/core/io.mbt` | Matrix Market real coordinate `general` / `symmetric` 读取、`general` 写出、对称展开、格式校验与错误定位 |
+| `src/core/ordering.mbt` | RCM（Reverse Cuthill-McKee）排序，以及按 `perm[new_index] = old_index` 应用置换 |
+| `src/core/graph_conversion.mbt` | CSR 与有向图邻接表双向互转，处理重复边、自环、孤立节点与非法列索引 |
+| `src/ops/basic_ops.mbt` | 稀疏加法、标量缩放、Hadamard 积、列对角缩放与行切片 |
+| `src/ops/spgemm.mbt` | 基于 SPA（Sparse Accumulator）的泛型 SpGEMM，按行复用定长累加器 |
+| `src/solvers/solver.mbt` | 无预条件 CG 与 Jacobi 预条件 PCG，包含输入校验、收敛判定和数值异常保护 |
+| `src/solvers/gmres.mbt` | 重启 GMRES：Arnoldi 正交化、二次 Gram-Schmidt、Givens 旋转与相对残差收敛 |
+| `src/solvers/structural_rank.mbt` | Hopcroft-Karp 结构秩判定、结构奇异检测与迭代法前置门禁 |
+| `src/solvers/elimination_tree.mbt` | 稀疏 Cholesky 消去树构造，以及符号因子所需的非零结构分析 |
+| `src/solvers/symbolic_cholesky.mbt` | 符号 Cholesky：预测下三角因子模式与 fill-in 填充结构 |
+| `src/solvers/numeric_cholesky.mbt` | 数值 Cholesky、前代 / 回代三角求解与 `cholesky_solve` 直接法 |
+| `src/algebra/diagnostic.mbt` | 严格对角占优诊断 |
+| `src/algebra/diagnostics.mbt` | 对称性、正定性、连通分量诊断 |
+| `src/algebra/diagnostic_ext.mbt` | 基于 `A^T A` 幂迭代的 2-范数条件数估算与条件性分类 |
+| `src/algebra/complex.mbt` | `Complex` 复数类型及 `Field` / `Ring` 等 Luna-Flow 代数实例 |
+| `src/algebra/format.mbt` | 兼容接口的 CSR → CSC 存储视图转换 |
+| `src/wasm/wasm_api.mbt` | SIR 模拟结果写入 Wasm 线性内存，返回指针 / 元素数供 JS 零拷贝读取 |
+| `src/wasm/demo_wasm.mbt` | 5000 节点星云演示、动态图 CSR 导出与多组 Wasm 线性内存地址接口 |
+| `src/contracts.mbt` | C1-C6 运行时合约：格式保真、转置、置换、RCM、对称性与 PCG 后置条件 |
+| `src/contracts_proof/proof_contracts.mbt` / `.mbtp` | 独立 `FixedArray` 模型上的形式化证明证书，与生产 CSR 运行时合约分开记录 |
+| `harness/` | 6 类确定性语料 × 10 条代数性质测试，以及 `bcsstk01` 的 SciPy 外部基线对拍 |
+| `test/` | 核心、格式、算子、求解器、Wasm 与回归测试，共 125 个测试 |
+| `tools/` | SciPy Oracle 生成器与确定性变异测试脚本 |
+| `examples/` | 浏览器端交互演示与可视化资源 |
+| `test_data/` | `bcsstk01.mtx`、SciPy 参考结果与真实矩阵下载脚本 |
 
 ## 📦 当前已实现功能
-- **数据格式**：CSR / CSC / COO / Sell-C-σ 与稠密二维数组双向转换；Matrix Market (`.mtx`) 读写及对称矩阵展开。
-- **核心运算**：CSR / Sell-C-σ SpMV（标量与 V128 SIMD）、矩阵转置、SPA SpGEMM、基础稀疏算子（加减、缩放、Hadamard 积、对角缩放、行切片）。
-- **求解与诊断**：支持直接法（Cholesky）与迭代法（PCG/GMRES）双引擎求解；Hopcroft-Karp 结构秩判定与求解器前置门禁；对角占优、对称性、正定性、连通分量诊断；幂迭代条件数估算。
-- **结构分析**：RCM (Reverse Cuthill-McKee) 重排序；稀疏矩阵与有向图邻接表双向互转。
-- **数值类型**：泛型 `Int` / `Double` / `Float`；`Complex` 复数类型与复 SpMV。
-- **WebAssembly 与生态**：Wasm 零拷贝内存互通；Luna-Flow 泛型代数接入；CSR 与 Sell-C-σ SpMV 的 V128 SIMD 优化与真实 Benchmark 跑分。
-- **工程验证**：多 Target CI（wasm / wasm-gc / js）、CI 第三方依赖 warning 精准过滤、SciPy 真实矩阵对拍、单元 / Harness / 形式化 / 变异测试门禁。
+- **多格式存储与转换**：CSR / CSC / COO / Sell-C-σ；稠密二维数组与 CSR 互转；CSR↔CSC、CSR↔COO、CSC↔COO、CSR→Sell-C-σ；重复坐标合并、精确零剔除与格式合法性校验。
+- **Matrix Market I/O**：读取 real coordinate `general` / `symmetric` 矩阵并自动展开对称存储，以 `general` coordinate 格式写出；对行号、列号、NNZ 和越界条目等结构边界进行校验。
+- **SpMV 与 V128 SIMD**：泛型 CSR SpMV 支持 Luna-Flow `Ring` 类型；`Double` CSR 使用双 `f64x2` 累加器；Sell-C-σ 同时提供标量与 slice-major V128 SpMV，`sigma=2` 走 SIMD，其他 σ 安全回退到标量路径。
+- **SpGEMM 与基础算子**：SPA SpGEMM 复用定长累加器与 `touched` 标记，避免逐行动态分配；基础算子包含加法、标量缩放、Hadamard 积、`A * diag(d)` 列缩放与行切片。
+- **直接法求解引擎**：消去树、符号 Cholesky（含 fill-in 预测）、数值 Cholesky、前代 / 回代与 `cholesky_solve`；非正主元、非有限中间值和结构奇异均返回错误而非产生 NaN。
+- **迭代法求解引擎**：CG、Jacobi 预条件 PCG 与重启 GMRES；支持相对残差容差、重启维度与最大迭代数；结构奇异矩阵在求解开始前被 Hopcroft-Karp 门禁拒绝。
+- **结构秩与前置门禁**：`structural_rank` 以行—列二分图最大匹配计算结构秩，`is_structurally_singular` 用于 CG / GMRES / Cholesky 的安全前置检查。
+- **排序与图计算**：RCM 按连通分量、节点度和索引确定性排序，`apply_ordering` 应用置换并规范化 CSR；CSR 与有向图邻接表双向互转，支持自环、孤立节点与重复边合并。
+- **数值诊断**：严格对角占优、结构对称性、正定性、连通分量；条件数通过 `A^T A` 上的幂迭代 / 移位幂迭代估算，对角矩阵使用精确对角比值，并提供 `Good` / `Moderate` / `Ill-conditioned` 分类。
+- **数值类型与生态**：泛型 `Int` / `Double` / `Float` SpMV 与 SpGEMM；`Complex` 实现完整字段运算和 Luna-Flow `Field` 实例，可直接用于复 SpMV；已接入 Luna-Flow 泛型代数体系。
+- **WebAssembly 零拷贝**：SIR 模拟结果、5000 节点 × 60 帧星云演示与动态图 CSR 均直接写入 Wasm 线性内存；导出结果指针 / 元素数与 `row_ptr` / `col_indices` 地址，浏览器侧可构造 TypedArray 零拷贝读取。
+- **工程验证**：125 个单元测试、性质 Harness small / medium 各 60/60、4 条形式化证明目标、52/52 确定性变异体、SciPy 真实矩阵外部对拍，以及默认 / `wasm-gc` / `js` 多 Target CI。
 
 ## 🏗️ 架构规划 (Roadmap)
 - [x] CSR / CSC / COO 数据结构与双向转换
 - [x] Matrix Market (`.mtx`) 稀疏矩阵读写与对称矩阵展开
-- [x] SpMV、矩阵转置、SPA SpGEMM 稀疏矩阵乘法
-- [x] PCG 预条件共轭梯度稀疏求解器（支持泛型）
-- [x] 数值诊断：对角占优、对称性、正定性、连通分量与幂迭代条件数
-- [x] RCM (Reverse Cuthill-McKee) 矩阵重排序
-- [x] 基础稀疏算子：加减、缩放、Hadamard 积、对角缩放、行切片
-- [x] 稀疏矩阵与图邻接表双向互转
-- [x] 泛型 `Int` / `Double` / `Float` 与 `Complex` 复数支持
-- [x] SpMV V128 SIMD 优化 + 真实 Benchmark 跑分
 - [x] Sell-C-σ 稀疏格式与 slice-major V128 SIMD SpMV
+- [x] SpMV、矩阵转置、SPA SpGEMM 稀疏矩阵乘法
+- [x] CSR 标量 SpMV、CSR V128 SIMD SpMV 与真实 Benchmark 跑分
+- [x] 基础稀疏算子：加法、缩放、Hadamard 积、对角缩放、行切片
+- [x] 稀疏矩阵与图邻接表双向互转
+- [x] RCM (Reverse Cuthill-McKee) 矩阵重排序与置换应用
+- [x] 数值诊断：对角占优、对称性、正定性、连通分量与幂迭代条件数
+- [x] 泛型 `Int` / `Double` / `Float` 与 `Complex` 复数支持
+- [x] CG / Jacobi PCG 预条件共轭梯度稀疏求解器
+- [x] GMRES 广义最小残差法求解器（用于非对称矩阵）
 - [x] Hopcroft-Karp 结构秩判定与求解器前置门禁
+- [x] 稀疏直接法：消去树、符号 / 数值 Cholesky 分解与 `cholesky_solve`
 - [x] WebAssembly 动态内存零拷贝互通
 - [x] 接入 Luna-Flow 泛型代数生态
-- [x] 多 Target CI（wasm / wasm-gc / js）、第三方 warning 精准过滤与棘轮式测试门禁
+- [x] C1-C6 运行时合约与 4 条独立形式化证明证书
+- [x] 多 Target CI（默认 / wasm-gc / js）、第三方 warning 精准过滤与棘轮式测试门禁
 - [x] SciPy 真实矩阵 (`bcsstk01`) SpMV 外部基线对拍
-- [x] GMRES 广义最小残差法求解器（用于非对称矩阵）
-- [x] 稀疏直接法：消去树、符号/数值 Cholesky 分解与 `cholesky_solve`
 - [ ] SpGEMM SIMD / 基于 BSR 分块格式的 GPU 深度优化
 - [ ] 端侧医疗图像卷积与处理示例
 
@@ -93,7 +127,7 @@
 | `build-and-test` | 执行默认 / `wasm-gc` / `js` 三目标 `moon check` 与完整 `moon test`（含 bcsstk01 外部对拍） | 任一目标检查失败或测试失败 |
 | `lint` | 执行格式检查与 `moon check --deny-warn`，精准过滤第三方依赖警告 | 变更文件格式错误、本库源码出现 warning 或 error |
 | `unit-test` | 运行 `moon test test`，以 91 条为棘轮下限 | 测试非全绿或总数低于 91 |
-| `harness` | 运行 small/medium 性质测试并校验 JSON 报告 | 退出码非 0、字段缺失或存在失败用例 |
+| `harness` | 运行 small / medium 性质测试并校验 JSON 报告 | 退出码非 0、字段缺失或存在失败用例 |
 | `prove` | 安装 Z3 后运行 `moon prove src/contracts_proof` | 少于 4 goals proved |
 | `mutation` | 真实执行 52 个源码变异体并校验报告 | killed 低于 52 或 score 低于 0.8 |
 
@@ -103,30 +137,61 @@ CI 使用 `actions/cache@v4` 缓存 MoonBit registry 与 `_build`，cache key �
 
 ### 本地复现
 
-```bash
-moon check --no-mbti
-moon test
-moon run harness/runner -- --scale=small --output=property-report-small.json
-moon run harness/runner -- --scale=medium --output=property-report-medium.json
-moon prove src/contracts_proof
-python3 tools/mutate.py --label ci --output tools/mutation-report.json
-```
+- 类型检查：`moon check --no-mbti`
+- 单元测试：`moon test`
+- 性质测试：`moon run harness/runner -- --scale=small --output=property-report-small.json`
+- 性质测试：`moon run harness/runner -- --scale=medium --output=property-report-medium.json`
+- 形式化证明：`moon prove src/contracts_proof`
+- 变异测试：`python3 tools/mutate.py --label ci --output tools/mutation-report.json`
 
 ## 🚀 快速使用
-```moonbit
-// 示例：构造CSR稀疏矩阵，执行SpMV
-let csr = CSR::from_dense(...)
-let vec = [1.0, 2.0, 3.0]
-let res = csr.spmv(vec)
 
-``` 
+构造 CSR 矩阵并执行 SpMV / 诊断：
+
+```mbt check
+test "README quick start" {
+  let dense : Array[Array[Double]] = [
+    [4.0, 1.0, 0.0],
+    [1.0, 3.0, 1.0],
+    [0.0, 1.0, 2.0],
+  ]
+  let a = from_dense(dense, 0.0)
+  let x : Array[Double] = [10.0, 20.0, 30.0]
+  let y = spmv(a, x).unwrap()
+  assert_eq(y, [60.0, 100.0, 80.0])
+  assert_eq(is_diagonally_dominant(a), true)
+}
+```
+
+调用 Cholesky 直接法与 PCG 迭代法求解同一个稀疏 SPD 系统：
+
+```mbt check
+test "README solvers" {
+  let a = from_dense(
+    [
+      [4.0, 1.0, 0.0],
+      [1.0, 3.0, 1.0],
+      [0.0, 1.0, 2.0],
+    ],
+    0.0,
+  )
+  let b : Array[Double] = [1.0, 2.0, 3.0]
+  let direct = cholesky_solve(a, b).unwrap()
+  let iterative = pcg_solve(a, b, 1.0e-12, 100).unwrap()
+  for i = 0; i < b.length(); i = i + 1 {
+    let direct_residual = spmv(a, direct).unwrap()[i] - b[i]
+    let iterative_residual = spmv(a, iterative).unwrap()[i] - b[i]
+    assert_true(direct_residual.abs() < 1.0e-10)
+    assert_true(iterative_residual.abs() < 1.0e-8)
+  }
+}
+```
+
 ## 🎯 定位与价值
 - 场景明确：面向科学计算、有限元仿真、图神经网络等重度稀疏计算场景
-- Wasm原生优化：已实现 Wasm 零拷贝互通与端侧 SpMV，避免跨网络数值调用与不必要的数据拷贝。
-- 生态互补：对接 Luna-Flow 泛型代数体系，复用它的抽象，避免重新设计一套代数trait
+- Wasm 原生优化：已实现 Wasm 零拷贝互通与端侧 SpMV，避免跨网络数值调用与不必要的数据拷贝
+- 生态互补：对接 Luna-Flow 泛型代数体系，复用其抽象，避免重新设计一套代数 trait
 - 可控工程体量：单点深耕稀疏线性代数，以算法深度取胜，而非堆砌大量无关组件
 
 ## 📄 License
 Apache License 2.0
-
-
