@@ -17,6 +17,8 @@ pub fn[T] csc_to_csr(CscMatrix[T]) -> SparseMatrix[T]
 
 pub fn[T] csr_to_csc(SparseMatrix[T]) -> CscMatrix[T]
 
+pub fn csr_to_sell(SparseMatrix[Double], Int32) -> SellMatrix
+
 pub fn from_adjacency_list(Array[Array[Int32]]) -> Result[SparseMatrix[Double], String]
 
 pub fn[T : @luna-generic.Ring] from_coo(CooMatrix[T]) -> SparseMatrix[T]
@@ -28,6 +30,8 @@ pub fn rcm_ordering(SparseMatrix[Double]) -> Array[Int32]
 pub fn read_mtx(String) -> Result[SparseMatrix[Double], String]
 
 pub fn[T : @luna-generic.Ring] spmv(SparseMatrix[T], Array[T]) -> Result[Array[T], SparseError]
+
+pub fn spmv_sell_scalar(SellMatrix, Array[Double]) -> Array[Double]
 
 pub fn spmv_simd(SparseMatrix[Double], Array[Double]) -> Array[Double]
 
@@ -58,6 +62,18 @@ pub(all) struct CscMatrix[T] {
   col_ptr : Array[Int32]
   rows : Int32
   cols : Int32
+}
+
+pub(all) struct SellMatrix {
+  values : Array[Double]
+  col_indices : Array[Int32]
+  slice_lengths : Array[Int32]
+  slice_offsets : Array[Int32]
+  row_lengths : Array[Int32]
+  row_permutation : Array[Int32]
+  inverse_permutation : Array[Int32]
+  rows : Int32
+  sigma : Int32
 }
 
 #derive(Eq, @debug.Debug)
