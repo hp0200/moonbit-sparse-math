@@ -33,6 +33,8 @@ pub fn[T : @luna-generic.Ring] spmv(SparseMatrix[T], Array[T]) -> Result[Array[T
 
 pub fn spmv_sell_scalar(SellMatrix, Array[Double]) -> Array[Double]
 
+pub fn spmv_sell_simd(SellMatrix, Array[Double]) -> Array[Double]
+
 pub fn spmv_simd(SparseMatrix[Double], Array[Double]) -> Array[Double]
 
 pub fn to_adjacency_list(SparseMatrix[Double]) -> Array[Array[Int32]]

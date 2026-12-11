@@ -62,3 +62,40 @@ test "spmv sell scalar rejects dimension mismatch" {
 
   assert_eq(@core.spmv_sell_scalar(sell, [1.0]), [])
 }
+
+///|
+fn sell_assert_close(
+  actual : Array[Double],
+  expected : Array[Double],
+) -> Unit raise {
+  assert_eq(actual.length(), expected.length())
+  for i = 0; i < actual.length(); i = i + 1 {
+    assert_true((actual[i] - expected[i]).abs() < 1.0e-9)
+  }
+}
+
+///|
+test "spmv sell simd matches csr for sigma 2 and 4" {
+  let csr = @core.from_dense(sell_extreme_dense(), 0.0)
+  let x : Array[Double] = []
+  for i = 0; i < 11; i = i + 1 {
+    x.push(0.5 + i.to_double() * 0.25)
+  }
+  let expected = @core.spmv(csr, x).unwrap()
+
+  let sell2 = @core.csr_to_sell(csr, 2)
+  sell_assert_close(@core.spmv_sell_scalar(sell2, x), expected)
+  sell_assert_close(@core.spmv_sell_simd(sell2, x), expected)
+
+  let sell4 = @core.csr_to_sell(csr, 4)
+  sell_assert_close(@core.spmv_sell_scalar(sell4, x), expected)
+  sell_assert_close(@core.spmv_sell_simd(sell4, x), expected)
+}
+
+///|
+test "spmv sell simd rejects dimension mismatch" {
+  let csr = @core.from_dense([[1.0, 0.0], [0.0, 2.0]], 0.0)
+  let sell = @core.csr_to_sell(csr, 2)
+
+  assert_eq(@core.spmv_sell_simd(sell, [1.0]), [])
+}

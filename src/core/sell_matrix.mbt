@@ -174,3 +174,158 @@ pub fn spmv_sell_scalar(sell : SellMatrix, x : Array[Double]) -> Array[Double] {
   }
   y
 }
+
+///|
+/// V128 SIMD SpMV for Sell-C-sigma matrices.
+///
+/// Full two-row blocks use f64x2 multiply-add across slices. A final partial
+/// block and matrices with `sigma != 2` fall back to scalar computation.
+#warnings("-alert_experimental")
+pub fn spmv_sell_simd(sell : SellMatrix, x : Array[Double]) -> Array[Double] {
+  if sell.sigma <= 0 || x.length() != sell.rows {
+    return []
+  }
+  if sell.row_lengths.length() != sell.rows ||
+    sell.row_permutation.length() != sell.rows ||
+    sell.inverse_permutation.length() != sell.rows ||
+    sell.slice_offsets.length() != sell.slice_lengths.length() + 1 {
+    return []
+  }
+  if sell.sigma != 2 {
+    return spmv_sell_scalar(sell, x)
+  }
+
+  let block_count = (sell.rows + 1) / 2
+  if sell.slice_lengths.length() != block_count {
+    return []
+  }
+
+  let sorted_y = Array::make(sell.rows, 0.0)
+  let zero = @v128.f64x2_const(0.0, 0.0)
+  for block = 0; block < block_count; block = block + 1 {
+    let sorted_row_start = block * 2
+    if sorted_row_start < 0 || sorted_row_start >= sell.rows {
+      return []
+    }
+    let block_start = sell.slice_offsets[block]
+    let slice_length = sell.slice_lengths[block]
+    if slice_length < 0 {
+      return []
+    }
+
+    if sorted_row_start + 1 < sell.rows {
+      let second_row = sorted_row_start + 1
+      let first_length = sell.row_lengths[sorted_row_start]
+      let second_length = sell.row_lengths[second_row]
+      if first_length < 0 ||
+        second_length < 0 ||
+        first_length > slice_length ||
+        second_length > slice_length {
+        return []
+      }
+
+      let block_end = block_start + slice_length * 2
+      if block_start < 0 ||
+        block_end < block_start ||
+        block_end > sell.values.length() ||
+        block_end > sell.col_indices.length() {
+        return []
+      }
+
+      let mut first_acc = zero
+      let mut second_acc = zero
+      let mut slice = 0
+      let mut position = block_start
+      while slice + 1 < slice_length {
+        let first_col = sell.col_indices[position]
+        let second_col = sell.col_indices[position + 1]
+        if first_col < 0 ||
+          first_col >= x.length() ||
+          second_col < 0 ||
+          second_col >= x.length() {
+          return []
+        }
+        first_acc = @v128.f64x2_add(
+          first_acc,
+          @v128.f64x2_mul(
+            @v128.f64x2_const(sell.values[position], sell.values[position + 1]),
+            @v128.f64x2_const(x[first_col], x[second_col]),
+          ),
+        )
+
+        let next_position = position + 2
+        let next_first_col = sell.col_indices[next_position]
+        let next_second_col = sell.col_indices[next_position + 1]
+        if next_first_col < 0 ||
+          next_first_col >= x.length() ||
+          next_second_col < 0 ||
+          next_second_col >= x.length() {
+          return []
+        }
+        second_acc = @v128.f64x2_add(
+          second_acc,
+          @v128.f64x2_mul(
+            @v128.f64x2_const(
+              sell.values[next_position],
+              sell.values[next_position + 1],
+            ),
+            @v128.f64x2_const(x[next_first_col], x[next_second_col]),
+          ),
+        )
+        slice = slice + 2
+        position = position + 4
+      }
+
+      if slice < slice_length {
+        let tail_first_col = sell.col_indices[position]
+        let tail_second_col = sell.col_indices[position + 1]
+        if tail_first_col < 0 ||
+          tail_first_col >= x.length() ||
+          tail_second_col < 0 ||
+          tail_second_col >= x.length() {
+          return []
+        }
+        first_acc = @v128.f64x2_add(
+          first_acc,
+          @v128.f64x2_mul(
+            @v128.f64x2_const(sell.values[position], sell.values[position + 1]),
+            @v128.f64x2_const(x[tail_first_col], x[tail_second_col]),
+          ),
+        )
+      }
+      let accumulator = @v128.f64x2_add(first_acc, second_acc)
+      sorted_y[sorted_row_start] = @v128.f64x2_extract_lane(accumulator, 0)
+      sorted_y[second_row] = @v128.f64x2_extract_lane(accumulator, 1)
+    } else {
+      let row_length = sell.row_lengths[sorted_row_start]
+      if row_length < 0 || row_length > slice_length {
+        return []
+      }
+      let mut sum = 0.0
+      for slice = 0; slice < row_length; slice = slice + 1 {
+        let position = block_start + slice * 2
+        if position < 0 ||
+          position >= sell.values.length() ||
+          position >= sell.col_indices.length() {
+          return []
+        }
+        let col = sell.col_indices[position]
+        if col < 0 || col >= x.length() {
+          return []
+        }
+        sum = sum + sell.values[position] * x[col]
+      }
+      sorted_y[sorted_row_start] = sum
+    }
+  }
+
+  let y = Array::make(sell.rows, 0.0)
+  for old_row = 0; old_row < sell.rows; old_row = old_row + 1 {
+    let sorted_row = sell.inverse_permutation[old_row]
+    if sorted_row < 0 || sorted_row >= sell.rows {
+      return []
+    }
+    y[old_row] = sorted_y[sorted_row]
+  }
+  y
+}
