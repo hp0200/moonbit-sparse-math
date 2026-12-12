@@ -1,6 +1,6 @@
 name = "hp0200/moonbit-sparse-math"
 
-version = "0.7.0"
+version = "0.8.0"
 
 readme = "README.md"
 

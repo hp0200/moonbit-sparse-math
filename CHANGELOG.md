@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.0] - 2026-12-12
+### Added
+- Added the dual-mode solver API: `quick_solve` for one-line convenience solving and expert `solve` with intelligent Cholesky / PCG / GMRES routing and diagnostic `SolverReport`.
+
+### Changed
+- Expanded the test suite to 131 tests.
+
 ## [0.7.0] - 2026-12-11
 ### Added
 - Added the Sell-C-sigma sparse matrix format and a slice-major V128 SIMD SpMV path, improving SpMV performance by 10.3% over the CSR scalar baseline.

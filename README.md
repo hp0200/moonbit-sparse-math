@@ -1,6 +1,6 @@
 # moonbit-sparse-math
 [![CI](https://github.com/hp0200/moonbit-sparse-math/actions/workflows/ci.yml/badge.svg)](https://github.com/hp0200/moonbit-sparse-math/actions/workflows/ci.yml)
-[![mooncakes](https://img.shields.io/badge/mooncakes-v0.7.0-green)](https://mooncakes.io/docs/#/hp0200/moonbit-sparse-math)
+[![mooncakes](https://img.shields.io/badge/mooncakes-v0.8.0-green)](https://mooncakes.io/docs/#/hp0200/moonbit-sparse-math)
 
 🌐 [在线体验：5000 节点星云交互演示](https://hp0200.github.io/moonbit-sparse-math/examples/showcase.html)
 
@@ -53,7 +53,7 @@ test "README expert solve" {
 `moonbit-sparse-math` 是基于 MoonBit 开发的高性能稀疏矩阵库，主打 Wasm 原生场景，聚焦有限元、偏微分方程、图计算、稀疏 AI 算子等工程场景。
 本库不重复造通用代数抽象，**作为 Luna-Flow（floating）生态的配套稀疏后端**，与现有稠密数值能力形成互补，补齐生态中缺失的稀疏矩阵运算与稀疏求解能力。
 
-当前版本为 **v0.7.0**，已覆盖 CSR / CSC / COO / Sell-C-σ 多格式存储、SpMV / SpGEMM、Cholesky 直接法与 PCG / GMRES 迭代法双求解引擎、Hopcroft-Karp 结构秩判定、RCM 重排序、图格式互转、复数与 Wasm 零拷贝等能力。
+当前版本为 **v0.8.0**，已覆盖 CSR / CSC / COO / Sell-C-σ 多格式存储、SpMV / SpGEMM、Cholesky 直接法与 PCG / GMRES 迭代法双求解引擎、双轨制求解 API、Hopcroft-Karp 结构秩判定、RCM 重排序、图格式互转、复数与 Wasm 零拷贝等能力。
 
 ## 📁 项目结构
 | 路径 | 职责 |
