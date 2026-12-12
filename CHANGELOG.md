@@ -1,6 +1,6 @@
 # Changelog
 
-## [1.0.0] - 2026-12-12
+## [0.9.0] - 2026-12-12
 ### Added
 - Added the medical image convolution and browser workstation example, completing the final roadmap milestone.
 
