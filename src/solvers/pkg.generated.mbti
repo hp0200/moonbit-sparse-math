@@ -20,6 +20,10 @@ pub fn numeric_cholesky(@core.SparseMatrix[Double]) -> Result[@core.SparseMatrix
 
 pub fn pcg_solve(@core.SparseMatrix[Double], Array[Double], Double, Int32) -> Result[Array[Double], String]
 
+pub fn quick_solve(Array[Array[Double]], Array[Double]) -> Array[Double]
+
+pub fn solve(@core.SparseMatrix[Double], Array[Double], SolverConfig) -> Result[SolverReport, @core.SparseError]
+
 pub fn structural_rank(@core.SparseMatrix[Double]) -> Int32
 
 pub fn symbolic_cholesky(@core.SparseMatrix[Double]) -> Result[@core.SparseMatrix[Double], @core.SparseError]
@@ -27,6 +31,21 @@ pub fn symbolic_cholesky(@core.SparseMatrix[Double]) -> Result[@core.SparseMatri
 // Errors
 
 // Types and methods
+pub(all) struct SolverConfig {
+  tol : Double
+  max_iter : Int32
+  verbose : Bool
+}
+pub fn SolverConfig::default() -> Self
+pub fn SolverConfig::new(Double, Int32, Bool) -> Self
+
+pub(all) struct SolverReport {
+  solution : Array[Double]
+  method_used : String
+  iterations : Int32
+  residual : Double
+  diagnostic_msg : String
+}
 
 // Type aliases
 

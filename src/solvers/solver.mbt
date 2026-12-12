@@ -144,12 +144,12 @@ pub fn cg_solve(
 }
 
 ///|
-pub fn pcg_solve(
+fn pcg_solve_with_iterations(
   a : @core.SparseMatrix[Double],
   b : Array[Double],
   tol : Double,
   max_iter : Int32,
-) -> Result[Array[Double], String] {
+) -> Result[(Array[Double], Int32), String] {
   let n = b.length()
   let rows = a.row_ptr.length() - 1
   if n == 0 || n != rows {
@@ -192,7 +192,7 @@ pub fn pcg_solve(
   let mut iter = 0
 
   if residual_sq <= threshold {
-    return Ok(x)
+    return Ok((x, 0))
   }
   if rz <= 0.0 {
     return Err("Matrix is singular or dimension mismatch")
@@ -215,8 +215,9 @@ pub fn pcg_solve(
     }
 
     residual_sq = dot_product(r, r)
+    iter = iter + 1
     if residual_sq <= threshold {
-      return Ok(x)
+      return Ok((x, iter))
     }
 
     for i = 0; i < n; i = i + 1 {
@@ -232,8 +233,20 @@ pub fn pcg_solve(
       p[i] = z[i] + beta * p[i]
     }
     rz = rz_new
-    iter = iter + 1
   }
 
   Err("Did not converge")
+}
+
+///|
+pub fn pcg_solve(
+  a : @core.SparseMatrix[Double],
+  b : Array[Double],
+  tol : Double,
+  max_iter : Int32,
+) -> Result[Array[Double], String] {
+  match pcg_solve_with_iterations(a, b, tol, max_iter) {
+    Ok((solution, _)) => Ok(solution)
+    Err(message) => Err(message)
+  }
 }

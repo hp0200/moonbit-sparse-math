@@ -28,7 +28,11 @@ pub using @solvers {
   gmres_solve,
   numeric_cholesky,
   pcg_solve,
+  quick_solve,
+  solve,
   symbolic_cholesky,
+  type SolverConfig,
+  type SolverReport,
 }
 
 ///|

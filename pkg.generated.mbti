@@ -4,6 +4,7 @@ package "hp0200/moonbit-sparse-math"
 import {
   "Luna-Flow/luna-generic",
   "hp0200/moonbit-sparse-math/src/core",
+  "hp0200/moonbit-sparse-math/src/solvers",
 }
 
 // Values
@@ -39,11 +40,15 @@ pub fn numeric_cholesky(@core.SparseMatrix[Double]) -> Result[@core.SparseMatrix
 
 pub fn pcg_solve(@core.SparseMatrix[Double], Array[Double], Double, Int32) -> Result[Array[Double], String]
 
+pub fn quick_solve(Array[Array[Double]], Array[Double]) -> Array[Double]
+
 pub fn run_sir_web_zero_copy() -> (Int32, Int32)
 
 pub fn sir_result_count((Int32, Int32)) -> Int32
 
 pub fn sir_result_ptr((Int32, Int32)) -> Int32
+
+pub fn solve(@core.SparseMatrix[Double], Array[Double], @solvers.SolverConfig) -> Result[@solvers.SolverReport, @core.SparseError]
 
 pub fn[T : @luna-generic.Ring] spmv(@core.SparseMatrix[T], Array[T]) -> Result[Array[T], @core.SparseError]
 
@@ -67,6 +72,10 @@ pub fn[T : @luna-generic.Ring] transpose(@core.SparseMatrix[T]) -> @core.SparseM
 pub using @core {type CooMatrix}
 
 pub using @core {type CscMatrix}
+
+pub using @solvers {type SolverConfig}
+
+pub using @solvers {type SolverReport}
 
 pub using @core {type SparseError}
 
