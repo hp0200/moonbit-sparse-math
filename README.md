@@ -4,6 +4,8 @@
 
 🌐 [在线体验：5000 节点星云交互演示](https://hp0200.github.io/moonbit-sparse-math/examples/showcase.html)
 
+🩻 [端侧医疗图像卷积示例](examples/medical_convolution/) — 上传灰度影像，在 Wasm 端通过 CSR SpMV 执行 Sobel 边缘检测
+
 > 面向 WebAssembly 的稀疏线性代数库，为 Luna-Flow 数值生态补齐稀疏计算能力
 
 ## 🚀 快速开始
@@ -85,9 +87,9 @@ test "README expert solve" {
 | `src/contracts.mbt` | C1-C6 运行时合约：格式保真、转置、置换、RCM、对称性与 PCG 后置条件 |
 | `src/contracts_proof/proof_contracts.mbt` / `.mbtp` | 独立 `FixedArray` 模型上的形式化证明证书，与生产 CSR 运行时合约分开记录 |
 | `harness/` | 6 类确定性语料 × 10 条代数性质测试，以及 `bcsstk01` 的 SciPy 外部基线对拍 |
-| `test/` | 核心、格式、算子、求解器、Wasm 与回归测试，共 131 个测试 |
+| `test/` | 核心、格式、算子、求解器、Wasm、医疗卷积与回归测试，共 139 个测试 |
 | `tools/` | SciPy Oracle 生成器与确定性变异测试脚本 |
-| `examples/` | 浏览器端交互演示与可视化资源 |
+| `examples/` | 浏览器端交互演示、可视化资源与医疗图像卷积 Wasm 示例 |
 | `test_data/` | `bcsstk01.mtx`、SciPy 参考结果与真实矩阵下载脚本 |
 
 ## 📦 当前已实现功能
@@ -103,7 +105,7 @@ test "README expert solve" {
 - **数值诊断**：严格对角占优、结构对称性、正定性、连通分量；条件数通过 `A^T A` 上的幂迭代 / 移位幂迭代估算，对角矩阵使用精确对角比值，并提供 `Good` / `Moderate` / `Ill-conditioned` 分类。
 - **数值类型与生态**：泛型 `Int` / `Double` / `Float` SpMV 与 SpGEMM；`Complex` 实现完整字段运算和 Luna-Flow `Field` 实例，可直接用于复 SpMV；已接入 Luna-Flow 泛型代数体系。
 - **WebAssembly 零拷贝**：SIR 模拟结果、5000 节点 × 60 帧星云演示与动态图 CSR 均直接写入 Wasm 线性内存；导出结果指针 / 元素数与 `row_ptr` / `col_indices` 地址，浏览器侧可构造 TypedArray 零拷贝读取。
-- **工程验证**：131 个单元测试、性质 Harness small / medium 各 60/60、4 条形式化证明目标、52/52 确定性变异体、SciPy 真实矩阵外部对拍，以及默认 / `wasm-gc` / `js` 多 Target CI。
+- **工程验证**：139 个单元测试、性质 Harness small / medium 各 60/60、4 条形式化证明目标、52/52 确定性变异体、SciPy 真实矩阵外部对拍，以及默认 / `wasm-gc` / `js` 多 Target CI。
 
 ## 🏗️ 架构规划 (Roadmap)
 - [x] CSR / CSC / COO 数据结构与双向转换
@@ -127,7 +129,7 @@ test "README expert solve" {
 - [x] 多 Target CI（默认 / wasm-gc / js）、第三方 warning 精准过滤与棘轮式测试门禁
 - [x] SciPy 真实矩阵 (`bcsstk01`) SpMV 外部基线对拍
 - [ ] SpGEMM SIMD / 基于 BSR 分块格式的 GPU 深度优化
-- [ ] 端侧医疗图像卷积与处理示例
+- [x] [端侧医疗图像卷积与处理示例](examples/medical_convolution/)
 
 ## 🚀 性能基准测试 (Benchmark)
 
@@ -164,7 +166,7 @@ test "README expert solve" {
 
 ## 🧪 测试 & CI
 
-当前验证基线：`moon test` **131/131**、Harness small/medium 各 **60/60**、**4 goals proved**、变异测试 **52/52 killed（100%）**。
+当前验证基线：`moon test` **139/139**、Harness small/medium 各 **60/60**、**4 goals proved**、变异测试 **52/52 killed（100%）**。
 
 ### CI 流水线
 
