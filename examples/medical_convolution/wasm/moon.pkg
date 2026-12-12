@@ -1,0 +1,27 @@
+import {
+  "hp0200/moonbit-sparse-math/examples/medical_convolution" @convolution,
+  "hp0200/moonbit-sparse-math/src/core",
+}
+
+pkgtype(kind: "foreign_library")
+
+supported_targets = "wasm+wasm-gc"
+
+options(
+  link: {
+    "wasm-gc": {
+      "exports": [
+        "medical_prepare",
+        "medical_run",
+        "medical_input_ptr",
+        "medical_output_ptr",
+        "medical_width",
+        "medical_height",
+        "medical_image_count",
+        "medical_matrix_nnz",
+        "medical_ready",
+      ],
+      "export-memory-name": "memory",
+    },
+  },
+)

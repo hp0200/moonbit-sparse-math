@@ -4,6 +4,7 @@ import {
   "hp0200/moonbit-sparse-math/src/ops",
   "hp0200/moonbit-sparse-math/src/solvers",
   "hp0200/moonbit-sparse-math/harness",
+  "hp0200/moonbit-sparse-math/examples/medical_convolution",
   "hp0200/moonbit-sparse-math/src" @contracts,
   "moonbitlang/core/bench",
 } for "test"

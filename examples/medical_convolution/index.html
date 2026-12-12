@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Medical Convolution Workstation | MoonBit SpMV</title>
+  <link rel="icon" href="data:,">
+  <style>
+    :root {
+      --paper: #f1f2ee;
+      --panel: #ffffff;
+      --ink: #111416;
+      --muted: #626a6d;
+      --line: #202528;
+      --soft-line: #c9cdc9;
+      --terminal: #101416;
+      --terminal-ink: #e7ece7;
+      --terminal-muted: #8e9a95;
+      --signal: #5f9f7a;
+      --warning: #9b6b2f;
+    }
+
+    * {
+      box-sizing: border-box;
+      border-radius: 0;
+    }
+
+    html {
+      min-width: 320px;
+      background: var(--paper);
+    }
+
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: var(--paper);
+      font-family: "Cascadia Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    button,
+    input {
+      font: inherit;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 24px;
+      padding: 18px clamp(16px, 4vw, 48px) 16px;
+      color: #f4f6f2;
+      background: var(--ink);
+      border-bottom: 4px solid var(--signal);
+    }
+
+    .eyebrow {
+      margin-bottom: 4px;
+      color: #a9b1ad;
+      font-size: 11px;
+      letter-spacing: 0.12em;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(18px, 2.3vw, 27px);
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    .engine-block {
+      display: grid;
+      justify-items: end;
+      gap: 3px;
+      min-width: 190px;
+      color: #a9b1ad;
+      font-size: 11px;
+    }
+
+    .engine-state {
+      color: #f4f6f2;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+    }
+
+    .engine-state.ready {
+      color: #8fd0a9;
+    }
+
+    .engine-state.error {
+      color: #e4b37d;
+    }
+
+    #engine-source {
+      overflow-wrap: anywhere;
+      text-align: right;
+    }
+
+    main {
+      width: min(1440px, 100%);
+      margin: 0 auto;
+      padding: clamp(16px, 3vw, 34px) clamp(16px, 4vw, 48px) 28px;
+    }
+
+    .section-label {
+      margin: 0 0 8px;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+    }
+
+    .telemetry {
+      margin-bottom: 18px;
+      padding: 16px 18px 18px;
+      color: var(--terminal-ink);
+      background: var(--terminal);
+      border: 1px solid #000000;
+    }
+
+    .telemetry-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 12px;
+      padding-bottom: 9px;
+      border-bottom: 1px solid #394044;
+    }
+
+    .telemetry-head h2 {
+      margin: 0;
+      color: var(--terminal-ink);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+    }
+
+    .telemetry-head span {
+      color: var(--terminal-muted);
+      font-size: 10px;
+      letter-spacing: 0.08em;
+    }
+
+    .telemetry-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+
+    .telemetry-table th,
+    .telemetry-table td {
+      padding: 7px 0;
+      text-align: left;
+      vertical-align: top;
+      border-bottom: 1px solid #272e31;
+    }
+
+    .telemetry-table tr:last-child th,
+    .telemetry-table tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .telemetry-table th {
+      width: 49%;
+      padding-right: 18px;
+      color: var(--terminal-muted);
+      font-weight: 400;
+    }
+
+    .telemetry-table td {
+      color: #f1f5f0;
+      font-size: 14px;
+      font-variant-numeric: tabular-nums;
+      overflow-wrap: anywhere;
+    }
+
+    .telemetry-table td.is-active {
+      color: #9bd7b2;
+    }
+
+    .controls {
+      margin-bottom: 18px;
+      padding: 12px 14px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+    }
+
+    .control-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .control-button {
+      min-height: 34px;
+      padding: 7px 13px;
+      color: var(--ink);
+      background: var(--panel);
+      border: 1px solid var(--line);
+      cursor: pointer;
+    }
+
+    .control-button:hover:not(:disabled),
+    .control-button:focus-visible:not(:disabled) {
+      color: #ffffff;
+      background: var(--ink);
+      outline: none;
+    }
+
+    .control-button.primary {
+      color: #ffffff;
+      background: var(--ink);
+    }
+
+    .control-button.primary:hover:not(:disabled),
+    .control-button.primary:focus-visible:not(:disabled) {
+      color: var(--ink);
+      background: #ffffff;
+    }
+
+    .control-button:disabled {
+      color: #8e9490;
+      background: #eceeea;
+      border-color: var(--soft-line);
+      cursor: not-allowed;
+    }
+
+    .status {
+      flex: 1 1 320px;
+      min-width: 220px;
+      margin-left: 4px;
+      color: var(--muted);
+      overflow-wrap: anywhere;
+    }
+
+    .status.error {
+      color: var(--warning);
+    }
+
+    .control-note {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .viewport {
+      min-width: 0;
+      background: var(--panel);
+      border: 1px solid var(--line);
+    }
+
+    .viewport-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 9px 11px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .viewport-head h2 {
+      margin: 0;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+    }
+
+    .viewport-meta {
+      color: var(--muted);
+      font-size: 10px;
+      text-align: right;
+    }
+
+    .canvas-frame {
+      display: grid;
+      place-items: center;
+      min-height: 320px;
+      padding: 14px;
+      background: #e9ebe7;
+      border-top: 1px solid var(--soft-line);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-height: 620px;
+      object-fit: contain;
+      background: #000000;
+      border: 1px solid #7e8581;
+      image-rendering: pixelated;
+    }
+
+    footer {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px 24px;
+      margin-top: 14px;
+      padding-top: 10px;
+      color: var(--muted);
+      font-size: 10px;
+      border-top: 1px solid var(--soft-line);
+    }
+
+    footer span {
+      overflow-wrap: anywhere;
+    }
+
+    @media (max-width: 820px) {
+      .topbar {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .engine-block {
+        justify-items: start;
+      }
+
+      #engine-source {
+        text-align: left;
+      }
+
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+
+      .canvas-frame {
+        min-height: 220px;
+      }
+
+      .telemetry-table th {
+        width: 55%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <div class="eyebrow">MOONBIT SPARSE MATH / CLINICAL IMAGING MODULE</div>
+      <h1>Medical Convolution Workstation</h1>
+    </div>
+    <div class="engine-block" aria-live="polite">
+      <span id="engine-state" class="engine-state">BOOTING</span>
+      <span id="engine-source">WebAssembly engine not loaded</span>
+    </div>
+  </header>
+
+  <main>
+    <section class="telemetry" aria-labelledby="telemetry-title">
+      <div class="telemetry-head">
+        <h2 id="telemetry-title">SPMV EXECUTION TELEMETRY</h2>
+        <span>LIVE / WASM-GC</span>
+      </div>
+      <table class="telemetry-table">
+        <tbody>
+          <tr><th scope="row">Image Dimension:</th><td id="metric-dimension">—</td></tr>
+          <tr><th scope="row">Sparse Matrix Size:</th><td id="metric-matrix">—</td></tr>
+          <tr><th scope="row">Matrix NNZ (Non-Zero Elements):</th><td id="metric-nnz">—</td></tr>
+          <tr><th scope="row">Memory Saved:</th><td id="metric-memory">—</td></tr>
+          <tr><th scope="row">SpMV Compute Time:</th><td id="metric-time">—</td></tr>
+          <tr><th scope="row">Algorithm:</th><td id="metric-algorithm">CSR / SpMV</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="controls" aria-label="影像处理控制">
+      <div class="control-row">
+        <button id="upload-button" class="control-button" type="button">上传图像</button>
+        <input id="file-input" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp" hidden>
+        <button id="run-button" class="control-button primary" type="button" disabled>执行边缘检测</button>
+        <span id="status" class="status" role="status">正在初始化 WebAssembly 运行环境…</span>
+      </div>
+      <p class="control-note">输入图像会等比缩放至长边不超过 256 px。Wasm 仅在加载时构建 Sobel 稀疏矩阵，点击执行时仅进行 SpMV。</p>
+    </section>
+
+    <section class="workspace" aria-label="图像对比工作区">
+      <article class="viewport">
+        <div class="viewport-head">
+          <h2>SOURCE / GRAYSCALE</h2>
+          <span id="source-meta" class="viewport-meta">NO DATA</span>
+        </div>
+        <div class="canvas-frame">
+          <canvas id="source-canvas" width="256" height="256" aria-label="原始灰度图像"></canvas>
+        </div>
+      </article>
+
+      <article class="viewport">
+        <div class="viewport-head">
+          <h2>RESULT / SOBEL MAGNITUDE</h2>
+          <span id="result-meta" class="viewport-meta">AWAITING EXECUTION</span>
+        </div>
+        <div class="canvas-frame">
+          <canvas id="result-canvas" width="256" height="256" aria-label="Sobel 边缘检测结果"></canvas>
+        </div>
+      </article>
+    </section>
+
+    <footer>
+      <span>OPERATOR: SOBEL GX + GY -&gt; MAGNITUDE</span>
+      <span>STORAGE: CSR</span>
+      <span>BOUNDARY: ZERO PADDING</span>
+      <span>COMPUTE: @core.spmv</span>
+    </footer>
+  </main>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,27 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "hp0200/moonbit-sparse-math/examples/medical_convolution"
+
+import {
+  "hp0200/moonbit-sparse-math/src/core",
+}
+
+// Values
+pub fn apply_convolution(Array[Array[Double]], @core.SparseMatrix[Double]) -> Array[Array[Double]]
+
+pub fn apply_sobel_edge(Array[Array[Double]]) -> Array[Array[Double]]
+
+pub fn make_sobel_matrix(Int32, Int32) -> @core.SparseMatrix[Double]
+
+pub fn make_sobel_matrix_y(Int32, Int32) -> @core.SparseMatrix[Double]
+
+pub fn sobel_edge_flat(Array[Double], Int32, Int32) -> Array[Double]
+
+pub fn sobel_edge_with_matrices(Array[Double], Int32, Int32, @core.SparseMatrix[Double], @core.SparseMatrix[Double]) -> Array[Double]
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits
