@@ -125,13 +125,13 @@ fn gmres_update_solution(
 /// without meeting that threshold, and `NumericalBreakdown` for invalid
 /// inputs, non-finite values, Arnoldi breakdown, or a singular least-squares
 /// system.
-pub fn gmres_solve(
+fn gmres_solve_with_iterations(
   a : @core.SparseMatrix[Double],
   b : Array[Double],
   restart : Int32,
   tol : Double,
   max_iter : Int32,
-) -> Result[Array[Double], @core.SparseError] {
+) -> Result[(Array[Double], Int32), @core.SparseError] {
   let n = match gmres_validate(a, b, restart, tol, max_iter) {
     Ok(value) => value
     Err(error) => return Err(error)
@@ -141,7 +141,7 @@ pub fn gmres_solve(
   }
   let x = Array::make(n, 0.0)
   if n == 0 {
-    return Ok(x)
+    return Ok((x, 0))
   }
 
   let residual = Array::make(n, 0.0)
@@ -153,7 +153,7 @@ pub fn gmres_solve(
     return Err(@core.SparseError::NumericalBreakdown)
   }
   if b_norm <= GMRES_BREAKDOWN_EPS {
-    return Ok(x)
+    return Ok((x, 0))
   }
 
   let restart_dimension = if restart < n { restart } else { n }
@@ -261,7 +261,7 @@ pub fn gmres_solve(
         if !gmres_update_solution(x, basis, coefficients) {
           return Err(@core.SparseError::NumericalBreakdown)
         }
-        return Ok(x)
+        return Ok((x, total_iterations))
       }
 
       if next_norm <= GMRES_BREAKDOWN_EPS {
@@ -307,7 +307,7 @@ pub fn gmres_solve(
     }
     residual_norm = residual_squared.sqrt()
     if residual_norm / b_norm <= tol {
-      return Ok(x)
+      return Ok((x, total_iterations))
     }
     if happy_breakdown {
       return Err(@core.SparseError::NumericalBreakdown)
@@ -315,4 +315,18 @@ pub fn gmres_solve(
   }
 
   Err(@core.SparseError::NotConverged)
+}
+
+///|
+pub fn gmres_solve(
+  a : @core.SparseMatrix[Double],
+  b : Array[Double],
+  restart : Int32,
+  tol : Double,
+  max_iter : Int32,
+) -> Result[Array[Double], @core.SparseError] {
+  match gmres_solve_with_iterations(a, b, restart, tol, max_iter) {
+    Ok((solution, _)) => Ok(solution)
+    Err(error) => Err(error)
+  }
 }
