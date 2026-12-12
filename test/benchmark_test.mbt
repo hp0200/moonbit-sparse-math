@@ -174,6 +174,15 @@ test "benchmark sparse matmul map vs spa" (b : @bench.T) {
 }
 
 ///|
+test "benchmark spgemm scalar vs simd 1000x1000" (b : @bench.T) {
+  let left = generate_random_csr(1000, 1L)
+  let right = generate_random_csr(1000, 1L)
+
+  b.bench(name="spgemm_scalar", fn() { b.keep(@ops.matmul(left, right)) })
+  b.bench(name="spgemm_simd", fn() { b.keep(@ops.spgemm_simd(left, right)) })
+}
+
+///|
 test "benchmark spmv scalar vs simd 1000x1000" (b : @bench.T) {
   let matrix = generate_random_csr(1000, 1L)
   let x = Array::make(1000, 1.0)

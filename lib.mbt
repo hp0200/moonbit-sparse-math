@@ -21,7 +21,7 @@ pub using @core {
 }
 
 ///|
-pub using @ops {matmul}
+pub using @ops {matmul, spgemm_simd}
 
 ///|
 pub using @solvers {
