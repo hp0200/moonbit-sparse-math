@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.0] - 2026-12-12
+### Added
+- Added the medical image convolution and browser workstation example, completing the final roadmap milestone.
+
+### Changed
+- Declared the public API stable and the project production-ready, with all 139 tests passing.
+
 ## [0.8.0] - 2026-12-12
 ### Added
 - Added the dual-mode solver API: `quick_solve` for one-line convenience solving and expert `solve` with intelligent Cholesky / PCG / GMRES routing and diagnostic `SolverReport`.
