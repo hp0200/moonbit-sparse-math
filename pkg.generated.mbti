@@ -8,6 +8,8 @@ import {
 }
 
 // Values
+pub fn bsr_to_csr(@core.BSRMatrix) -> @core.SparseMatrix[Double]
+
 pub fn build_elimination_tree(@core.SparseMatrix[Double]) -> Array[Int32]
 
 pub fn cg_solve(@core.SparseMatrix[Double], Array[Double], Double) -> Result[Array[Double], @core.SparseError]
@@ -19,6 +21,8 @@ pub fn[T : @luna-generic.Ring] coo_to_csc(@core.CooMatrix[T]) -> @core.CscMatrix
 pub fn[T] csc_to_coo(@core.CscMatrix[T]) -> @core.CooMatrix[T]
 
 pub fn[T] csc_to_csr(@core.CscMatrix[T]) -> @core.SparseMatrix[T]
+
+pub fn csr_to_bsr(@core.SparseMatrix[Double], Int32) -> @core.BSRMatrix
 
 pub fn[T] csr_to_csc(@core.SparseMatrix[T]) -> @core.CscMatrix[T]
 
@@ -69,6 +73,8 @@ pub fn[T : @luna-generic.Ring] transpose(@core.SparseMatrix[T]) -> @core.SparseM
 // Types and methods
 
 // Type aliases
+pub using @core {type BSRMatrix}
+
 pub using @core {type CooMatrix}
 
 pub using @core {type CscMatrix}

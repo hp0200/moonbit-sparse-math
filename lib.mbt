@@ -1,12 +1,15 @@
 ///|
 pub using @core {
+  type BSRMatrix,
   type CooMatrix,
   type CscMatrix,
   type SparseError,
   type SparseMatrix,
+  bsr_to_csr,
   coo_to_csc,
   csc_to_coo,
   csc_to_csr,
+  csr_to_bsr,
   csr_to_csc,
   from_coo,
   from_dense,
