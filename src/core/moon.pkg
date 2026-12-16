@@ -1,7 +1,7 @@
 import {
   "Luna-Flow/luna-generic" @luna_generic,
   "moonbitlang/core/string",
-  "moonbitlang/core/v128",
+  "moonbitlang/core/simd",
 }
 
 #cfg(any(target="native", target="wasm"))
@@ -11,5 +11,8 @@ import {
 }
 
 options(
-  "allow-experimental-packages": [ "moonbitlang/core/async/fs" ],
+  "allow-experimental-packages": [
+    "moonbitlang/core/async/fs",
+    "moonbitlang/core/simd",
+  ],
 )

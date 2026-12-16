@@ -1,0 +1,114 @@
+///|
+const PLUGINS_DEFAULT_TOL : Double = 1.0e-10
+
+///|
+const PLUGINS_DEFAULT_MAX_ITER : Int32 = 200
+
+///|
+const PLUGINS_DEFAULT_GMRES_RESTART : Int32 = 32
+
+///|
+/// Configurable PCG solver plugin.
+pub struct PCGSolver {
+  tol : Double
+  max_iter : Int32
+  precond : &Preconditioner?
+}
+
+///|
+pub fn PCGSolver::new(tol : Double, max_iter : Int32) -> PCGSolver {
+  PCGSolver::{ tol, max_iter, precond: None, }
+}
+
+///|
+pub fn PCGSolver::default() -> PCGSolver {
+  PCGSolver::new(PLUGINS_DEFAULT_TOL, PLUGINS_DEFAULT_MAX_ITER)
+}
+
+///|
+pub fn PCGSolver::with_preconditioner(
+  tol : Double,
+  max_iter : Int32,
+  precond : &Preconditioner,
+) -> PCGSolver {
+  PCGSolver::{ tol, max_iter, precond: Some(precond), }
+}
+
+///|
+fn plugins_pcg_error(message : String) -> @core.SparseError {
+  if message.contains("converge") {
+    @core.SparseError::NotConverged
+  } else {
+    @core.SparseError::NumericalBreakdown
+  }
+}
+
+///|
+pub impl LinearSolver for PCGSolver with fn solve(
+  self : PCGSolver,
+  a : @core.SparseMatrix[Double],
+  b : Array[Double],
+) -> Result[Array[Double], @core.SparseError] {
+  match pcg_solve(a, b, self.tol, self.max_iter) {
+    Ok(solution) => Ok(solution)
+    Err(message) => Err(plugins_pcg_error(message))
+  }
+}
+
+///|
+/// Configurable restarted GMRES solver plugin.
+pub struct GMRESSolver {
+  restart : Int32
+  tol : Double
+  max_iter : Int32
+}
+
+///|
+pub fn GMRESSolver::new(
+  tol : Double,
+  max_iter : Int32,
+  restart : Int32,
+) -> GMRESSolver {
+  GMRESSolver::{ restart, tol, max_iter, }
+}
+
+///|
+pub fn GMRESSolver::default() -> GMRESSolver {
+  GMRESSolver::new(
+    PLUGINS_DEFAULT_TOL,
+    PLUGINS_DEFAULT_MAX_ITER,
+    PLUGINS_DEFAULT_GMRES_RESTART,
+  )
+}
+
+///|
+pub impl LinearSolver for GMRESSolver with fn solve(
+  self : GMRESSolver,
+  a : @core.SparseMatrix[Double],
+  b : Array[Double],
+) -> Result[Array[Double], @core.SparseError] {
+  gmres_solve(a, b, self.restart, self.tol, self.max_iter)
+}
+
+///|
+/// Sparse Cholesky direct solver plugin.
+pub struct CholeskySolver {}
+
+///|
+pub fn CholeskySolver::new() -> CholeskySolver {
+  CholeskySolver::{ }
+}
+
+///|
+pub fn CholeskySolver::default() -> CholeskySolver {
+  CholeskySolver::new()
+}
+
+///|
+pub impl LinearSolver for CholeskySolver with fn solve(
+  _self : CholeskySolver,
+  a : @core.SparseMatrix[Double],
+  b : Array[Double],
+) -> Result[Array[Double], @core.SparseError] {
+  cholesky_solve(a, b)
+}

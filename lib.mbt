@@ -34,6 +34,13 @@ pub using @solvers {
   quick_solve,
   solve,
   symbolic_cholesky,
+  trait LinearSolver,
+  trait Preconditioner,
+  type CholeskySolver,
+  type GMRESSolver,
+  type IdentityPreconditioner,
+  type JacobiPreconditioner,
+  type PCGSolver,
   type SolverConfig,
   type SolverReport,
 }
