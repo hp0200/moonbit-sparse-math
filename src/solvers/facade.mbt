@@ -114,17 +114,6 @@ fn facade_pcg_error(message : String) -> @core.SparseError {
 }
 
 ///|
-fn facade_error_label(error : @core.SparseError) -> String {
-  match error {
-    @core.SparseError::DimensionMismatch =>
-      "矩阵与右端向量维度不匹配"
-    @core.SparseError::NumericalBreakdown => "数值计算失败"
-    @core.SparseError::NotConverged => "迭代求解未收敛"
-    @core.SparseError::StructuralSingular => "矩阵结构奇异"
-  }
-}
-
-///|
 fn facade_report(
   csr : @core.SparseMatrix[Double],
   b : Array[Double],
@@ -232,22 +221,14 @@ pub fn solve(
 ///|
 /// Convenience entry point that accepts a dense matrix.
 ///
-/// All expected errors are converted into a friendly warning and an all-zero
-/// result vector so application code can keep running without exception
-/// handling. Callers that need to distinguish failure from a genuine zero
-/// solution should use `solve` instead.
+/// Returns `Err` when validation, factorization, or iterative solving fails.
 pub fn quick_solve(
   dense_a : Array[Array[Double]],
   b : Array[Double],
-) -> Array[Double] {
+) -> Result[Array[Double], @core.SparseError] {
   let csr = @core.from_dense(dense_a, 0.0)
   match solve(csr, b, SolverConfig::default()) {
-    Ok(report) => report.solution
-    Err(error) => {
-      println(
-        "[sparse-math] 求解失败：\{facade_error_label(error)}；已返回全 0 向量。",
-      )
-      Array::make(b.length(), 0.0)
-    }
+    Ok(report) => Ok(report.solution)
+    Err(error) => Err(error)
   }
 }

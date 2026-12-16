@@ -20,14 +20,14 @@ test "README quick_solve" {
     [0.0, 1.0, 2.0],
   ]
   let b : Array[Double] = [1.0, 2.0, 3.0]
-  let x = quick_solve(dense, b)
+  let x = quick_solve(dense, b).unwrap()
   assert_true((x[0] - 0.2222222222222222).abs() < 1.0e-8)
   assert_true((x[1] - 0.1111111111111111).abs() < 1.0e-8)
   assert_true((x[2] - 1.4444444444444444).abs() < 1.0e-8)
 }
 ```
 
-`quick_solve` 自动完成稠密矩阵转 CSR、算法路由和错误兜底；若矩阵奇异、维度不匹配或数值分解失败，会打印中文警告并返回与 `b` 等长的全 0 数组。
+`quick_solve` 自动完成稠密矩阵转 CSR 与算法路由，并返回 `Result[Array[Double], SparseError]`；若矩阵奇异、维度不匹配或数值分解失败，会直接返回 `Err`，由调用方显式处理。
 
 ### 专家版：配置、结果报告与显式错误
 
@@ -99,7 +99,7 @@ test "README expert solve" {
 - **SpGEMM 与基础算子**：SPA SpGEMM 复用定长累加器与 `touched` 标记，避免逐行动态分配；基础算子包含加法、标量缩放、Hadamard 积、`A * diag(d)` 列缩放与行切片。
 - **直接法求解引擎**：消去树、符号 Cholesky（含 fill-in 预测）、数值 Cholesky、前代 / 回代与 `cholesky_solve`；非正主元、非有限中间值和结构奇异均返回错误而非产生 NaN。
 - **迭代法求解引擎**：CG、Jacobi 预条件 PCG 与重启 GMRES；支持相对残差容差、重启维度与最大迭代数；结构奇异矩阵在求解开始前被 Hopcroft-Karp 门禁拒绝。
-- **双轨制求解 API**：专家模式通过 `SolverConfig` 与 `solve` 返回包含算法名、迭代次数、残差和诊断信息的 `SolverReport`，按矩阵性质自动路由 Cholesky / PCG / GMRES；便捷模式通过 `quick_solve` 自动转换格式并在失败时打印警告、返回全 0 向量。
+- **双轨制求解 API**：专家模式通过 `SolverConfig` 与 `solve` 返回包含算法名、迭代次数、残差和诊断信息的 `SolverReport`，按矩阵性质自动路由 Cholesky / PCG / GMRES；便捷模式通过 `quick_solve` 自动转换格式并返回 `Result`，显式传播求解错误。
 - **结构秩与前置门禁**：`structural_rank` 以行—列二分图最大匹配计算结构秩，`is_structurally_singular` 用于 CG / GMRES / Cholesky 的安全前置检查。
 - **排序与图计算**：RCM 按连通分量、节点度和索引确定性排序，`apply_ordering` 应用置换并规范化 CSR；CSR 与有向图邻接表双向互转，支持自环、孤立节点与重复边合并。
 - **数值诊断**：严格对角占优、结构对称性、正定性、连通分量；条件数通过 `A^T A` 上的幂迭代 / 移位幂迭代估算，对角矩阵使用精确对角比值，并提供 `Good` / `Moderate` / `Ill-conditioned` 分类。
