@@ -85,14 +85,16 @@ test "solve rejects a structurally singular system before factorization" {
 }
 
 ///|
-test "quick_solve returns an all-zero vector for a singular matrix" {
-  let solution = @solvers.quick_solve([[1.0, 0.0], [1.0, 0.0]], [1.0, 2.0])
-  assert_eq(solution.length(), 2)
-  assert_eq(solution, [0.0, 0.0])
+test "quick_solve returns Err for a singular matrix" {
+  match @solvers.quick_solve([[1.0, 0.0], [1.0, 0.0]], [1.0, 2.0]) {
+    Err(@core.SparseError::StructuralSingular) => ()
+    Err(_) => fail("unexpected error for structurally singular system")
+    Ok(_) => fail("structurally singular system should return Err")
+  }
 }
 
 ///|
 test "quick_solve solves a well-conditioned dense system" {
-  let solution = @solvers.quick_solve([[4.0, 1.0], [1.0, 3.0]], [6.0, 7.0])
+  let solution = @solvers.quick_solve([[4.0, 1.0], [1.0, 3.0]], [6.0, 7.0]).unwrap()
   assert_true(facade_test_max_abs_error(solution, [1.0, 2.0]) < 1.0e-8)
 }
