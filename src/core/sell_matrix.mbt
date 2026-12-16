@@ -201,7 +201,7 @@ pub fn spmv_sell_simd(sell : SellMatrix, x : Array[Double]) -> Array[Double] {
   }
 
   let sorted_y = Array::make(sell.rows, 0.0)
-  let zero = @v128.f64x2_const(0.0, 0.0)
+  let zero = @simd.f64x2_const(0.0, 0.0)
   for block = 0; block < block_count; block = block + 1 {
     let sorted_row_start = block * 2
     if sorted_row_start < 0 || sorted_row_start >= sell.rows {
@@ -245,11 +245,11 @@ pub fn spmv_sell_simd(sell : SellMatrix, x : Array[Double]) -> Array[Double] {
           second_col >= x.length() {
           return []
         }
-        first_acc = @v128.f64x2_add(
+        first_acc = @simd.f64x2_add(
           first_acc,
-          @v128.f64x2_mul(
-            @v128.f64x2_const(sell.values[position], sell.values[position + 1]),
-            @v128.f64x2_const(x[first_col], x[second_col]),
+          @simd.f64x2_mul(
+            @simd.f64x2_const(sell.values[position], sell.values[position + 1]),
+            @simd.f64x2_const(x[first_col], x[second_col]),
           ),
         )
 
@@ -262,14 +262,14 @@ pub fn spmv_sell_simd(sell : SellMatrix, x : Array[Double]) -> Array[Double] {
           next_second_col >= x.length() {
           return []
         }
-        second_acc = @v128.f64x2_add(
+        second_acc = @simd.f64x2_add(
           second_acc,
-          @v128.f64x2_mul(
-            @v128.f64x2_const(
+          @simd.f64x2_mul(
+            @simd.f64x2_const(
               sell.values[next_position],
               sell.values[next_position + 1],
             ),
-            @v128.f64x2_const(x[next_first_col], x[next_second_col]),
+            @simd.f64x2_const(x[next_first_col], x[next_second_col]),
           ),
         )
         slice = slice + 2
@@ -285,17 +285,17 @@ pub fn spmv_sell_simd(sell : SellMatrix, x : Array[Double]) -> Array[Double] {
           tail_second_col >= x.length() {
           return []
         }
-        first_acc = @v128.f64x2_add(
+        first_acc = @simd.f64x2_add(
           first_acc,
-          @v128.f64x2_mul(
-            @v128.f64x2_const(sell.values[position], sell.values[position + 1]),
-            @v128.f64x2_const(x[tail_first_col], x[tail_second_col]),
+          @simd.f64x2_mul(
+            @simd.f64x2_const(sell.values[position], sell.values[position + 1]),
+            @simd.f64x2_const(x[tail_first_col], x[tail_second_col]),
           ),
         )
       }
-      let accumulator = @v128.f64x2_add(first_acc, second_acc)
-      sorted_y[sorted_row_start] = @v128.f64x2_extract_lane(accumulator, 0)
-      sorted_y[second_row] = @v128.f64x2_extract_lane(accumulator, 1)
+      let accumulator = @simd.f64x2_add(first_acc, second_acc)
+      sorted_y[sorted_row_start] = @simd.f64x2_extract_lane(accumulator, 0)
+      sorted_y[second_row] = @simd.f64x2_extract_lane(accumulator, 1)
     } else {
       let row_length = sell.row_lengths[sorted_row_start]
       if row_length < 0 || row_length > slice_length {

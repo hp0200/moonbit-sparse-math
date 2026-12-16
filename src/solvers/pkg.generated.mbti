@@ -31,6 +31,42 @@ pub fn symbolic_cholesky(@core.SparseMatrix[Double]) -> Result[@core.SparseMatri
 // Errors
 
 // Types and methods
+pub struct CholeskySolver {
+}
+pub fn CholeskySolver::default() -> Self
+pub fn CholeskySolver::new() -> Self
+pub impl LinearSolver for CholeskySolver
+
+pub struct GMRESSolver {
+  restart : Int32
+  tol : Double
+  max_iter : Int32
+}
+pub fn GMRESSolver::default() -> Self
+pub fn GMRESSolver::new(Double, Int32, Int32) -> Self
+pub impl LinearSolver for GMRESSolver
+
+pub struct IdentityPreconditioner {
+}
+pub fn IdentityPreconditioner::new() -> Self
+pub impl Preconditioner for IdentityPreconditioner
+
+pub struct JacobiPreconditioner {
+  inv_diag : Array[Double]
+}
+pub fn JacobiPreconditioner::from_matrix(@core.SparseMatrix[Double]) -> Result[Self, @core.SparseError]
+pub impl Preconditioner for JacobiPreconditioner
+
+pub struct PCGSolver {
+  tol : Double
+  max_iter : Int32
+  precond : &Preconditioner?
+}
+pub fn PCGSolver::default() -> Self
+pub fn PCGSolver::new(Double, Int32) -> Self
+pub fn PCGSolver::with_preconditioner(Double, Int32, &Preconditioner) -> Self
+pub impl LinearSolver for PCGSolver
+
 pub(all) struct SolverConfig {
   tol : Double
   max_iter : Int32
@@ -50,3 +86,10 @@ pub(all) struct SolverReport {
 // Type aliases
 
 // Traits
+pub(open) trait LinearSolver {
+  fn solve(Self, @core.SparseMatrix[Double], Array[Double]) -> Result[Array[Double], @core.SparseError]
+}
+
+pub(open) trait Preconditioner {
+  fn apply(Self, Array[Double]) -> Array[Double]
+}
