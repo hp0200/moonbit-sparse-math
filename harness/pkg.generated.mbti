@@ -3,6 +3,7 @@ package "hp0200/moonbit-sparse-math/harness"
 
 import {
   "hp0200/moonbit-sparse-math/src/core",
+  "moonbitlang/core/json",
 }
 
 // Values
@@ -27,6 +28,20 @@ pub fn format_roundtrip_csc(@core.SparseMatrix[Double]) -> Result[Unit, String]
 pub fn ill_conditioned(Int32) -> @core.SparseMatrix[Double]
 
 pub fn random_sparse(Int32, Int32, Double, Int32) -> @core.SparseMatrix[Double]
+
+pub fn real_bench_file_exists(String) -> Bool
+
+pub fn real_bench_generate(String, Array[String]) -> Result[String, String]
+
+pub fn real_bench_load_manifest(String) -> Result[Array[RealBenchMatrixSpec], String]
+
+pub fn real_bench_main(Array[String]) -> Unit
+
+pub fn real_bench_matrix_json(RealBenchMatrixSpec) -> Result[@json.Json, String]
+
+pub fn real_bench_matrix_json_from_path(RealBenchMatrixSpec, String) -> Result[@json.Json, String]
+
+pub fn real_bench_parse_manifest(String) -> Result[Array[RealBenchMatrixSpec], String]
 
 pub fn report_to_json(PropertyReport) -> String
 
@@ -75,6 +90,17 @@ pub(all) struct PropertyReport {
   passed : Int32
   failed : Int32
   failures : Array[PropertyFailure]
+}
+
+pub(all) struct RealBenchMatrixSpec {
+  id : String
+  category : String
+  local_file : String
+  rows : Int32
+  cols : Int32
+  expanded_nnz : Int32
+  symmetric : Bool
+  positive_definite : Bool
 }
 
 // Type aliases

@@ -8,3 +8,6 @@ _build/
 $null
 __pycache__/
 *.pyc
+
+# Downloaded SuiteSparse matrices (never commit; see tools/fetch_real_matrices.py)
+test_data/real/
