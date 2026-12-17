@@ -2,10 +2,13 @@
 package "hp0200/moonbit-sparse-math/src/solvers"
 
 import {
+  "hp0200/moonbit-sparse-math/src/algebra",
   "hp0200/moonbit-sparse-math/src/core",
 }
 
 // Values
+pub fn arnoldi_eigen(@core.SparseMatrix[Double], Int32, Int32, Double) -> Result[Array[@algebra.Complex], @core.SparseError]
+
 pub fn build_elimination_tree(@core.SparseMatrix[Double]) -> Array[Int32]
 
 pub fn cg_solve(@core.SparseMatrix[Double], Array[Double], Double) -> Result[Array[Double], @core.SparseError]
@@ -15,6 +18,12 @@ pub fn cholesky_solve(@core.SparseMatrix[Double], Array[Double]) -> Result[Array
 pub fn gmres_solve(@core.SparseMatrix[Double], Array[Double], Int32, Double, Int32) -> Result[Array[Double], @core.SparseError]
 
 pub fn is_structurally_singular(@core.SparseMatrix[Double]) -> Bool
+
+pub fn lanczos_eigen(@core.SparseMatrix[Double], Int32, Int32, Double) -> Result[Array[(Double, Array[Double])], @core.SparseError]
+
+pub fn ldlt_factor(@core.SparseMatrix[Double]) -> Result[LDLTFactors, @core.SparseError]
+
+pub fn ldlt_solve(@core.SparseMatrix[Double], Array[Double]) -> Result[Array[Double], @core.SparseError]
 
 pub fn numeric_cholesky(@core.SparseMatrix[Double]) -> Result[@core.SparseMatrix[Double], @core.SparseError]
 
@@ -56,6 +65,23 @@ pub struct JacobiPreconditioner {
 }
 pub fn JacobiPreconditioner::from_matrix(@core.SparseMatrix[Double]) -> Result[Self, @core.SparseError]
 pub impl Preconditioner for JacobiPreconditioner
+
+pub struct LDLTFactors {
+  size : Int32
+  permutation : Array[Int32]
+  lower : Array[Array[Double]]
+  diagonal : Array[Double]
+  block_offdiag : Array[Double]
+  block_size : Array[Int32]
+  pivot_tolerance : Double
+}
+pub fn LDLTFactors::solve(Self, Array[Double]) -> Result[Array[Double], @core.SparseError]
+
+pub struct LDLTSolver {
+}
+pub fn LDLTSolver::default() -> Self
+pub fn LDLTSolver::new() -> Self
+pub impl LinearSolver for LDLTSolver
 
 pub struct PCGSolver {
   tol : Double
