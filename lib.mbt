@@ -13,11 +13,13 @@ pub using @core {
   csr_to_csc,
   from_coo,
   from_dense,
+  read_csv_matrix,
   spmv,
   spmv_simd,
   to_coo,
   to_dense,
   transpose,
+  write_csv_matrix,
 }
 
 ///|

@@ -24,9 +24,19 @@ jobs:
 
     - name: Validate benchmark tooling and report
       run: |
-        python3 -m py_compile tools/fetch_real_matrices.py tools/bench_vs_scipy.py tools/render_performance_report.py
+        python3 -m py_compile tools/fetch_real_matrices.py tools/bench_vs_scipy.py tools/render_performance_report.py tools/numpy_ffi/interop_demo.py
         python3 tools/fetch_real_matrices.py --list
         python3 tools/render_performance_report.py --check
+
+    - name: Smoke test Python/NumPy interop demo
+      shell: bash
+      run: |
+        set -euo pipefail
+        if python3 -c "import numpy" >/dev/null 2>&1; then
+          python3 tools/numpy_ffi/interop_demo.py
+        else
+          echo "::notice::NumPy is not installed; skipping Python/NumPy interop smoke test."
+        fi
 
     - name: Check code
       run: moon check
@@ -39,6 +49,62 @@ jobs:
 
     - name: Run tests
       run: moon test
+
+  native:
+    name: Native build and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Setup MoonBit project
+      uses: ./.github/actions/setup-moonbit-project
+
+    - name: Detect C compiler
+      id: compiler
+      shell: bash
+      run: |
+        set -euo pipefail
+        if command -v clang >/dev/null 2>&1; then
+          compiler=clang
+        elif command -v gcc >/dev/null 2>&1; then
+          compiler=gcc
+        else
+          compiler=""
+        fi
+        if [[ -n "${compiler}" ]]; then
+          echo "available=true" >> "$GITHUB_OUTPUT"
+          echo "name=${compiler}" >> "$GITHUB_OUTPUT"
+          "${compiler}" --version | head -n 1
+        else
+          echo "available=false" >> "$GITHUB_OUTPUT"
+          echo "name=none" >> "$GITHUB_OUTPUT"
+          echo "::notice::No clang/gcc found; skipping native build and tests."
+          {
+            echo "### Native backend"
+            echo "- Result: **SKIPPED** - no clang/gcc found on this runner"
+          } >> "${GITHUB_STEP_SUMMARY}"
+        fi
+
+    - name: Check code (native)
+      if: steps.compiler.outputs.available == 'true'
+      run: moon check --target native
+
+    - name: Run tests (native)
+      if: steps.compiler.outputs.available == 'true'
+      run: moon test --target native
+
+    - name: Summarize native result
+      if: steps.compiler.outputs.available == 'true'
+      shell: bash
+      run: |
+        {
+          echo "### Native backend"
+          echo "- Compiler: \`${{ steps.compiler.outputs.name }}\`"
+          echo "- Result: **PASS** - \`moon check --target native\` and \`moon test --target native\`"
+        } >> "${GITHUB_STEP_SUMMARY}"
 
   lint:
     name: Lint

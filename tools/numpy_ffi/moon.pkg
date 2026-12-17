@@ -1,0 +1,17 @@
+import {
+  "hp0200/moonbit-sparse-math/src/core",
+  "hp0200/moonbit-sparse-math/src/solvers",
+}
+
+pkgtype(kind: "foreign_library")
+
+supported_targets = "native+wasm"
+
+options(
+  link: {
+    "wasm": {
+      "export-memory-name": "memory",
+    },
+  },
+  "native-stub": [ "native_stub.c" ],
+)
