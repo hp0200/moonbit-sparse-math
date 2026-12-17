@@ -697,6 +697,26 @@ def build_analysis_section(
         "",
     ]
 
+def build_native_section() -> list[str]:
+    return [
+        "## Native 与 Wasm 测量口径差异",
+        "",
+        "当前 `test_data/moonbit_baseline.json` 的实测数据来自 MoonBit Wasm 后端；Native 后端使用系统 C 工具链（`clang` / `gcc` / `cl`）直接编译为宿主 CPU 原生代码，两者的启动开销、内存模型、SIMD 代码生成与运行时环境不同，耗时不能脱离口径直接横比。",
+        "",
+        "| 对比项 | Wasm 基线 | Native 对照 |",
+        "| --- | --- | --- |",
+        "| 目标与运行方式 | `wasm` 目标（`moon run` 执行） | `native` 目标（`moon check/test --target native`） |",
+        "| 编译工具链 | MoonBit Wasm 后端 | Linux runner 上的 `clang` / `gcc`（或 Windows `cl`） |",
+        "| 计时口径 | `@env.now (ms)` 批平均，排除矩阵读取 | 建议复用相同 `harness/real_bench` 与输入向量，单独记录 Native 耗时 |",
+        "| 当前 Native 实测数据 | — | **待 CI 补齐** |",
+        "",
+        "- **口径差异**：Wasm 的耗时包含 Wasm 运行时/线性内存访问特征，Native 耗时反映宿主 CPU 与 C 编译器的优化结果；只有在同一台机器、同一矩阵、同一 `x[i] = (i % 5) - 2` 输入与相同重复次数下分别测量，两组数字才具备可比性。",
+        "- **CI 策略**：`.github/workflows/ci.yml` 的 `native` job 仅在使用具备 `clang` 或 `gcc` 的 Linux runner 上执行 `moon check --target native` 与 `moon test --target native`；若 runner 缺少 C 编译器则记录 notice 并优雅跳过，不阻塞流水线。",
+        "- **本地状态**：当前本地开发环境未检测到 `clang` / `gcc` / `cl`，因此报告不编造 Native 耗时；待 CI 或具备工具链的机器运行相同真实矩阵 harness 后，再补充 Native 对照列并注明编译器版本与 CPU 信息。",
+        "- **优势边界**：Native 后端能直接使用宿主 CPU 与 C 工具链，但核心算法仍是纯 MoonBit 单线程实现；在大规模原生 HPC 场景中，不应预期其全面超过 SuiteSparse/BLAS/Fortran 等长期调优的 C/Fortran 库。",
+        "",
+    ]
+
 
 def build_repro_section(baselines_ready: bool = True) -> list[str]:
     baseline_mark = "x" if baselines_ready else " "
@@ -712,7 +732,7 @@ def build_repro_section(baselines_ready: bool = True) -> list[str]:
         "",
         "- `test_data/real/` 已加入 `.gitignore`，真实矩阵不入仓；清单固定在 `test_data/manifest_real.json`，下载脚本校验归档与 `.mtx` 的 SHA256。",
         "- 默认 `moon test` 不会下载大矩阵：缺少 `test_data/real/*.mtx` 时集成测试打印 skip 并通过；仓库内 `test_data/bcsstk01.mtx` 的小矩阵冒烟测试始终运行。",
-        "- CI 只执行轻量校验（Python 脚本语法、清单结构、报告与基线一致性检查）；真实大矩阵基准由开发者显式触发后更新基线 JSON 与本报告。",
+        "- CI 除轻量校验（Python 脚本语法、清单结构、报告与基线一致性检查）外，还包含 `native` job：在具备 `clang` / `gcc` 的 Linux runner 上运行 `moon check --target native` 与 `moon test --target native`，缺少 C 编译器时优雅跳过；真实大矩阵基准由开发者显式触发后更新基线 JSON 与本报告。",
         "",
         "## 验收状态",
         "",
@@ -720,6 +740,8 @@ def build_repro_section(baselines_ready: bool = True) -> list[str]:
         f"- [{baseline_mark}] SciPy 与 MoonBit 双基线脚本输出 JSON，并在容差内完成 SpMV / PCG 对拍。",
         f"- [{baseline_mark}] SpMV、PCG、RCM、SELL SIMD 对比表与内存口径说明已产出。",
         "- [x] 报告链接已加入 `README.md` 顶部。",
+        "- [x] Native 与 Wasm 的测量口径差异已记录，并给出 CI 补齐路径。",
+        "- [ ] Native 实测耗时对照（待 CI 补齐）。",
         "",
     ]
 
@@ -850,6 +872,7 @@ def build_report(
     lines.extend(build_rcm_section(manifest, scipy, moonbit))
     lines.extend(build_simd_section(manifest, scipy, moonbit))
     lines.extend(build_memory_section(manifest, scipy, moonbit))
+    lines.extend(build_native_section())
     lines.extend(build_analysis_section(manifest, scipy, moonbit))
     lines.extend(build_repro_section(bool(scipy and moonbit)))
     return "\n".join(lines).rstrip() + "\n"

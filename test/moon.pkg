@@ -9,3 +9,13 @@ import {
   "moonbitlang/core/bench",
   "moonbitlang/core/json",
 } for "test"
+
+#cfg(any(target="native", target="wasm"))
+import {
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/runtime_internal" @runtime,
+} for "test"
+
+options(
+  "allow-experimental-packages": [ "moonbitlang/core/async/fs" ],
+)

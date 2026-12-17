@@ -31,6 +31,8 @@ pub fn[T : Eq] from_dense(Array[Array[T]], T) -> SparseMatrix[T]
 
 pub fn rcm_ordering(SparseMatrix[Double]) -> Array[Int32]
 
+pub fn read_csv_matrix(String) -> Result[SparseMatrix[Double], SparseError]
+
 pub fn read_mtx(String) -> Result[SparseMatrix[Double], String]
 
 pub fn[T : @luna-generic.Ring] spmv(SparseMatrix[T], Array[T]) -> Result[Array[T], SparseError]
@@ -48,6 +50,8 @@ pub fn[T] to_coo(SparseMatrix[T]) -> CooMatrix[T]
 pub fn[T] to_dense(SparseMatrix[T], T) -> Array[Array[T]]
 
 pub fn[T : @luna-generic.Ring] transpose(SparseMatrix[T]) -> SparseMatrix[T]
+
+pub fn write_csv_matrix(SparseMatrix[Double], String) -> Result[Unit, SparseError]
 
 pub fn write_mtx(SparseMatrix[Double], String) -> Result[Unit, String]
 
