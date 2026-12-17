@@ -2,13 +2,13 @@
 [![CI](https://github.com/hp0200/moonbit-sparse-math/actions/workflows/ci.yml/badge.svg)](https://github.com/hp0200/moonbit-sparse-math/actions/workflows/ci.yml)
 [![mooncakes](https://img.shields.io/badge/mooncakes-v0.9.0-green)](https://mooncakes.io/docs/#/hp0200/moonbit-sparse-math)
 
-📊 [SuiteSparse 真实矩阵性能实证报告](docs/PERFORMANCE_REPORT.md)
+📊 [SuiteSparse 真实矩阵性能实证报告](docs/PERFORMANCE_REPORT.md) — 同机对比 SciPy，并给出 Wasm release 与 Native release 实测
 
 🌐 [在线体验：5000 节点星云交互演示](https://hp0200.github.io/moonbit-sparse-math/examples/showcase.html)
 
 🩻 [端侧医疗图像卷积示例](examples/medical_convolution/) — 上传灰度影像，在 Wasm 端通过 CSR SpMV 执行 Sobel 边缘检测
 
-🐍 [Python / NumPy FFI 互操作示例](tools/numpy_ffi/README.md) — 通过 `ctypes` 或 `wasmtime` 将 CSR 矩阵传给 MoonBit 求解入口
+🐍 [Python / NumPy FFI 互操作示例](tools/numpy_ffi/README.md) — 已实测 Native `ctypes` 与 Wasm `wasmtime` 两条调用路径
 
 > 面向 WebAssembly 的稀疏线性代数库，为 Luna-Flow 数值生态补齐稀疏计算能力
 
@@ -74,7 +74,7 @@ match matrix {
 `moonbit-sparse-math` 是基于 MoonBit 开发的高性能稀疏矩阵库，主打 Wasm 原生场景，聚焦有限元、偏微分方程、图计算、稀疏 AI 算子等工程场景。
 本库不重复造通用代数抽象，**作为 Luna-Flow（floating）生态的配套稀疏后端**，与现有稠密数值能力形成互补，补齐生态中缺失的稀疏矩阵运算与稀疏求解能力。
 
-当前版本为 **v0.9.0**，已覆盖 CSR / CSC / COO / Sell-C-σ 多格式存储、SpMV / SpGEMM、Cholesky 与 LDL^T 直接法、PCG / GMRES 迭代法、Lanczos / Arnoldi 稀疏特征值求解、CSV / Matrix Market I/O、双轨制求解 API、Hopcroft-Karp 结构秩判定、RCM 重排序、图格式互转、复数、Python 互操作示例与 Wasm 零拷贝等能力。
+当前版本为 **v0.9.0**，已覆盖 CSR / CSC / COO / Sell-C-σ 多格式存储、SpMV / SpGEMM、Cholesky 与 LDL^T 直接法、PCG / GMRES 迭代法、Lanczos / Arnoldi 稀疏特征值求解、CSV / Matrix Market I/O、双轨制求解 API、Hopcroft-Karp 结构秩判定、RCM 重排序、图格式互转、复数、Native 后端编译、Python/NumPy FFI 与 Wasm 零拷贝等能力。
 
 ## 📁 项目结构
 | 路径 | 职责 |
@@ -111,7 +111,7 @@ match matrix {
 | `harness/` | 6 类确定性语料 × 10 条代数性质测试，以及 `bcsstk01` 的 SciPy 外部基线对拍 |
 | `test/` | 核心、格式、算子、求解器、CSV 读写、Wasm、医疗卷积与回归测试，共 166 个测试 |
 | `tools/` | SciPy Oracle / 真实矩阵基准脚本、性能报告生成器、确定性变异测试与 Python/NumPy FFI 示例 |
-| `tools/numpy_ffi/` | 纯演示用 Python/NumPy 互操作胶水：`ctypes` Native 调用与可选 `wasmtime` / Pyodide 说明 |
+| `tools/numpy_ffi/` | 已实测的 Python/NumPy 互操作包：MoonBit 导出、C shim、Native `ctypes` 与 Wasm `wasmtime` 演示及 Pyodide 桥接说明 |
 | `examples/` | 浏览器端交互演示、可视化资源与医疗图像卷积 Wasm 示例 |
 | `test_data/` | `bcsstk01.mtx`、SciPy 参考结果与真实矩阵下载脚本 |
 
@@ -131,7 +131,7 @@ match matrix {
 - **数值诊断**：严格对角占优、结构对称性、正定性、连通分量；条件数通过 `A^T A` 上的幂迭代 / 移位幂迭代估算，对角矩阵使用精确对角比值，并提供 `Good` / `Moderate` / `Ill-conditioned` 分类。
 - **数值类型与生态**：泛型 `Int` / `Double` / `Float` SpMV 与 SpGEMM；`Complex` 实现完整字段运算和 Luna-Flow `Field` 实例，可直接用于复 SpMV；已接入 Luna-Flow 泛型代数体系。
 - **WebAssembly 零拷贝**：SIR 模拟结果、5000 节点 × 60 帧星云演示与动态图 CSR 均直接写入 Wasm 线性内存；导出结果指针 / 元素数与 `row_ptr` / `col_indices` 地址，浏览器侧可构造 TypedArray 零拷贝读取。
-- **工程验证**：166 个单元测试、性质 Harness small / medium 各 60/60、4 条形式化证明目标、52/52 确定性变异体、SciPy 真实矩阵外部对拍，以及默认 / `wasm-gc` / `js` / `native` 多 Target CI。
+- **工程验证**：166 个单元测试（默认与 Native 目标均 166/166 通过）、性质 Harness small / medium 各 60/60、4 条形式化证明目标、52/52 确定性变异体、SciPy 真实矩阵外部对拍、Native/Wasm FFI 实测，以及默认 / `wasm-gc` / `js` / `native` 多 Target CI。
 
 ## 🏗️ 架构规划 (Roadmap)
 - [x] CSR / CSC / COO 数据结构与双向转换
@@ -152,12 +152,12 @@ match matrix {
 - [x] 对称不定直接法：LDL^T 分解、`ldlt_solve` 与 `LDLTSolver`
 - [x] 稀疏特征值求解：Lanczos 极端特征对与 Arnoldi Ritz 值近似
 - [x] CSV 矩阵读写与跨生态数据交换
-- [x] Python / NumPy FFI 互操作示例（`ctypes` / `wasmtime` / Pyodide）
+- [x] Python / NumPy FFI 互操作：Native `ctypes` 与 Wasm `wasmtime` 已本地实测，附 Pyodide 桥接说明
 - [x] WebAssembly 动态内存零拷贝互通
 - [x] 接入 Luna-Flow 泛型代数生态
 - [x] C1-C6 运行时合约与 4 条独立形式化证明证书
 - [x] 多 Target CI（默认 / wasm-gc / js）、第三方 warning 精准过滤与棘轮式测试门禁
-- [x] Native 后端编译与测试 CI（具备 `clang` / `gcc` 的 Linux runner，缺失编译器时优雅跳过）
+- [x] Native 后端编译与测试（本机 Clang/LLD 实测 166/166，并纳入具备 `clang` / `gcc` 的 Linux CI runner）
 - [x] SciPy 真实矩阵 (`bcsstk01`) SpMV 外部基线对拍
 - [ ] SpGEMM SIMD / 基于 BSR 分块格式的 GPU 深度优化
 - [x] [端侧医疗图像卷积与处理示例](examples/medical_convolution/)
@@ -193,21 +193,26 @@ match matrix {
 | 自动断言容差 | `1e-12 + 1e-12 × max(|expected|, |actual|)` |
 | 执行位置 | wasm 端侧，无跨网络数据传输 |
 
-> **关于耗时**：当前 Benchmark 数字比较的是本库内部的标量 / V128 路径；我们没有在同一硬件与运行时上采集 SciPy 与本库的直接耗时，因此不宣称未经测量的加速比。本库 SpMV 在 wasm 端侧本地执行，生产路径无需将矩阵和向量发送到远程数值服务，可避免跨网络往返开销。
+> **跨实现性能实证**：同机真实矩阵（10 万–24 万节点、71 万–169 万非零元）上，本库已对 SpMV / PCG / RCM 与 SciPy 做正面对拍，并同时记录 MoonBit Wasm release 与 Native release 耗时。详细对比表、内存口径与优势边界见 [docs/PERFORMANCE_REPORT.md](docs/PERFORMANCE_REPORT.md)。本库 SpMV 在 wasm 端侧本地执行，生产路径无需将矩阵和向量发送到远程数值服务，可避免跨网络往返开销。
 
 ## 🐍 Python / NumPy 互操作示例
 
-`tools/numpy_ffi/` 提供不改变主库依赖的纯演示胶水，展示如何把 NumPy 中的 0-based CSR 矩阵与稠密向量传给 MoonBit 求解入口：
+`tools/numpy_ffi/` 提供不改变主库依赖的独立 `foreign_library` 包与演示胶水，展示如何把 NumPy 中的 0-based CSR 矩阵与稠密向量传给 MoonBit 求解入口；Native `ctypes` 与 Wasm `wasmtime` 两条路径均已在本地验证：
 
 ```bash
 # 仅验证 CSR 打包、NumPy 参考 SpMV / PCG 与解析解对拍
 python tools/numpy_ffi/interop_demo.py
 
-# 通过 ctypes 加载导出 C ABI 的 Native 动态库
-python tools/numpy_ffi/interop_demo.py --library /path/to/libmoonbit_sparse.so
+# Wasm：构建模块并通过 wasmtime 内存传参调用
+python -m pip install numpy wasmtime
+moon build tools/numpy_ffi --target wasm --release
+python tools/numpy_ffi/interop_demo.py --wasm _build/wasm/release/build/tools/numpy_ffi/numpy_ffi.wasm
 
-# 安装 wasmtime 后，通过线性内存地址调用 Wasm 导出函数
-python tools/numpy_ffi/interop_demo.py --wasm /path/to/module.wasm
+# Native：构建静态库并链接动态库，再通过 ctypes 调用
+moon build tools/numpy_ffi --target native --release --output-json
+# Windows + Zig 自带 Clang/LLD（本机实测）：python -m pip install ziglang
+# 完整链接命令见 tools/numpy_ffi/README.md
+python tools/numpy_ffi/interop_demo.py --library _build/native/moonbit_sparse_ffi.dll
 ```
 
 完整的 ABI 约定、`ctypes` 指针传递方式、`wasmtime` 内存读写流程及 Pyodide 调用示例见 [tools/numpy_ffi/README.md](tools/numpy_ffi/README.md)。
@@ -221,7 +226,7 @@ python tools/numpy_ffi/interop_demo.py --wasm /path/to/module.wasm
 | Job | 职责 | 阻塞条件 |
 | :--- | :--- | :--- |
 | `build-and-test` | 执行默认 / `wasm-gc` / `js` 三目标 `moon check` 与完整 `moon test`（含 bcsstk01 外部对拍） | 任一目标检查失败或测试失败 |
-| `native` | 在具备 `clang` / `gcc` 的 Linux runner 上执行 `moon check --target native` 与 `moon test --target native`；缺少 C 编译器时记录 notice 并跳过 | 编译器可用时任一检查或测试失败 |
+| `native` | 在具备 `clang` / `gcc` 的 Linux runner 上执行 `moon check --target native` 与 `moon test --target native` | 编译器可用时任一检查或测试失败 |
 | `lint` | 执行格式检查与 `moon check --deny-warn`，精准过滤第三方依赖警告 | 变更文件格式错误、本库源码出现 warning 或 error |
 | `unit-test` | 运行 `moon test test`，以 91 条为棘轮下限 | 测试非全绿或总数低于 91 |
 | `harness` | 运行 small / medium 性质测试并校验 JSON 报告 | 退出码非 0、字段缺失或存在失败用例 |
@@ -240,8 +245,8 @@ CI 使用 `actions/cache@v4` 缓存 MoonBit registry 与 `_build`，cache key �
 - 性质测试：`moon run harness/runner -- --scale=medium --output=property-report-medium.json`
 - 形式化证明：`moon prove src/contracts_proof`
 - 变异测试：`python3 tools/mutate.py --label ci --output tools/mutation-report.json`
-- Native 检查与测试：`moon check --target native`、`moon test --target native`（需本机具备 `clang` / `gcc` / `cl`；缺失时跳过，不影响其他 Target）
-- Python 互操作冒烟：`python tools/numpy_ffi/interop_demo.py`（需安装 NumPy）
+- Native 检查与测试：`moon check --target native`、`moon test --target native`（本机已实测 166/166 通过；Windows 上使用 Zig 0.17.1 内置 Clang 22.1.8 / LLD）
+- Python 互操作：`python tools/numpy_ffi/interop_demo.py` 及 `--library` / `--wasm` 路径（需安装 NumPy；Wasm 路径需 `wasmtime`）
 
 ## 🎯 定位与价值
 - 场景明确：面向科学计算、有限元仿真、图神经网络等重度稀疏计算场景

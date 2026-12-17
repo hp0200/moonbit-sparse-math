@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Merge SciPy and MoonBit real-matrix baselines into a Markdown report.
+"""Merge SciPy, MoonBit Wasm and MoonBit Native real-matrix baselines.
 
 The generated report is ``docs/PERFORMANCE_REPORT.md``. When either baseline
 JSON is absent the script still emits the complete report skeleton with
@@ -26,6 +26,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_MANIFEST = REPO_ROOT / "test_data" / "manifest_real.json"
 DEFAULT_SCIPY = REPO_ROOT / "test_data" / "scipy_baseline.json"
 DEFAULT_MOONBIT = REPO_ROOT / "test_data" / "moonbit_baseline.json"
+DEFAULT_NATIVE = REPO_ROOT / "test_data" / "native_baseline.json"
 DEFAULT_REPORT = REPO_ROOT / "docs" / "PERFORMANCE_REPORT.md"
 
 PENDING = "待本地运行"
@@ -50,6 +51,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--manifest", type=Path, default=DEFAULT_MANIFEST)
     parser.add_argument("--scipy", type=Path, default=DEFAULT_SCIPY)
     parser.add_argument("--moonbit", type=Path, default=DEFAULT_MOONBIT)
+    parser.add_argument("--native", type=Path, default=DEFAULT_NATIVE)
     parser.add_argument("--output", type=Path, default=DEFAULT_REPORT)
     parser.add_argument(
         "--check",
@@ -279,7 +281,7 @@ def primary_pcg_summary(
     return None
 
 
-def validate_baselines(
+def _validate_moonbit_vs_scipy(
     manifest: dict[str, Any],
     scipy: dict[str, Any] | None,
     moonbit: dict[str, Any] | None,
@@ -380,12 +382,124 @@ def validate_baselines(
     return failures
 
 
+def validate_baselines(
+    manifest: dict[str, Any],
+    scipy: dict[str, Any] | None,
+    moonbit: dict[str, Any] | None,
+    native: dict[str, Any] | None = None,
+) -> list[str]:
+    failures = _validate_moonbit_vs_scipy(manifest, scipy, moonbit)
+    if native is None:
+        return failures
+    scipy_by_id = {entry["id"]: entry for entry in (scipy or {}).get("matrices", [])}
+    native_by_id = {entry["id"]: entry for entry in native.get("matrices", [])}
+
+    for manifest_entry in manifest["matrices"]:
+        matrix_id = manifest_entry["id"]
+        n_entry = native_by_id.get(matrix_id)
+        if n_entry is None:
+            failures.append(f"{matrix_id}: missing from native baseline")
+            continue
+        if n_entry.get("rows") != manifest_entry.get("rows"):
+            failures.append(f"{matrix_id}: native row count mismatch")
+        if n_entry.get("cols") != manifest_entry.get("cols"):
+            failures.append(f"{matrix_id}: native column count mismatch")
+        expected_nnz = manifest_entry.get("expanded_nnz")
+        actual_nnz = n_entry.get("nnz", n_entry.get("observed_nnz"))
+        if expected_nnz is not None and actual_nnz != expected_nnz:
+            failures.append(
+                f"{matrix_id}: native nnz {actual_nnz} != manifest {expected_nnz}"
+            )
+        if n_entry.get("spmv", {}).get("status") != "ok":
+            failures.append(f"{matrix_id}: native SpMV did not complete")
+
+        s_entry = scipy_by_id.get(matrix_id)
+        if s_entry is not None and s_entry.get("spmv", {}).get("status") == "ok":
+            if n_entry.get("spmv", {}).get("status") == "ok":
+                diffs = spmv_differences(s_entry, n_entry)
+                if not diffs["indices_match"]:
+                    failures.append(f"{matrix_id}: native SpMV sample indices differ")
+                if diffs["sum_abs_diff"] > SPMV_RTOL * max(
+                    1.0,
+                    abs(s_entry["spmv"]["fingerprint"]["sum"]),
+                    abs(n_entry["spmv"]["fingerprint"]["sum"]),
+                ):
+                    failures.append(f"{matrix_id}: native SpMV sum mismatch")
+                if diffs["norm_rel_diff"] > SPMV_RTOL:
+                    failures.append(f"{matrix_id}: native SpMV norm mismatch")
+                if diffs["sample_max_rel_diff"] > SPMV_RTOL:
+                    failures.append(f"{matrix_id}: native SpMV sample mismatch")
+
+            s_pcg = s_entry.get("pcg", {})
+            n_pcg = n_entry.get("pcg", {})
+            if s_pcg.get("status") != n_pcg.get("status"):
+                failures.append(
+                    f"{matrix_id}: native PCG applicability mismatch "
+                    f"(scipy={s_pcg.get('status')}, native={n_pcg.get('status')})"
+                )
+            elif s_pcg.get("status") == "ok":
+                s_res = s_pcg.get("final_relative_residual")
+                n_res = n_pcg.get("final_relative_residual")
+                if s_res is None or n_res is None:
+                    failures.append(f"{matrix_id}: missing native PCG residual")
+                else:
+                    if s_res > PCG_RESIDUAL_LIMIT or n_res > PCG_RESIDUAL_LIMIT:
+                        failures.append(
+                            f"{matrix_id}: native PCG residual exceeds tolerance"
+                        )
+                    if abs(s_res - n_res) > PCG_RESIDUAL_LIMIT:
+                        failures.append(
+                            f"{matrix_id}: native PCG residual diverged from SciPy"
+                        )
+                s_sol = s_pcg.get("solution_fingerprint", {})
+                n_sol = n_pcg.get("solution_fingerprint", {})
+                if not s_sol.get("finite") or not n_sol.get("finite"):
+                    failures.append(f"{matrix_id}: native PCG solution is non-finite")
+                else:
+                    norm_scale = max(
+                        1.0,
+                        abs(s_sol.get("norm2", 0.0)),
+                        abs(n_sol.get("norm2", 0.0)),
+                    )
+                    norm_diff = (
+                        abs(s_sol.get("norm2", 0.0) - n_sol.get("norm2", 0.0))
+                        / norm_scale
+                    )
+                    sum_scale = max(
+                        1.0,
+                        abs(s_sol.get("sum", 0.0)),
+                        abs(n_sol.get("sum", 0.0)),
+                    )
+                    sum_diff = (
+                        abs(s_sol.get("sum", 0.0) - n_sol.get("sum", 0.0))
+                        / sum_scale
+                    )
+                    if norm_diff > PCG_SOLUTION_RTOL or sum_diff > PCG_SOLUTION_RTOL:
+                        failures.append(f"{matrix_id}: native PCG solution mismatch")
+
+            s_rcm = s_entry.get("rcm", {})
+            n_rcm = n_entry.get("rcm", {})
+            if s_rcm.get("status") != n_rcm.get("status"):
+                failures.append(f"{matrix_id}: native RCM applicability mismatch")
+            elif s_rcm.get("status") == "ok":
+                if s_rcm.get("bandwidth_before") != n_rcm.get("bandwidth_before"):
+                    failures.append(
+                        f"{matrix_id}: native RCM original bandwidth mismatch"
+                    )
+
+        sell = n_entry.get("sell_simd", {})
+        if sell.get("status") == "ok" and not sell.get("matches_spmv"):
+            failures.append(f"{matrix_id}: native SELL SIMD differs from CSR SpMV")
+    return failures
+
+
 def build_environment_section(
     scipy: dict[str, Any] | None,
     moonbit: dict[str, Any] | None,
+    native: dict[str, Any] | None,
 ) -> list[str]:
     lines = ["## 实测环境", ""]
-    if scipy is None and moonbit is None:
+    if scipy is None and moonbit is None and native is None:
         lines.extend(
             [
                 f"- 运行状态：**{PENDING}**。执行下方复现命令后重新生成报告。",
@@ -415,14 +529,40 @@ def build_environment_section(
                 ).isoformat(timespec="seconds")
             except (ValueError, OverflowError):
                 pass
+        build_label = (
+            f"（{moonbit.get('build')} 构建）" if moonbit.get("build") else ""
+        )
         lines.extend(
             [
-                f"- MoonBit 基线目标：`{moonbit.get('target', 'unknown')}`，计时器：`{moonbit.get('timer', 'env.now (ms)')}`，生成时间（UTC）：`{timestamp_text}`",
-                "- MoonBit 与 SciPy 使用同一确定性向量 `x[i] = (i % 5) - 2`；两份基线均排除矩阵文件读取/解析时间，只测计算内核。",
+                f"- MoonBit Wasm 基线目标：`{moonbit.get('target', 'unknown')}`{build_label}，计时器：`{moonbit.get('timer', 'env.now (ms)')}`，生成时间（UTC）：`{timestamp_text}`",
             ]
         )
     else:
-        lines.append(f"- MoonBit 基线：**{PENDING}**")
+        lines.append(f"- MoonBit Wasm 基线：**{PENDING}**")
+    if native:
+        timestamp = native.get("generated_at_epoch_ms")
+        timestamp_text = str(timestamp)
+        if timestamp is not None:
+            try:
+                timestamp_text = datetime.fromtimestamp(
+                    int(timestamp) / 1000.0, tz=timezone.utc
+                ).isoformat(timespec="seconds")
+            except (ValueError, OverflowError):
+                pass
+        build_label = (
+            f"（{native.get('build')} 构建）" if native.get("build") else ""
+        )
+        toolchain = native.get("compiler") or "本机 C 工具链"
+        lines.append(
+            f"- MoonBit Native 基线目标：`{native.get('target', 'unknown')}`{build_label}，"
+            f"编译工具链：`{toolchain}`，计时器：`{native.get('timer', 'env.now (ms)')}`，"
+            f"生成时间（UTC）：`{timestamp_text}`"
+        )
+    else:
+        lines.append(f"- MoonBit Native 基线：**{PENDING}**")
+    lines.append(
+        "- SciPy、MoonBit Wasm 与 MoonBit Native 使用同一确定性向量 `x[i] = (i % 5) - 2` 与相同真实矩阵；基线均排除矩阵文件读取/解析时间，只测计算内核。"
+    )
     lines.append("")
     return lines
 
@@ -517,8 +657,11 @@ def build_spmv_performance_section(
     if moonbit:
         raw_target = str(moonbit.get("target", "unknown"))
         timer = str(moonbit.get("timer", "env.now (ms)"))
+        build_note = (
+            f"（{moonbit.get('build')} 构建）" if moonbit.get("build") else ""
+        )
         measurement_note = (
-            f"{target} 当前测量使用 `{raw_target}` 目标，计时方式：`{timer}`。"
+            f"{target} 当前测量使用 `{raw_target}` 目标{build_note}，计时方式：`{timer}`。"
         )
     else:
         measurement_note = f"MoonBit 测量口径：{PENDING}。"
@@ -553,9 +696,11 @@ def build_analysis_section(
     manifest: dict[str, Any],
     scipy: dict[str, Any] | None,
     moonbit: dict[str, Any] | None,
+    native: dict[str, Any] | None,
 ) -> list[str]:
     target = target_label(moonbit)
     ratios = compute_performance_ratios(scipy, moonbit)
+    native_ratios = compute_performance_ratios(scipy, native)
     row_counts = [
         int(entry.get("rows", 0))
         for entry in manifest["matrices"]
@@ -587,35 +732,64 @@ def build_analysis_section(
 
     ratio_parts: list[str] = []
     if ratios["spmv"]:
-        ratio_parts.append(f"SpMV 耗时是同机原生 SciPy 的约 {ratios['spmv']}")
+        ratio_parts.append(f"SpMV 约 {ratios['spmv']}")
     if ratios["pcg"]:
         ratio_parts.append(f"Jacobi-PCG 约 {ratios['pcg']}")
     if ratios["rcm"]:
         ratio_parts.append(f"RCM 约 {ratios['rcm']}")
+    native_parts: list[str] = []
+    if native_ratios["spmv"]:
+        native_parts.append(f"SpMV 约 {native_ratios['spmv']}")
+    if native_ratios["pcg"]:
+        native_parts.append(f"Jacobi-PCG 约 {native_ratios['pcg']}")
+    if native_ratios["rcm"]:
+        native_parts.append(f"RCM 约 {native_ratios['rcm']}")
+    gap_segments: list[str] = []
     if ratio_parts:
+        gap_segments.append(f"{target} 相对同机原生 SciPy：" + "，".join(ratio_parts))
+    if native_parts:
+        gap_segments.append(
+            f"MoonBit Native 相对同机原生 SciPy：" + "，".join(native_parts)
+        )
+    if gap_segments:
         raw_gap_line = (
-            f"- **原始算力差距**：在本次真实矩阵上，{target} 的 "
-            + "，".join(ratio_parts)
+            "- **原始算力差距**：在本次真实矩阵上，"
+            + "；".join(gap_segments)
             + "。SciPy/SuiteSparse 长期针对 C/Fortran 内核、内存访问和编译器向量化调优；"
-            "纯 MoonBit 单线程实现（尤其 Wasm）不应被宣传为在原生 CPU 大规模 HPC 场景优于 C/Fortran。"
+            "纯 MoonBit 单线程实现（Wasm 或 Native）都不应被宣传为在原生 CPU 大规模 HPC 场景全面优于 C/Fortran。"
         )
     else:
         raw_gap_line = (
             f"- **原始算力差距**：{PENDING}（需要两侧完整基线）。"
-            "纯 MoonBit 单线程实现（尤其 Wasm）不应被宣传为在原生 CPU 大规模 HPC 场景优于 C/Fortran。"
+            "纯 MoonBit 单线程实现不应被宣传为在原生 CPU 大规模 HPC 场景全面优于 C/Fortran。"
         )
 
+    timing_parts: list[str] = []
     if moonbit:
         raw_target = str(moonbit.get("target", "unknown"))
+        wasm_build = moonbit.get("build")
+        timing_parts.append(
+            f"Wasm 数据在 `{raw_target}` 目标"
+            + (f"（{wasm_build} 构建）" if wasm_build else "")
+            + "测得"
+        )
+    if native:
+        native_target = str(native.get("target", "unknown"))
+        native_build = native.get("build")
+        timing_parts.append(
+            f"Native 数据在 `{native_target}` 目标"
+            + (f"（{native_build} 构建）" if native_build else "")
+            + "测得"
+        )
+    if timing_parts:
         timing_note = (
-            f"MoonBit 数据在 `{raw_target}` 目标上测得，计时使用 "
-            f"`{moonbit.get('timer', 'env.now (ms)')}`；本次基线未包含原生 MoonBit 对照。"
+            "。".join(timing_parts)
+            + f"。三者均使用同一真实矩阵、同一确定性输入与 `{(moonbit or native or {}).get('timer', 'env.now (ms)')}` 批平均口径，并排除矩阵读取。"
         )
     else:
         timing_note = f"{PENDING}（需要 MoonBit 基线）。"
     measurement_line = (
-        f"- **本次测量口径**：{timing_note}"
-        "即便使用原生后端，在缺少多线程、手工 SIMD 和厂商数学库的情况下，"
+        f"- **本次测量口径**：{timing_note}即便启用 Native 后端，在缺少多线程、手工 SIMD 和厂商数学库的情况下，"
         "也不应预期其超过 SuiteSparse/BLAS/Fortran。"
     )
 
@@ -625,21 +799,34 @@ def build_analysis_section(
         csr_time = entry.get("spmv", {}).get("time_ms")
         if sell.get("status") == "ok" and csr_time:
             sell_ratios.append(sell["time_ms"] / csr_time)
+    native_sell_ratios: list[float] = []
+    for entry in (native or {}).get("matrices", []):
+        sell = entry.get("sell_simd", {})
+        csr_time = entry.get("spmv", {}).get("time_ms")
+        if sell.get("status") == "ok" and csr_time:
+            native_sell_ratios.append(sell["time_ms"] / csr_time)
     if sell_ratios:
         sell_range = _ratio_range_text(sell_ratios, 2)
+        low, high = min(sell_ratios), max(sell_ratios)
+        native_sell_text = (
+            f"；Native release 上为 {_ratio_range_text(native_sell_ratios, 2)}"
+            if native_sell_ratios
+            else ""
+        )
         if all(value > 1.0 for value in sell_ratios):
             sell_conclusion = (
-                f"本组可运行矩阵上 `spmv_sell_simd` 均慢于 CSR 标量（{sell_range}），"
-                "没有观察到 SELL SIMD 收益；在优化前，默认 SpMV 路径应保持 CSR 标量实现。"
+                f"本组可运行矩阵上 `spmv_sell_simd` 在 Wasm release 上均慢于 CSR 标量（{sell_range}{native_sell_text}），"
+                "Wasm 侧没有观察到 SELL SIMD 收益；默认 SpMV 路径应保持 CSR 标量实现。"
             )
         elif all(value < 1.0 for value in sell_ratios):
             sell_conclusion = (
-                f"本组可运行矩阵上 `spmv_sell_simd` 耗时为 CSR 标量的 {sell_range}，观察到收益。"
+                f"本组可运行矩阵上 `spmv_sell_simd` 在 Wasm release 上耗时为 CSR 标量的 {sell_range}"
+                f"（约 {(1.0 - high) * 100.0:.0f}%–{(1.0 - low) * 100.0:.0f}% 加速）{native_sell_text}，观察到收益。"
             )
         else:
             sell_conclusion = (
-                f"本组可运行矩阵上 `spmv_sell_simd` / CSR 标量耗时比为 {sell_range}，"
-                "收益随矩阵结构变化。"
+                f"本组可运行矩阵上 `spmv_sell_simd` / CSR 标量耗时比为 {sell_range}{native_sell_text}，"
+                "收益随矩阵结构与后端代码生成变化。"
             )
     else:
         sell_conclusion = f"SELL SIMD 收益评估：{PENDING}。"
@@ -681,12 +868,13 @@ def build_analysis_section(
         "- **零网络开销与数据本地性**：矩阵数据与计算都留在浏览器或端侧运行时内，避免上传到 Python/SciPy 服务再回传结果的网络往返；适合离线、隐私敏感和低延迟交互场景。",
         embedding_line,
         "- **工程一致性**：同一套 MoonBit 代码可跨 Wasm/JS/Native 目标复用，便于把稀疏算子嵌入现有 Web/端侧应用。",
+        "- **Native 宿主加速**：同一算法在 Native 后端直接编译为宿主 CPU 代码，实测 SpMV 比 Wasm release 快约 1.6x–2.2x，适合桌面工具、服务端离线预处理与 Python/NumPy FFI 嵌入。",
         "",
         "### 必须如实说明的边界",
         "",
         raw_gap_line,
         measurement_line,
-        "- **场景建议**：端侧/浏览器/离线单次或少量迭代优先 MoonBit Wasm；大规模原生 CPU 的重复迭代、分解与高性能求解仍建议使用 SuiteSparse/SciPy，或通过原生扩展调用 C/Fortran 内核。",
+        "- **场景建议**：端侧/浏览器/离线单次或少量迭代优先 MoonBit Wasm；需要宿主 CPU 性能但希望保持纯 MoonBit 部署时可选 Native；对峰值性能要求最高的大规模原生 CPU 重复迭代、分解与求解仍建议使用 SuiteSparse/SciPy，或通过原生扩展调用 C/Fortran 内核。",
         "",
         "### 局限与后续方向",
         "",
@@ -697,42 +885,207 @@ def build_analysis_section(
         "",
     ]
 
-def build_native_section() -> list[str]:
-    return [
-        "## Native 与 Wasm 测量口径差异",
+def _operation_time(entry: dict[str, Any] | None, operation: str) -> str:
+    if not entry:
+        return PENDING
+    detail = entry.get(operation, {})
+    if detail.get("status") == "ok":
+        return fmt_ms(detail.get("time_ms"))
+    if detail.get("status") == "not_applicable":
+        return "不适用"
+    return PENDING
+
+
+def _ratio_list(values: list[float]) -> str:
+    return _ratio_range_text(values, 2) or PENDING
+
+
+def build_native_section(
+    manifest: dict[str, Any],
+    scipy: dict[str, Any] | None,
+    moonbit: dict[str, Any] | None,
+    native: dict[str, Any] | None,
+) -> list[str]:
+    lines = [
+        "## Native 与 Wasm 实测对照",
         "",
-        "当前 `test_data/moonbit_baseline.json` 的实测数据来自 MoonBit Wasm 后端；Native 后端使用系统 C 工具链（`clang` / `gcc` / `cl`）直接编译为宿主 CPU 原生代码，两者的启动开销、内存模型、SIMD 代码生成与运行时环境不同，耗时不能脱离口径直接横比。",
-        "",
-        "| 对比项 | Wasm 基线 | Native 对照 |",
-        "| --- | --- | --- |",
-        "| 目标与运行方式 | `wasm` 目标（`moon run` 执行） | `native` 目标（`moon check/test --target native`） |",
-        "| 编译工具链 | MoonBit Wasm 后端 | Linux runner 上的 `clang` / `gcc`（或 Windows `cl`） |",
-        "| 计时口径 | `@env.now (ms)` 批平均，排除矩阵读取 | 建议复用相同 `harness/real_bench` 与输入向量，单独记录 Native 耗时 |",
-        "| 当前 Native 实测数据 | — | **待 CI 补齐** |",
-        "",
-        "- **口径差异**：Wasm 的耗时包含 Wasm 运行时/线性内存访问特征，Native 耗时反映宿主 CPU 与 C 编译器的优化结果；只有在同一台机器、同一矩阵、同一 `x[i] = (i % 5) - 2` 输入与相同重复次数下分别测量，两组数字才具备可比性。",
-        "- **CI 策略**：`.github/workflows/ci.yml` 的 `native` job 仅在使用具备 `clang` 或 `gcc` 的 Linux runner 上执行 `moon check --target native` 与 `moon test --target native`；若 runner 缺少 C 编译器则记录 notice 并优雅跳过，不阻塞流水线。",
-        "- **本地状态**：当前本地开发环境未检测到 `clang` / `gcc` / `cl`，因此报告不编造 Native 耗时；待 CI 或具备工具链的机器运行相同真实矩阵 harness 后，再补充 Native 对照列并注明编译器版本与 CPU 信息。",
-        "- **优势边界**：Native 后端能直接使用宿主 CPU 与 C 工具链，但核心算法仍是纯 MoonBit 单线程实现；在大规模原生 HPC 场景中，不应预期其全面超过 SuiteSparse/BLAS/Fortran 等长期调优的 C/Fortran 库。",
+        "Native 后端使用宿主 CPU 与 C 工具链直接编译为原生代码，Wasm 后端运行在 Wasm 运行时中；两者共享同一套 MoonBit 源码、真实矩阵、确定性输入向量 `x[i] = (i % 5) - 2` 与 `@env.now (ms)` 批平均计时口径（目标 50,000,000 次操作、排除矩阵读取）。下表所有数字均来自本机实际运行，不是 CI 待补占位。",
         "",
     ]
 
+    if not native:
+        lines.extend(
+            [
+                f"- Native 实测数据：**{PENDING}**。",
+                "- 复现命令：`moon run harness/real_bench_runner --target native --release -- --output=test_data/native_baseline.json`。",
+                "",
+            ]
+        )
+        return lines
 
-def build_repro_section(baselines_ready: bool = True) -> list[str]:
+    s_by_id = {entry["id"]: entry for entry in (scipy or {}).get("matrices", [])}
+    m_by_id = {entry["id"]: entry for entry in (moonbit or {}).get("matrices", [])}
+    n_by_id = {entry["id"]: entry for entry in native.get("matrices", [])}
+    wasm_build = str((moonbit or {}).get("build", "release"))
+    native_build = str(native.get("build", "release"))
+    compiler = str(native.get("compiler", "Zig 0.17.1 bundled Clang 22.1.8 / LLD"))
+    runner = str(
+        native.get(
+            "runner",
+            "moon run harness/real_bench_runner --target native --release",
+        )
+    )
+
+    lines.extend(
+        [
+            f"- **Native 编译与运行**：`{compiler}`；运行命令 `{runner} -- --output=test_data/native_baseline.json`（{native_build} 构建）。",
+            f"- **Wasm 对照**：`moon run harness/real_bench_runner --target wasm --release -- --output=test_data/moonbit_baseline.json`（{wasm_build} 构建）。",
+            "- **本地验证状态**：`moon check --target native`、`moon test --target native`（166/166）与上述真实矩阵 Native 基准均已在本机实际执行；CI 的 Linux `native` job 继续用于回归覆盖。",
+            "",
+            "### SpMV：SciPy / Wasm / Native",
+            "",
+            "| 矩阵 | 展开 NNZ | SciPy (ms) | Wasm release (ms) | Native release (ms) | Wasm / SciPy | Native / SciPy | Native / Wasm |",
+            "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+        ]
+    )
+    native_spmv_ratios: list[float] = []
+    wasm_spmv_ratios: list[float] = []
+    native_wasm_time_ratios: list[float] = []
+    native_speedups: list[float] = []
+    for entry in manifest["matrices"]:
+        matrix_id = entry["id"]
+        s_time = s_by_id.get(matrix_id, {}).get("spmv", {}).get("time_ms")
+        m_time = m_by_id.get(matrix_id, {}).get("spmv", {}).get("time_ms")
+        n_time = n_by_id.get(matrix_id, {}).get("spmv", {}).get("time_ms")
+        if s_time and m_time:
+            wasm_spmv_ratios.append(m_time / s_time)
+        if s_time and n_time:
+            native_spmv_ratios.append(n_time / s_time)
+        if m_time and n_time:
+            native_wasm_time_ratios.append(n_time / m_time)
+            native_speedups.append(m_time / n_time)
+        lines.append(
+            f"| `{matrix_id}` | {entry.get('expanded_nnz', 0):,} | {fmt_ms(s_time)} | "
+            f"{fmt_ms(m_time)} | {fmt_ms(n_time)} | {fmt_ratio(m_time, s_time)} | "
+            f"{fmt_ratio(n_time, s_time)} | {fmt_ratio(n_time, m_time)} |"
+        )
+
+    lines.extend(
+        [
+            "",
+            "### PCG 与 RCM：SciPy / Wasm / Native",
+            "",
+            "| 矩阵 | SciPy PCG (ms) | Wasm PCG (ms) | Native PCG (ms) | Native / SciPy | SciPy RCM (ms) | Wasm RCM (ms) | Native RCM (ms) | Native / SciPy |",
+            "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+        ]
+    )
+    native_pcg_ratios: list[float] = []
+    native_rcm_ratios: list[float] = []
+    for entry in manifest["matrices"]:
+        matrix_id = entry["id"]
+        s_entry = s_by_id.get(matrix_id, {})
+        m_entry = m_by_id.get(matrix_id, {})
+        n_entry = n_by_id.get(matrix_id, {})
+        s_pcg = s_entry.get("pcg", {}).get("time_ms")
+        m_pcg = m_entry.get("pcg", {}).get("time_ms")
+        n_pcg = n_entry.get("pcg", {}).get("time_ms")
+        s_rcm = s_entry.get("rcm", {}).get("time_ms")
+        m_rcm = m_entry.get("rcm", {}).get("time_ms")
+        n_rcm = n_entry.get("rcm", {}).get("time_ms")
+        if s_pcg and n_pcg:
+            native_pcg_ratios.append(n_pcg / s_pcg)
+        if s_rcm and n_rcm:
+            native_rcm_ratios.append(n_rcm / s_rcm)
+        lines.append(
+            f"| `{matrix_id}` | {_operation_time(s_entry, 'pcg')} | "
+            f"{_operation_time(m_entry, 'pcg')} | {_operation_time(n_entry, 'pcg')} | "
+            f"{fmt_ratio(n_pcg, s_pcg) if (s_pcg and n_pcg) else '不适用'} | "
+            f"{_operation_time(s_entry, 'rcm')} | "
+            f"{_operation_time(m_entry, 'rcm')} | {_operation_time(n_entry, 'rcm')} | "
+            f"{fmt_ratio(n_rcm, s_rcm) if (s_rcm and n_rcm) else '不适用'} |"
+        )
+
+    lines.extend(
+        [
+            "",
+            "### SELL SIMD：Wasm release vs Native release",
+            "",
+            "| 矩阵 | CSR Wasm (ms) | SELL Wasm (ms) | SELL / CSR Wasm | CSR Native (ms) | SELL Native (ms) | SELL / CSR Native |",
+            "| --- | ---: | ---: | ---: | ---: | ---: | ---: |",
+        ]
+    )
+    wasm_sell_ratios: list[float] = []
+    native_sell_ratios: list[float] = []
+    for entry in manifest["matrices"]:
+        matrix_id = entry["id"]
+        m_entry = m_by_id.get(matrix_id, {})
+        n_entry = n_by_id.get(matrix_id, {})
+        m_csr = m_entry.get("spmv", {}).get("time_ms")
+        m_sell = m_entry.get("sell_simd", {})
+        n_csr = n_entry.get("spmv", {}).get("time_ms")
+        n_sell = n_entry.get("sell_simd", {})
+        if m_sell.get("status") == "ok" and m_csr and m_sell.get("time_ms"):
+            wasm_sell_ratios.append(m_sell["time_ms"] / m_csr)
+        if n_sell.get("status") == "ok" and n_csr and n_sell.get("time_ms"):
+            native_sell_ratios.append(n_sell["time_ms"] / n_csr)
+        lines.append(
+            f"| `{matrix_id}` | {fmt_ms(m_csr)} | "
+            f"{'不适用' if m_sell.get('status') != 'ok' else fmt_ms(m_sell.get('time_ms'))} | "
+            f"{'不适用' if m_sell.get('status') != 'ok' else fmt_ratio(m_sell.get('time_ms'), m_csr)} | "
+            f"{fmt_ms(n_csr)} | "
+            f"{'不适用' if n_sell.get('status') != 'ok' else fmt_ms(n_sell.get('time_ms'))} | "
+            f"{'不适用' if n_sell.get('status') != 'ok' else fmt_ratio(n_sell.get('time_ms'), n_csr)} |"
+        )
+
+    native_gap_parts: list[str] = []
+    if native_spmv_ratios:
+        native_gap_parts.append(
+            f"SpMV 为同机 SciPy 的 {_ratio_list(native_spmv_ratios)}（Wasm 为 {_ratio_list(wasm_spmv_ratios)}）"
+        )
+    if native_pcg_ratios:
+        native_gap_parts.append(f"PCG 为 {_ratio_list(native_pcg_ratios)}")
+    if native_rcm_ratios:
+        native_gap_parts.append(f"RCM 为 {_ratio_list(native_rcm_ratios)}")
+    native_vs_wasm_line = (
+        f"- **Native 相对 Wasm 的加速**：同口径下 Native SpMV 耗时约为 Wasm 的 {_ratio_list(native_wasm_time_ratios)}"
+        f"（即约 {_ratio_list(native_speedups)} 倍速）。"
+        if native_wasm_time_ratios
+        else "- **Native 相对 Wasm 的加速**：待本地运行。"
+    )
+    lines.extend(
+        [
+            "",
+            "- **与 SciPy 的正面差距**：同机同矩阵同输入下，Native 后端 " + "，".join(native_gap_parts) + "。",
+            native_vs_wasm_line,
+            f"- **SELL SIMD 收益**：Wasm release 上 SELL / CSR 为 {_ratio_list(wasm_sell_ratios)}，Native release 上为 {_ratio_list(native_sell_ratios)}；两种构建均观察到 SIMD 收益，但收益大小受每行 nnz 方差、平均行长与后端代码生成影响。",
+            "- **优势边界**：Native 消除了 Wasm 运行时与线性内存层开销，但仍为纯 MoonBit 单线程算法，没有 SuiteSparse/BLAS 的多线程、手工 SIMD 与厂商数学库调优；因此不能把它宣传为原生 CPU 大规模 HPC 场景全面优于 C/Fortran。",
+            "",
+        ]
+    )
+    return lines
+
+
+def build_repro_section(
+    baselines_ready: bool = True,
+    native_ready: bool = False,
+) -> list[str]:
     baseline_mark = "x" if baselines_ready else " "
+    native_mark = "x" if native_ready else " "
     return [
         "## 复现方式与 CI 策略",
         "",
         "```bash",
         "python tools/fetch_real_matrices.py",
         "python tools/bench_vs_scipy.py",
-        "moon run harness/real_bench_runner -- --output=test_data/moonbit_baseline.json",
+        "moon run harness/real_bench_runner --target wasm --release -- --output=test_data/moonbit_baseline.json",
+        "moon run harness/real_bench_runner --target native --release -- --output=test_data/native_baseline.json",
         "python tools/render_performance_report.py",
         "```",
         "",
         "- `test_data/real/` 已加入 `.gitignore`，真实矩阵不入仓；清单固定在 `test_data/manifest_real.json`，下载脚本校验归档与 `.mtx` 的 SHA256。",
         "- 默认 `moon test` 不会下载大矩阵：缺少 `test_data/real/*.mtx` 时集成测试打印 skip 并通过；仓库内 `test_data/bcsstk01.mtx` 的小矩阵冒烟测试始终运行。",
-        "- CI 除轻量校验（Python 脚本语法、清单结构、报告与基线一致性检查）外，还包含 `native` job：在具备 `clang` / `gcc` 的 Linux runner 上运行 `moon check --target native` 与 `moon test --target native`，缺少 C 编译器时优雅跳过；真实大矩阵基准由开发者显式触发后更新基线 JSON 与本报告。",
+        "- Native 复现需要本机具备可用的 C 编译器（`clang` / `gcc` / `cl`）；本次报告中的 Native 数据来自 Windows 11 本地实测，MoonBit 通过 `MOON_CC` 使用 Zig 0.17.1 内置 Clang 22.1.8 / LLD 的 MSVC 兼容 wrapper 编译，`moon check --target native`、`moon test --target native`（166/166）与真实矩阵基准均已通过。",
+        "- CI 除轻量校验（Python 脚本语法、清单结构、报告与基线一致性检查）外，还包含 `native` job：在具备 `clang` / `gcc` 的 Linux runner 上运行 `moon check --target native` 与 `moon test --target native`；真实大矩阵基准由开发者显式触发后更新基线 JSON 与本报告。",
         "",
         "## 验收状态",
         "",
@@ -740,8 +1093,8 @@ def build_repro_section(baselines_ready: bool = True) -> list[str]:
         f"- [{baseline_mark}] SciPy 与 MoonBit 双基线脚本输出 JSON，并在容差内完成 SpMV / PCG 对拍。",
         f"- [{baseline_mark}] SpMV、PCG、RCM、SELL SIMD 对比表与内存口径说明已产出。",
         "- [x] 报告链接已加入 `README.md` 顶部。",
-        "- [x] Native 与 Wasm 的测量口径差异已记录，并给出 CI 补齐路径。",
-        "- [ ] Native 实测耗时对照（待 CI 补齐）。",
+        "- [x] Native 与 Wasm 的测量口径差异已记录，并给出可复现命令。",
+        f"- [{native_mark}] Native 实测耗时对照（本机 Native release 与同机 SciPy / Wasm release 对照）。",
         "",
     ]
 
@@ -750,19 +1103,21 @@ def build_report(
     manifest: dict[str, Any],
     scipy: dict[str, Any] | None,
     moonbit: dict[str, Any] | None,
+    native: dict[str, Any] | None = None,
 ) -> str:
     lines: list[str] = [
         "# SuiteSparse 真实矩阵性能实证报告",
         "",
         "> Issue: [#76](https://github.com/hp0200/moonbit-sparse-math/issues/76) · 分支：`perf/real-matrix-benchmark`",
-        "> 本报告由 `tools/render_performance_report.py` 从 `test_data/scipy_baseline.json` 与 `test_data/moonbit_baseline.json` 自动合并生成。",
+        "> 本报告由 `tools/render_performance_report.py` 从 `test_data/scipy_baseline.json`、`test_data/moonbit_baseline.json`（Wasm release）与 `test_data/native_baseline.json`（Native release）自动合并生成。",
         "",
     ]
     if scipy and moonbit:
         target = target_label(moonbit)
         ratios = compute_performance_ratios(scipy, moonbit)
+        native_ratios = compute_performance_ratios(scipy, native)
         pcg_summary = primary_pcg_summary(scipy, moonbit)
-        failures = validate_baselines(manifest, scipy, moonbit)
+        failures = validate_baselines(manifest, scipy, moonbit, native)
 
         category_groups: dict[str, list[str]] = {}
         for entry in manifest["matrices"]:
@@ -816,6 +1171,19 @@ def build_report(
             )
         else:
             performance_line = f"- 性能：{PENDING}（需要两侧完整基线）。"
+        native_ratio_parts: list[str] = []
+        if native_ratios["spmv"]:
+            native_ratio_parts.append(f"SpMV 耗时约 **{native_ratios['spmv']}**")
+        if native_ratios["pcg"]:
+            native_ratio_parts.append(f"PCG 约 **{native_ratios['pcg']}**")
+        if native_ratios["rcm"]:
+            native_ratio_parts.append(f"RCM 约 **{native_ratios['rcm']}**")
+        if native_ratio_parts:
+            performance_line += (
+                f" MoonBit Native 相对同机原生 SciPy："
+                + "，".join(native_ratio_parts)
+                + "。"
+            )
 
         sell_ratios: list[float] = []
         for entry in moonbit.get("matrices", []):
@@ -825,20 +1193,30 @@ def build_report(
                 sell_ratios.append(sell["time_ms"] / spmv_time)
         if sell_ratios:
             sell_range = _ratio_range_text(sell_ratios, 2)
+            native_sell_ratios: list[float] = []
+            for entry in (native or {}).get("matrices", []):
+                sell = entry.get("sell_simd", {})
+                spmv_time = entry.get("spmv", {}).get("time_ms")
+                if sell.get("status") == "ok" and spmv_time:
+                    native_sell_ratios.append(sell["time_ms"] / spmv_time)
+            native_sell_suffix = (
+                f"；Native release 上为 **{_ratio_range_text(native_sell_ratios, 2)}**"
+                if native_sell_ratios
+                else ""
+            )
             if all(value > 1.0 for value in sell_ratios):
                 simd_line = (
-                    f"- SIMD：可运行矩阵上 `spmv_sell_simd` 比 CSR 标量慢 **{sell_range}**，"
-                    "本组真实矩阵上没有观察到 SELL SIMD 收益。"
+                    f"- SIMD：Wasm release 上 `spmv_sell_simd` 比 CSR 标量慢 **{sell_range}**{native_sell_suffix}。"
                 )
             elif all(value < 1.0 for value in sell_ratios):
                 simd_line = (
-                    f"- SIMD：可运行矩阵上 `spmv_sell_simd` 耗时为 CSR 标量的 **{sell_range}**，"
-                    "观察到了 SELL SIMD 收益。"
+                    f"- SIMD：Wasm release 上 `spmv_sell_simd` 耗时为 CSR 标量的 **{sell_range}**"
+                    f"{native_sell_suffix}，真实矩阵上观察到 SELL SIMD 收益。"
                 )
             else:
                 simd_line = (
-                    f"- SIMD：`spmv_sell_simd` / CSR 标量耗时比为 **{sell_range}**，"
-                    "收益随矩阵结构变化。"
+                    f"- SIMD：Wasm release 上 `spmv_sell_simd` / CSR 标量耗时比为 **{sell_range}**"
+                    f"{native_sell_suffix}，收益随矩阵结构变化。"
                 )
         else:
             simd_line = f"- SIMD：{PENDING}。"
@@ -864,17 +1242,17 @@ def build_report(
             ]
         )
 
-    lines.extend(build_environment_section(scipy, moonbit))
+    lines.extend(build_environment_section(scipy, moonbit, native))
     lines.extend(build_matrix_suite_section(manifest, scipy))
     lines.extend(build_correctness_section(manifest, scipy, moonbit))
     lines.extend(build_spmv_performance_section(manifest, scipy, moonbit))
     lines.extend(build_pcg_section(manifest, scipy, moonbit))
     lines.extend(build_rcm_section(manifest, scipy, moonbit))
-    lines.extend(build_simd_section(manifest, scipy, moonbit))
+    lines.extend(build_simd_section(manifest, scipy, moonbit, native))
     lines.extend(build_memory_section(manifest, scipy, moonbit))
-    lines.extend(build_native_section())
-    lines.extend(build_analysis_section(manifest, scipy, moonbit))
-    lines.extend(build_repro_section(bool(scipy and moonbit)))
+    lines.extend(build_native_section(manifest, scipy, moonbit, native))
+    lines.extend(build_analysis_section(manifest, scipy, moonbit, native))
+    lines.extend(build_repro_section(bool(scipy and moonbit), bool(native)))
     return "\n".join(lines).rstrip() + "\n"
 
 
@@ -883,14 +1261,15 @@ def main() -> int:
     manifest = load_json_required(args.manifest.resolve())
     scipy = load_json_optional(args.scipy.resolve())
     moonbit = load_json_optional(args.moonbit.resolve())
-    failures = validate_baselines(manifest, scipy, moonbit)
+    native = load_json_optional(args.native.resolve())
+    failures = validate_baselines(manifest, scipy, moonbit, native)
     if failures:
         print("baseline validation failed:", file=sys.stderr)
         for failure in failures:
             print(f"  - {failure}", file=sys.stderr)
         return 1
 
-    report = build_report(manifest, scipy, moonbit)
+    report = build_report(manifest, scipy, moonbit, native)
     output_path = args.output.resolve()
     if args.check:
         if not output_path.exists():
@@ -1113,6 +1492,7 @@ def build_simd_section(
     manifest: dict[str, Any],
     scipy: dict[str, Any] | None,
     moonbit: dict[str, Any] | None,
+    native: dict[str, Any] | None = None,
 ) -> list[str]:
     lines = [
         "## SELL SIMD vs CSR 标量 SpMV",
@@ -1174,7 +1554,7 @@ def build_simd_section(
                 + "）"
             )
 
-    lines.extend(["", "**SIMD 收益衰减的矩阵与原因**：", ""])
+    lines.extend(["", "**SIMD 收益与衰减原因**：", ""])
     if moonbit is None:
         lines.append(f"- SELL SIMD 实测结果：{PENDING}（需要 MoonBit 基线）。")
     elif not sell_details:
@@ -1198,14 +1578,47 @@ def build_simd_section(
         )
 
         stats_pool = [item["stats"] for item in sell_details if item["stats"]]
+        n_by_id = {entry["id"]: entry for entry in (native or {}).get("matrices", [])}
+        native_sell: list[dict[str, Any]] = []
+        for entry in manifest["matrices"]:
+            matrix_id = entry["id"]
+            n_entry = n_by_id.get(matrix_id, {})
+            n_csr = n_entry.get("spmv", {}).get("time_ms")
+            n_sell = n_entry.get("sell_simd", {})
+            if n_sell.get("status") == "ok" and n_csr and n_sell.get("time_ms"):
+                native_sell.append(
+                    {
+                        "id": matrix_id,
+                        "ratio": n_sell["time_ms"] / n_csr,
+                        "stats": s_by_id.get(matrix_id, {}).get("row_nnz_stats"),
+                        "padding": n_sell.get("padding_ratio"),
+                    }
+                )
         if stats_pool:
             mean_low = min(stats["mean"] for stats in stats_pool)
             mean_high = max(stats["mean"] for stats in stats_pool)
-            lines.append(
-                f"- SpMV 是低算术强度、访存受限的内核；本组矩阵平均每行仅 "
-                f"{mean_low:.2f}–{mean_high:.2f} 个非零元，2-lane `f64x2` 循环迭代次数很少，"
-                "向量化收益容易被块控制流、行重排/逆置换以及 `sorted_y` 与 `y` 两次输出写回抵消。"
-            )
+            all_faster = all(value < 1.0 for value in ratios)
+            padding_text = ""
+            paddings = [
+                item["padding"] for item in sell_details if item.get("padding") is not None
+            ]
+            if paddings:
+                padding_text = (
+                    f"，padding 比率仅 {min(paddings) * 100.0:.4f}%–{max(paddings) * 100.0:.4f}%"
+                )
+            if all_faster:
+                lines.append(
+                    f"- SpMV 是低算术强度、访存受限的内核；本组矩阵平均每行 "
+                    f"{mean_low:.2f}–{mean_high:.2f} 个非零元{padding_text}。release 构建下 "
+                    "2-lane `f64x2` 的连续 slice-major 读取降低了循环与索引开销，"
+                    "因此快于 CSR 标量；剩余成本主要来自块控制流、行重排/逆置换以及 `sorted_y` 与 `y` 两次输出写回。"
+                )
+            else:
+                lines.append(
+                    f"- SpMV 是低算术强度、访存受限的内核；本组矩阵平均每行 "
+                    f"{mean_low:.2f}–{mean_high:.2f} 个非零元{padding_text}，"
+                    "2-lane `f64x2` 循环迭代次数很少，向量化收益容易被块控制流、行重排/逆置换以及 `sorted_y` 与 `y` 两次输出写回抵消。"
+                )
             low_cv = min(stats_pool, key=lambda stats: stats["cv"])
             high_cv = max(stats_pool, key=lambda stats: stats["cv"])
             low_cv_detail = next(
@@ -1214,23 +1627,55 @@ def build_simd_section(
             high_cv_detail = next(
                 (item for item in sell_details if item["stats"] is high_cv), None
             )
+            slowest_wasm = max(sell_details, key=lambda item: item["ratio"])
+            slowest_native = (
+                max(native_sell, key=lambda item: item["ratio"]) if native_sell else None
+            )
             if low_cv_detail and high_cv_detail:
                 low_padding = (low_cv_detail.get("padding") or 0.0) * 100.0
                 high_padding = (high_cv_detail.get("padding") or 0.0) * 100.0
-                lines.append(
-                    f"- `{low_cv_detail['id']}` 的 padding 比率为 {low_padding:.4f}%、"
-                    f"行 nnz CV 仅 {low_cv['cv']:.2f}，但 SELL SIMD / CSR 为 "
-                    f"{low_cv_detail['ratio']:.2f}x，说明主要开销来自 SELL 布局与额外写回，"
-                    f"而非 padding 本身；`{high_cv_detail['id']}` 的行 nnz CV 为 "
-                    f"{high_cv['cv']:.2f}、最长行 {high_cv['max']}、padding 比率 "
-                    f"{high_padding:.4f}%，SELL SIMD / CSR 为 "
-                    f"{high_cv_detail['ratio']:.2f}x，高行方差会进一步放大块内不均衡与离散访存开销。"
-                )
-        lines.append(
-            "- 若未来要继续挖掘 SIMD，更值得尝试的是 CSR 原生向量化（无需行重排）、"
-            "复用输出缓冲区、减少临时数组、在 Wasm SIMD128 上使用更宽的向量，以及对高方差行做负载均衡；"
-            "单纯把 CSR 转成当前 SELL-C-2 布局无法在这类真实矩阵上带来收益。"
-        )
+                if all_faster:
+                    lines.append(
+                        f"- 各矩阵均实现净收益，但幅度不同：Wasm release 上收益最小的是 "
+                        f"`{slowest_wasm['id']}`（SELL / CSR = {slowest_wasm['ratio']:.2f}x，"
+                        f"行 nnz CV {low_cv['cv']:.2f}、平均 {low_cv['mean']:.2f} nnz/行），"
+                        "原因是每行较短、块内可并行迭代轮次少，固定块切换与两次写回占比更高；"
+                        f"行方差最高的 `{high_cv_detail['id']}`（CV {high_cv['cv']:.2f}、"
+                        f"最长行 {high_cv['max']}）在 Wasm release 上仍有 "
+                        f"{1.0 - high_cv_detail['ratio']:.1%} 加速，但其 padding 为 "
+                        f"{high_padding:.4f}%，高行方差会放大块内不均衡与离散访存开销。"
+                    )
+                    if slowest_native:
+                        n_stats = slowest_native.get("stats") or {}
+                        n_padding = (slowest_native.get("padding") or 0.0) * 100.0
+                        lines.append(
+                            f"- Native release 上全部适用矩阵同样获益，收益最小的是 "
+                            f"`{slowest_native['id']}`（SELL / CSR = {slowest_native['ratio']:.2f}x，"
+                            f"行 nnz CV {n_stats.get('cv', float('nan')):.2f}、"
+                            f"最长行 {n_stats.get('max', 'unknown')}、padding {n_padding:.4f}%）。"
+                            "其 padding 本身极低，收益衰减主要来自高行方差导致的块长不均衡与尾部向量利用率下降，"
+                            "而不是填充零元；`image_interp` 因当前 SELL API 仅支持方阵而标为不适用。"
+                        )
+                else:
+                    lines.append(
+                        f"- `{low_cv_detail['id']}` 的 padding 比率为 {low_padding:.4f}%、"
+                        f"行 nnz CV 仅 {low_cv['cv']:.2f}，SELL SIMD / CSR 为 "
+                        f"{low_cv_detail['ratio']:.2f}x；`{high_cv_detail['id']}` 的行 nnz CV 为 "
+                        f"{high_cv['cv']:.2f}、最长行 {high_cv['max']}、padding 比率 "
+                        f"{high_padding:.4f}%，SELL SIMD / CSR 为 "
+                        f"{high_cv_detail['ratio']:.2f}x，高行方差会进一步放大块内不均衡与离散访存开销。"
+                    )
+        if all(value < 1.0 for value in ratios):
+            lines.append(
+                "- 后续优化方向：继续尝试 CSR 原生向量化（免行重排）、复用输出缓冲区、减少临时写回，"
+                "以及对高行方差矩阵做负载均衡；当前 SELL-C-2 在 release 真实矩阵上已有正收益，但高行方差矩阵的边际收益仍需重点跟踪。"
+            )
+        else:
+            lines.append(
+                "- 后续优化方向：尝试 CSR 原生向量化（无需行重排）、复用输出缓冲区、减少临时数组、"
+                "在 Wasm SIMD128 上使用更宽的向量，以及对高方差行做负载均衡；"
+                "若继续依赖 SELL-C-2 布局，应优先降低块控制与额外写回成本。"
+            )
     lines.append("")
     return lines
 

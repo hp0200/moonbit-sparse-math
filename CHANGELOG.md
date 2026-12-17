@@ -1,5 +1,15 @@
 # Changelog
 
+## [Unreleased]
+### Added
+- Added CSV matrix I/O (`read_csv_matrix` / `write_csv_matrix`) with comma, semicolon and whitespace delimiter detection, comment/blank-line handling, dimension checks and non-finite value rejection.
+- Added a Python/NumPy FFI package under `tools/numpy_ffi/` that exports CSR SpMV and PCG over a flat C ABI for both Native `ctypes` and Wasm `wasmtime` callers.
+- Added a Native build/test CI job and verified `moon check --target native` and `moon test --target native` (166/166) locally with Clang 22.1.8 / LLD.
+- Added `test_data/native_baseline.json` on the four SuiteSparse real matrices and extended `docs/PERFORMANCE_REPORT.md` with same-machine SciPy / Wasm release / Native release comparisons.
+
+### Changed
+- Updated README and FFI documentation with reproducible Native and Wasm FFI commands and local verification results.
+
 ## [0.9.0] - 2026-12-12
 ### Added
 - Added the medical image convolution and browser workstation example, completing the final roadmap milestone.

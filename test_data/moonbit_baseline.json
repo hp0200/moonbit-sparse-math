@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_epoch_ms": "1797514089857",
+  "generated_at_epoch_ms": "1797521582383",
   "engine": "MoonBit",
   "target": "wasm",
   "vector_formula": "x[i] = (i % 5) - 2",
@@ -9,7 +9,7 @@
     "timer": "@env.now (ms) batch average"
   },
   "pcg": {
-    "tol": 1e-8,
+    "tol": 1e-08,
     "max_iter": 3000,
     "preconditioner": "jacobi",
     "stopping_rule": "||r|| <= tol * max(||b||, 1) (library pcg_solve threshold)",
@@ -31,7 +31,7 @@
       "positive_definite": true,
       "spmv": {
         "status": "ok",
-        "time_ms": 12.942857142857143,
+        "time_ms": 5.771428571428571,
         "repeats": 35,
         "timer": "@env.now (ms) batch average",
         "memory_estimate_bytes": 21163716,
@@ -43,79 +43,79 @@
           "samples": [
             {
               "index": 0,
-              "value": -0.000007043390934226746
+              "value": -7.043390934226746e-06
             },
             {
               "index": 13621,
-              "value": -0.000005187497203564627
+              "value": -5.187497203564627e-06
             },
             {
               "index": 27242,
-              "value": -0.0000021928929098515233
+              "value": -2.1928929098515233e-06
             },
             {
               "index": 40863,
-              "value": 0.000007860428268710405
+              "value": 7.860428268710405e-06
             },
             {
               "index": 54484,
-              "value": 0.000022195573063838184
+              "value": 2.2195573063838184e-05
             },
             {
               "index": 68105,
-              "value": -0.00003822895076078842
+              "value": -3.822895076078842e-05
             },
             {
               "index": 81726,
-              "value": -0.0000072035599118600365
+              "value": -7.2035599118600365e-06
             },
             {
               "index": 95347,
-              "value": -0.0000027644625325487185
+              "value": -2.7644625325487185e-06
             },
             {
               "index": 108968,
-              "value": 0.000022569160536642912
+              "value": 2.2569160536642912e-05
             },
             {
               "index": 122589,
-              "value": 0.0000026368892871603644
+              "value": 2.6368892871603644e-06
             },
             {
               "index": 136210,
-              "value": -0.00004291588970755448
+              "value": -4.291588970755448e-05
             },
             {
               "index": 149831,
-              "value": -0.000004028781045643813
+              "value": -4.028781045643813e-06
             },
             {
               "index": 163452,
-              "value": -0.00000304555530046733
+              "value": -3.04555530046733e-06
             },
             {
               "index": 177073,
-              "value": 0.00002371980331143548
+              "value": 2.371980331143548e-05
             },
             {
               "index": 190694,
-              "value": 0.00001516801305353506
+              "value": 1.516801305353506e-05
             },
             {
               "index": 204315,
-              "value": -0.00003476543532338411
+              "value": -3.476543532338411e-05
             }
           ]
         }
       },
       "pcg": {
         "status": "ok",
-        "time_ms": 375,
-        "tol": 1e-8,
+        "time_ms": 185,
+        "tol": 1e-08,
         "max_iter": 3000,
         "preconditioner": "jacobi",
         "iterations": null,
-        "final_relative_residual": 8.094451197719415e-9,
+        "final_relative_residual": 8.094451197719415e-09,
         "solution_fingerprint": {
           "finite": true,
           "sum": 15926331.192374475,
@@ -192,7 +192,7 @@
       },
       "rcm": {
         "status": "ok",
-        "time_ms": 121,
+        "time_ms": 142,
         "timer": "@env.now (ms) single run",
         "memory_estimate_bytes": 31731380,
         "memory_method": "analytical_working_set",
@@ -202,8 +202,8 @@
       },
       "sell_simd": {
         "status": "ok",
-        "conversion_time_ms": 63,
-        "time_ms": 20.428571428571427,
+        "conversion_time_ms": 53,
+        "time_ms": 4.885714285714286,
         "repeats": 35,
         "timer": "@env.now (ms) batch average",
         "padded_nnz": 1423116,
@@ -219,67 +219,67 @@
           "samples": [
             {
               "index": 0,
-              "value": -0.000007043390934226746
+              "value": -7.043390934226746e-06
             },
             {
               "index": 13621,
-              "value": -0.000005187497203564628
+              "value": -5.187497203564628e-06
             },
             {
               "index": 27242,
-              "value": -0.0000021928929098515233
+              "value": -2.1928929098515233e-06
             },
             {
               "index": 40863,
-              "value": 0.000007860428268710405
+              "value": 7.860428268710405e-06
             },
             {
               "index": 54484,
-              "value": 0.000022195573063838184
+              "value": 2.2195573063838184e-05
             },
             {
               "index": 68105,
-              "value": -0.00003822895076078842
+              "value": -3.822895076078842e-05
             },
             {
               "index": 81726,
-              "value": -0.000007203559911860037
+              "value": -7.203559911860037e-06
             },
             {
               "index": 95347,
-              "value": -0.0000027644625325487185
+              "value": -2.7644625325487185e-06
             },
             {
               "index": 108968,
-              "value": 0.000022569160536642912
+              "value": 2.2569160536642912e-05
             },
             {
               "index": 122589,
-              "value": 0.0000026368892871603644
+              "value": 2.6368892871603644e-06
             },
             {
               "index": 136210,
-              "value": -0.00004291588970755449
+              "value": -4.291588970755449e-05
             },
             {
               "index": 149831,
-              "value": -0.000004028781045643813
+              "value": -4.028781045643813e-06
             },
             {
               "index": 163452,
-              "value": -0.00000304555530046733
+              "value": -3.04555530046733e-06
             },
             {
               "index": 177073,
-              "value": 0.00002371980331143548
+              "value": 2.371980331143548e-05
             },
             {
               "index": 190694,
-              "value": 0.00001516801305353506
+              "value": 1.516801305353506e-05
             },
             {
               "index": 204315,
-              "value": -0.00003476543532338411
+              "value": -3.476543532338411e-05
             }
           ]
         }
@@ -296,7 +296,7 @@
       "positive_definite": false,
       "spmv": {
         "status": "ok",
-        "time_ms": 13.241379310344827,
+        "time_ms": 6.413793103448276,
         "repeats": 29,
         "timer": "@env.now (ms) batch average",
         "memory_estimate_bytes": 24088996,
@@ -379,7 +379,7 @@
       },
       "rcm": {
         "status": "ok",
-        "time_ms": 98,
+        "time_ms": 72,
         "timer": "@env.now (ms) single run",
         "memory_estimate_bytes": 36856308,
         "memory_method": "analytical_working_set",
@@ -389,12 +389,12 @@
       },
       "sell_simd": {
         "status": "ok",
-        "conversion_time_ms": 56,
-        "time_ms": 20.689655172413794,
+        "conversion_time_ms": 31,
+        "time_ms": 5.172413793103448,
         "repeats": 29,
         "timer": "@env.now (ms) batch average",
         "padded_nnz": 1690880,
-        "padding_ratio": 0.000002365637693069189,
+        "padding_ratio": 2.365637693069189e-06,
         "matches_spmv": true,
         "max_abs_diff": 7.105427357601002e-15,
         "memory_estimate_bytes": 26368132,
@@ -483,7 +483,7 @@
       "positive_definite": false,
       "spmv": {
         "status": "ok",
-        "time_ms": 9.225,
+        "time_ms": 4.475,
         "repeats": 40,
         "timer": "@env.now (ms) batch average",
         "memory_estimate_bytes": 17105692,
@@ -566,7 +566,7 @@
       },
       "rcm": {
         "status": "ok",
-        "time_ms": 116,
+        "time_ms": 93,
         "timer": "@env.now (ms) single run",
         "memory_estimate_bytes": 26416484,
         "memory_method": "analytical_working_set",
@@ -576,12 +576,12 @@
       },
       "sell_simd": {
         "status": "ok",
-        "conversion_time_ms": 49,
-        "time_ms": 14.775,
+        "conversion_time_ms": 31,
+        "time_ms": 3.55,
         "repeats": 40,
         "timer": "@env.now (ms) batch average",
         "padded_nnz": 1224254,
-        "padding_ratio": 0.000024505319287992933,
+        "padding_ratio": 2.4505319287992933e-05,
         "matches_spmv": true,
         "max_abs_diff": 7.275957614183426e-12,
         "memory_estimate_bytes": 18555052,
@@ -670,7 +670,7 @@
       "positive_definite": false,
       "spmv": {
         "status": "ok",
-        "time_ms": 9.085714285714285,
+        "time_ms": 3.0285714285714285,
         "repeats": 70,
         "timer": "@env.now (ms) batch average",
         "memory_estimate_bytes": 12380200,
@@ -760,5 +760,7 @@
         "reason": "SellMatrix stores only row count in the current API; rectangular SELL SpMV is not exposed"
       }
     }
-  ]
+  ],
+  "build": "release",
+  "runner": "moon run harness/real_bench_runner --target wasm --release"
 }

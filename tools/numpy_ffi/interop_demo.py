@@ -27,7 +27,7 @@ Modes:
       Load a native shared library with ``ctypes`` and call the two exported
       functions using NumPy buffers.
   * ``python tools/numpy_ffi/interop_demo.py --wasm module.wasm``
-      If ``wasmtime`` is installed, load a Wasm module exporting ``memory``,
+      Require ``wasmtime`` and load a Wasm module exporting ``memory``,
       ``moonbit_alloc``, ``moonbit_free`` and the same two solver functions
       with i32 pointers, then pass the CSR arrays through linear memory.
 """
@@ -220,6 +220,11 @@ class CTypesSparseBackend:
         self._spmv.restype = i32
         self._pcg.argtypes = [i32, i32, i32_p, i32, i32_p, f64_p, f64_p, f64, i32, f64_p]
         self._pcg.restype = i32
+        init = getattr(library, "moonbit_sparse_init", None)
+        if init is not None:
+            init.argtypes = []
+            init.restype = None
+            init()
 
     def spmv(self, csr: CSRMatrix, x: Any) -> Any:
         csr.validate()
@@ -279,10 +284,11 @@ def run_wasm_demo(
         import wasmtime  # type: ignore[import-not-found]
     except ImportError:
         print(
-            "wasmtime is not installed; skipping Wasm FFI demo. "
-            "Install it with `pip install wasmtime`, or use Pyodide/ctypes."
+            "error: wasmtime is required for --wasm; install it with "
+            "`python -m pip install wasmtime`",
+            file=sys.stderr,
         )
-        return 0
+        return 1
     if not wasm_path.exists():
         print(f"error: wasm module not found: {wasm_path}", file=sys.stderr)
         return 1
@@ -452,7 +458,7 @@ def main(argv: list[str] | None = None) -> int:
 
     print("No --library or --wasm supplied; NumPy reference self-test passed.")
     print("Pass --library path/to/libmoonbit_sparse.so (or .dll) for ctypes FFI,")
-    print("or --wasm path/to/module.wasm when wasmtime is installed.")
+    print("or --wasm path/to/module.wasm (requires wasmtime).")
     return 0
 
 
