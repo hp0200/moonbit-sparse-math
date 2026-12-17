@@ -2,6 +2,8 @@
 [![CI](https://github.com/hp0200/moonbit-sparse-math/actions/workflows/ci.yml/badge.svg)](https://github.com/hp0200/moonbit-sparse-math/actions/workflows/ci.yml)
 [![mooncakes](https://img.shields.io/badge/mooncakes-v0.9.0-green)](https://mooncakes.io/docs/#/hp0200/moonbit-sparse-math)
 
+📊 [SuiteSparse 真实矩阵性能实证报告](docs/PERFORMANCE_REPORT.md)
+
 🌐 [在线体验：5000 节点星云交互演示](https://hp0200.github.io/moonbit-sparse-math/examples/showcase.html)
 
 🩻 [端侧医疗图像卷积示例](examples/medical_convolution/) — 上传灰度影像，在 Wasm 端通过 CSR SpMV 执行 Sobel 边缘检测

@@ -22,6 +22,12 @@ jobs:
     - name: Setup MoonBit project
       uses: ./.github/actions/setup-moonbit-project
 
+    - name: Validate benchmark tooling and report
+      run: |
+        python3 -m py_compile tools/fetch_real_matrices.py tools/bench_vs_scipy.py tools/render_performance_report.py
+        python3 tools/fetch_real_matrices.py --list
+        python3 tools/render_performance_report.py --check
+
     - name: Check code
       run: moon check
 

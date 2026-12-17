@@ -1,0 +1,764 @@
+{
+  "schema_version": 1,
+  "generated_at_epoch_ms": "1797514089857",
+  "engine": "MoonBit",
+  "target": "wasm",
+  "vector_formula": "x[i] = (i % 5) - 2",
+  "spmv": {
+    "target_ops": 50000000,
+    "timer": "@env.now (ms) batch average"
+  },
+  "pcg": {
+    "tol": 1e-8,
+    "max_iter": 3000,
+    "preconditioner": "jacobi",
+    "stopping_rule": "||r|| <= tol * max(||b||, 1) (library pcg_solve threshold)",
+    "trajectory_note": "public pcg_solve hides per-iteration history; baseline records timing and independently verified final residual"
+  },
+  "memory": {
+    "method": "analytical_working_set",
+    "note": "MoonBit baseline reports CSR storage plus active vector working set; it is an analytical estimate, not a process peak measurement."
+  },
+  "matrices": [
+    {
+      "id": "thermomech_dM",
+      "category": "spd",
+      "rows": 204316,
+      "cols": 204316,
+      "expanded_nnz": 1423116,
+      "observed_nnz": 1423116,
+      "symmetric": true,
+      "positive_definite": true,
+      "spmv": {
+        "status": "ok",
+        "time_ms": 12.942857142857143,
+        "repeats": 35,
+        "timer": "@env.now (ms) batch average",
+        "memory_estimate_bytes": 21163716,
+        "memory_method": "analytical_working_set",
+        "fingerprint": {
+          "finite": true,
+          "sum": -0.002545674361365928,
+          "norm2": 0.008724199242478952,
+          "samples": [
+            {
+              "index": 0,
+              "value": -0.000007043390934226746
+            },
+            {
+              "index": 13621,
+              "value": -0.000005187497203564627
+            },
+            {
+              "index": 27242,
+              "value": -0.0000021928929098515233
+            },
+            {
+              "index": 40863,
+              "value": 0.000007860428268710405
+            },
+            {
+              "index": 54484,
+              "value": 0.000022195573063838184
+            },
+            {
+              "index": 68105,
+              "value": -0.00003822895076078842
+            },
+            {
+              "index": 81726,
+              "value": -0.0000072035599118600365
+            },
+            {
+              "index": 95347,
+              "value": -0.0000027644625325487185
+            },
+            {
+              "index": 108968,
+              "value": 0.000022569160536642912
+            },
+            {
+              "index": 122589,
+              "value": 0.0000026368892871603644
+            },
+            {
+              "index": 136210,
+              "value": -0.00004291588970755448
+            },
+            {
+              "index": 149831,
+              "value": -0.000004028781045643813
+            },
+            {
+              "index": 163452,
+              "value": -0.00000304555530046733
+            },
+            {
+              "index": 177073,
+              "value": 0.00002371980331143548
+            },
+            {
+              "index": 190694,
+              "value": 0.00001516801305353506
+            },
+            {
+              "index": 204315,
+              "value": -0.00003476543532338411
+            }
+          ]
+        }
+      },
+      "pcg": {
+        "status": "ok",
+        "time_ms": 375,
+        "tol": 1e-8,
+        "max_iter": 3000,
+        "preconditioner": "jacobi",
+        "iterations": null,
+        "final_relative_residual": 8.094451197719415e-9,
+        "solution_fingerprint": {
+          "finite": true,
+          "sum": 15926331.192374475,
+          "norm2": 99667195.21341383,
+          "samples": [
+            {
+              "index": 0,
+              "value": -614335.8768619773
+            },
+            {
+              "index": 13621,
+              "value": -120922.71643436624
+            },
+            {
+              "index": 27242,
+              "value": 56897.99637639631
+            },
+            {
+              "index": 40863,
+              "value": 81951.5200028481
+            },
+            {
+              "index": 54484,
+              "value": 196155.49546586338
+            },
+            {
+              "index": 68105,
+              "value": -105111.60532489809
+            },
+            {
+              "index": 81726,
+              "value": -96128.796583001
+            },
+            {
+              "index": 95347,
+              "value": 54765.835002105145
+            },
+            {
+              "index": 108968,
+              "value": 39201.90141826005
+            },
+            {
+              "index": 122589,
+              "value": 529370.0985329748
+            },
+            {
+              "index": 136210,
+              "value": -115884.8316841661
+            },
+            {
+              "index": 149831,
+              "value": -292861.7341993607
+            },
+            {
+              "index": 163452,
+              "value": 120847.54258932428
+            },
+            {
+              "index": 177073,
+              "value": 62942.107131676916
+            },
+            {
+              "index": 190694,
+              "value": 276411.626428311
+            },
+            {
+              "index": 204315,
+              "value": -110672.86228685298
+            }
+          ]
+        },
+        "memory_estimate_bytes": 27701828,
+        "memory_method": "analytical_working_set"
+      },
+      "rcm": {
+        "status": "ok",
+        "time_ms": 121,
+        "timer": "@env.now (ms) single run",
+        "memory_estimate_bytes": 31731380,
+        "memory_method": "analytical_working_set",
+        "symmetric_mode": false,
+        "bandwidth_before": 204276,
+        "bandwidth_after": 253
+      },
+      "sell_simd": {
+        "status": "ok",
+        "conversion_time_ms": 63,
+        "time_ms": 20.428571428571427,
+        "repeats": 35,
+        "timer": "@env.now (ms) batch average",
+        "padded_nnz": 1423116,
+        "padding_ratio": 0,
+        "matches_spmv": true,
+        "max_abs_diff": 2.710505431213761e-20,
+        "memory_estimate_bytes": 23615508,
+        "memory_method": "analytical_working_set",
+        "fingerprint": {
+          "finite": true,
+          "sum": -0.0025456743613659167,
+          "norm2": 0.008724199242478952,
+          "samples": [
+            {
+              "index": 0,
+              "value": -0.000007043390934226746
+            },
+            {
+              "index": 13621,
+              "value": -0.000005187497203564628
+            },
+            {
+              "index": 27242,
+              "value": -0.0000021928929098515233
+            },
+            {
+              "index": 40863,
+              "value": 0.000007860428268710405
+            },
+            {
+              "index": 54484,
+              "value": 0.000022195573063838184
+            },
+            {
+              "index": 68105,
+              "value": -0.00003822895076078842
+            },
+            {
+              "index": 81726,
+              "value": -0.000007203559911860037
+            },
+            {
+              "index": 95347,
+              "value": -0.0000027644625325487185
+            },
+            {
+              "index": 108968,
+              "value": 0.000022569160536642912
+            },
+            {
+              "index": 122589,
+              "value": 0.0000026368892871603644
+            },
+            {
+              "index": 136210,
+              "value": -0.00004291588970755449
+            },
+            {
+              "index": 149831,
+              "value": -0.000004028781045643813
+            },
+            {
+              "index": 163452,
+              "value": -0.00000304555530046733
+            },
+            {
+              "index": 177073,
+              "value": 0.00002371980331143548
+            },
+            {
+              "index": 190694,
+              "value": 0.00001516801305353506
+            },
+            {
+              "index": 204315,
+              "value": -0.00003476543532338411
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "turon_m",
+      "category": "symmetric_indefinite",
+      "rows": 189924,
+      "cols": 189924,
+      "expanded_nnz": 1690876,
+      "observed_nnz": 1690876,
+      "symmetric": true,
+      "positive_definite": false,
+      "spmv": {
+        "status": "ok",
+        "time_ms": 13.241379310344827,
+        "repeats": 29,
+        "timer": "@env.now (ms) batch average",
+        "memory_estimate_bytes": 24088996,
+        "memory_method": "analytical_working_set",
+        "fingerprint": {
+          "finite": true,
+          "sum": 627.7112979884439,
+          "norm2": 1123.705178615975,
+          "samples": [
+            {
+              "index": 0,
+              "value": -4.07196785
+            },
+            {
+              "index": 12661,
+              "value": 0.979101988
+            },
+            {
+              "index": 25323,
+              "value": 1.0695683599999999
+            },
+            {
+              "index": 37984,
+              "value": -2.7240646896
+            },
+            {
+              "index": 50646,
+              "value": 1.971289405
+            },
+            {
+              "index": 63307,
+              "value": -0.010674477999999987
+            },
+            {
+              "index": 75969,
+              "value": 8.50147196
+            },
+            {
+              "index": 88630,
+              "value": 0.987437993
+            },
+            {
+              "index": 101292,
+              "value": 1.0268345734
+            },
+            {
+              "index": 113953,
+              "value": 2.2876162
+            },
+            {
+              "index": 126615,
+              "value": 0.967471026
+            },
+            {
+              "index": 139276,
+              "value": -2
+            },
+            {
+              "index": 151938,
+              "value": -1
+            },
+            {
+              "index": 164599,
+              "value": -6
+            },
+            {
+              "index": 177261,
+              "value": 3
+            },
+            {
+              "index": 189923,
+              "value": 4
+            }
+          ]
+        }
+      },
+      "pcg": {
+        "status": "not_applicable",
+        "reason": "PCG requires a symmetric positive definite matrix; manifest marks this matrix as non-SPD"
+      },
+      "rcm": {
+        "status": "ok",
+        "time_ms": 98,
+        "timer": "@env.now (ms) single run",
+        "memory_estimate_bytes": 36856308,
+        "memory_method": "analytical_working_set",
+        "symmetric_mode": false,
+        "bandwidth_before": 185352,
+        "bandwidth_after": 4353
+      },
+      "sell_simd": {
+        "status": "ok",
+        "conversion_time_ms": 56,
+        "time_ms": 20.689655172413794,
+        "repeats": 29,
+        "timer": "@env.now (ms) batch average",
+        "padded_nnz": 1690880,
+        "padding_ratio": 0.000002365637693069189,
+        "matches_spmv": true,
+        "max_abs_diff": 7.105427357601002e-15,
+        "memory_estimate_bytes": 26368132,
+        "memory_method": "analytical_working_set",
+        "fingerprint": {
+          "finite": true,
+          "sum": 627.711297988443,
+          "norm2": 1123.705178615975,
+          "samples": [
+            {
+              "index": 0,
+              "value": -4.07196785
+            },
+            {
+              "index": 12661,
+              "value": 0.979101988
+            },
+            {
+              "index": 25323,
+              "value": 1.0695683599999999
+            },
+            {
+              "index": 37984,
+              "value": -2.7240646896
+            },
+            {
+              "index": 50646,
+              "value": 1.971289405
+            },
+            {
+              "index": 63307,
+              "value": -0.010674478000000098
+            },
+            {
+              "index": 75969,
+              "value": 8.50147196
+            },
+            {
+              "index": 88630,
+              "value": 0.987437993
+            },
+            {
+              "index": 101292,
+              "value": 1.0268345734
+            },
+            {
+              "index": 113953,
+              "value": 2.2876162
+            },
+            {
+              "index": 126615,
+              "value": 0.9674710259999999
+            },
+            {
+              "index": 139276,
+              "value": -2
+            },
+            {
+              "index": 151938,
+              "value": -1
+            },
+            {
+              "index": 164599,
+              "value": -6
+            },
+            {
+              "index": 177261,
+              "value": 3
+            },
+            {
+              "index": 189923,
+              "value": 4
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "twotone",
+      "category": "nonsymmetric",
+      "rows": 120750,
+      "cols": 120750,
+      "expanded_nnz": 1224224,
+      "observed_nnz": 1224224,
+      "symmetric": false,
+      "positive_definite": false,
+      "spmv": {
+        "status": "ok",
+        "time_ms": 9.225,
+        "repeats": 40,
+        "timer": "@env.now (ms) batch average",
+        "memory_estimate_bytes": 17105692,
+        "memory_method": "analytical_working_set",
+        "fingerprint": {
+          "finite": true,
+          "sum": -1.9579049901793661,
+          "norm2": 1147680.8154860763,
+          "samples": [
+            {
+              "index": 0,
+              "value": 39
+            },
+            {
+              "index": 8049,
+              "value": 1
+            },
+            {
+              "index": 16099,
+              "value": 1
+            },
+            {
+              "index": 24149,
+              "value": 1
+            },
+            {
+              "index": 32199,
+              "value": 1
+            },
+            {
+              "index": 40249,
+              "value": 1
+            },
+            {
+              "index": 48299,
+              "value": 1
+            },
+            {
+              "index": 56349,
+              "value": 1
+            },
+            {
+              "index": 64399,
+              "value": 1
+            },
+            {
+              "index": 72449,
+              "value": 1
+            },
+            {
+              "index": 80499,
+              "value": 1
+            },
+            {
+              "index": 88549,
+              "value": 1
+            },
+            {
+              "index": 96599,
+              "value": 1
+            },
+            {
+              "index": 104649,
+              "value": 1
+            },
+            {
+              "index": 112699,
+              "value": 1
+            },
+            {
+              "index": 120749,
+              "value": 1
+            }
+          ]
+        }
+      },
+      "pcg": {
+        "status": "not_applicable",
+        "reason": "PCG requires a symmetric positive definite matrix; manifest marks this matrix as non-SPD"
+      },
+      "rcm": {
+        "status": "ok",
+        "time_ms": 116,
+        "timer": "@env.now (ms) single run",
+        "memory_estimate_bytes": 26416484,
+        "memory_method": "analytical_working_set",
+        "symmetric_mode": false,
+        "bandwidth_before": 21749,
+        "bandwidth_after": 48924
+      },
+      "sell_simd": {
+        "status": "ok",
+        "conversion_time_ms": 49,
+        "time_ms": 14.775,
+        "repeats": 40,
+        "timer": "@env.now (ms) batch average",
+        "padded_nnz": 1224254,
+        "padding_ratio": 0.000024505319287992933,
+        "matches_spmv": true,
+        "max_abs_diff": 7.275957614183426e-12,
+        "memory_estimate_bytes": 18555052,
+        "memory_method": "analytical_working_set",
+        "fingerprint": {
+          "finite": true,
+          "sum": -1.9579049906995962,
+          "norm2": 1147680.8154860763,
+          "samples": [
+            {
+              "index": 0,
+              "value": 39
+            },
+            {
+              "index": 8049,
+              "value": 1
+            },
+            {
+              "index": 16099,
+              "value": 1
+            },
+            {
+              "index": 24149,
+              "value": 1
+            },
+            {
+              "index": 32199,
+              "value": 1
+            },
+            {
+              "index": 40249,
+              "value": 1
+            },
+            {
+              "index": 48299,
+              "value": 1
+            },
+            {
+              "index": 56349,
+              "value": 1
+            },
+            {
+              "index": 64399,
+              "value": 1
+            },
+            {
+              "index": 72449,
+              "value": 1
+            },
+            {
+              "index": 80499,
+              "value": 1
+            },
+            {
+              "index": 88549,
+              "value": 1
+            },
+            {
+              "index": 96599,
+              "value": 1
+            },
+            {
+              "index": 104649,
+              "value": 1
+            },
+            {
+              "index": 112699,
+              "value": 1
+            },
+            {
+              "index": 120749,
+              "value": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "image_interp",
+      "category": "high_row_col_variance",
+      "rows": 240000,
+      "cols": 120000,
+      "expanded_nnz": 711683,
+      "observed_nnz": 711683,
+      "symmetric": false,
+      "positive_definite": false,
+      "spmv": {
+        "status": "ok",
+        "time_ms": 9.085714285714285,
+        "repeats": 70,
+        "timer": "@env.now (ms) batch average",
+        "memory_estimate_bytes": 12380200,
+        "memory_method": "analytical_working_set",
+        "fingerprint": {
+          "finite": true,
+          "sum": 21.68418143542059,
+          "norm2": 1100.999293330809,
+          "samples": [
+            {
+              "index": 0,
+              "value": -1
+            },
+            {
+              "index": 15999,
+              "value": 5
+            },
+            {
+              "index": 31999,
+              "value": 5
+            },
+            {
+              "index": 47999,
+              "value": 5
+            },
+            {
+              "index": 63999,
+              "value": 5
+            },
+            {
+              "index": 79999,
+              "value": 5
+            },
+            {
+              "index": 95999,
+              "value": 5
+            },
+            {
+              "index": 111999,
+              "value": 5
+            },
+            {
+              "index": 127999,
+              "value": 1.6108758185577783e-15
+            },
+            {
+              "index": 143999,
+              "value": 3.3002828798735666e-16
+            },
+            {
+              "index": 159999,
+              "value": 3.713721352799532e-16
+            },
+            {
+              "index": 175999,
+              "value": 9.996221627041854e-17
+            },
+            {
+              "index": 191999,
+              "value": 7.928025945538997e-17
+            },
+            {
+              "index": 207999,
+              "value": 3.265139896438616e-16
+            },
+            {
+              "index": 223999,
+              "value": 1.0978204903711897e-15
+            },
+            {
+              "index": 239999,
+              "value": 1.7329341859007352e-15
+            }
+          ]
+        }
+      },
+      "pcg": {
+        "status": "not_applicable",
+        "reason": "PCG requires a square symmetric positive definite matrix; matrix is rectangular"
+      },
+      "rcm": {
+        "status": "not_applicable",
+        "reason": "RCM ordering is defined for square matrices; matrix is rectangular"
+      },
+      "sell_simd": {
+        "status": "not_applicable",
+        "reason": "SellMatrix stores only row count in the current API; rectangular SELL SpMV is not exposed"
+      }
+    }
+  ]
+}

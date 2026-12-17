@@ -73,12 +73,46 @@ pub fn[T] to_dense(csr : SparseMatrix[T], zero_val : T) -> Array[Array[T]] {
 }
 
 ///|
+fn[T] spmv_observed_columns(csr : SparseMatrix[T]) -> Int32 {
+  let rows = csr.row_ptr.length() - 1
+  let mut columns = 0
+  for col in csr.col_indices {
+    if col < 0 {
+      return -1
+    }
+    if col + 1 > columns {
+      columns = col + 1
+    }
+  }
+  if columns == 0 {
+    rows
+  } else {
+    columns
+  }
+}
+
+///|
+fn[T] spmv_input_valid(csr : SparseMatrix[T], x_len : Int32) -> Bool {
+  let rows = csr.row_ptr.length() - 1
+  let columns = spmv_observed_columns(csr)
+  if columns < 0 || x_len < columns {
+    return false
+  }
+  x_len == rows || x_len == columns
+}
+
+///|
+/// Computes `y = A x` for a CSR matrix.
+///
+/// `SparseMatrix` does not store a separate logical column count, so the input
+/// vector must match either the row count (the square/common case) or the
+/// observed column span `max(col_indices) + 1` (rectangular matrices).
 pub fn[T : @luna_generic.Ring] spmv(
   csr : SparseMatrix[T],
   x : Array[T],
 ) -> Result[Array[T], SparseError] {
   let rows = csr.row_ptr.length() - 1
-  if x.length() != rows {
+  if !spmv_input_valid(csr, x.length()) {
     return Err(DimensionMismatch)
   }
 
@@ -102,7 +136,7 @@ pub fn spmv_simd(
   x : Array[Double],
 ) -> Array[Double] {
   let rows = csr.row_ptr.length() - 1
-  if x.length() != rows {
+  if !spmv_input_valid(csr, x.length()) {
     return []
   }
 

@@ -88,11 +88,11 @@ CATALOG: list[dict[str, Any]] = [
     {
         "id": "rel-02",
         "operator": "relational",
-        "mutation": "!= -> ==",
+        "mutation": "SpMV input validation inverted",
         "file": "src/core/csr.mbt",
         "line": 72,
-        "original": "if x.length() != rows {",
-        "mutated": "if x.length() == rows {",
+        "original": "if !spmv_input_valid(csr, x.length()) {",
+        "mutated": "if spmv_input_valid(csr, x.length()) {",
     },
     {
         "id": "rel-03",
