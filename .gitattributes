@@ -1,0 +1,5 @@
+# External benchmark, oracle, and report tooling stays in the repository for
+# reproducibility but does not count toward GitHub's primary language stats.
+tools/** linguist-vendored
+test_data/** linguist-generated
+examples/**/*.html linguist-documentation

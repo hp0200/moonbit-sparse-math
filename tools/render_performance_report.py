@@ -195,6 +195,28 @@ def _ratio_range_text(values: list[float], digits: int) -> str | None:
     return f"{low:.{digits}f}x–{high:.{digits}f}x"
 
 
+def _format_epoch_ms(value: Any) -> str:
+    if value is None:
+        return str(value)
+    try:
+        timestamp = int(value) / 1000.0
+        return datetime.fromtimestamp(timestamp, tz=timezone.utc).isoformat(
+            timespec="seconds"
+        )
+    except (ValueError, OverflowError):
+        return str(value)
+
+
+def _sell_ratios(entries: list[dict[str, Any]]) -> list[float]:
+    ratios: list[float] = []
+    for entry in entries:
+        sell = entry.get("sell_simd", {})
+        csr_time = entry.get("spmv", {}).get("time_ms")
+        if sell.get("status") == "ok" and csr_time:
+            ratios.append(sell["time_ms"] / csr_time)
+    return ratios
+
+
 def compute_performance_ratios(
     scipy: dict[str, Any] | None,
     moonbit: dict[str, Any] | None,
@@ -281,104 +303,152 @@ def primary_pcg_summary(
     return None
 
 
-def _validate_moonbit_vs_scipy(
+def _validate_metadata(
+    matrix_id: str,
+    engine: str,
+    manifest_entry: dict[str, Any],
+    entry: dict[str, Any],
+    failures: list[str],
+) -> None:
+    if entry.get("rows") != manifest_entry.get("rows"):
+        failures.append(f"{matrix_id}: {engine} row count mismatch")
+    if entry.get("cols") != manifest_entry.get("cols"):
+        failures.append(f"{matrix_id}: {engine} column count mismatch")
+    expected_nnz = manifest_entry.get("expanded_nnz")
+    actual_nnz = entry.get("nnz", entry.get("observed_nnz"))
+    if expected_nnz is not None and actual_nnz != expected_nnz:
+        failures.append(
+            f"{matrix_id}: {engine} nnz {actual_nnz} != manifest {expected_nnz}"
+        )
+
+
+def _check_spmv(
+    matrix_id: str,
+    engine: str,
+    scipy_entry: dict[str, Any],
+    baseline_entry: dict[str, Any],
+    failures: list[str],
+) -> None:
+    label = "MoonBit" if engine == "moonbit" else engine
+    scipy_ok = scipy_entry.get("spmv", {}).get("status") == "ok"
+    baseline_ok = baseline_entry.get("spmv", {}).get("status") == "ok"
+    if not scipy_ok:
+        failures.append(f"{matrix_id}: SciPy SpMV did not complete")
+    if not baseline_ok:
+        failures.append(f"{matrix_id}: {label} SpMV did not complete")
+    if not (scipy_ok and baseline_ok):
+        return
+    diffs = spmv_differences(scipy_entry, baseline_entry)
+    if not diffs["indices_match"]:
+        failures.append(f"{matrix_id}: {engine} SpMV sample indices differ")
+    if diffs["sum_abs_diff"] > SPMV_RTOL * max(
+        1.0,
+        abs(scipy_entry["spmv"]["fingerprint"]["sum"]),
+        abs(baseline_entry["spmv"]["fingerprint"]["sum"]),
+    ):
+        failures.append(f"{matrix_id}: {engine} SpMV sum mismatch")
+    if diffs["norm_rel_diff"] > SPMV_RTOL:
+        failures.append(f"{matrix_id}: {engine} SpMV norm mismatch")
+    if diffs["sample_max_rel_diff"] > SPMV_RTOL:
+        failures.append(f"{matrix_id}: {engine} SpMV sample mismatch")
+
+
+def _check_pcg(
+    matrix_id: str,
+    engine: str,
+    scipy_entry: dict[str, Any],
+    baseline_entry: dict[str, Any],
+    failures: list[str],
+) -> None:
+    s_pcg = scipy_entry.get("pcg", {})
+    b_pcg = baseline_entry.get("pcg", {})
+    if s_pcg.get("status") != b_pcg.get("status"):
+        failures.append(
+            f"{matrix_id}: {engine} PCG applicability mismatch "
+            f"(scipy={s_pcg.get('status')}, {engine}={b_pcg.get('status')})"
+        )
+        return
+    if s_pcg.get("status") != "ok":
+        return
+    s_res = s_pcg.get("final_relative_residual")
+    b_res = b_pcg.get("final_relative_residual")
+    if s_res is None or b_res is None:
+        failures.append(f"{matrix_id}: missing {engine} PCG residual")
+    else:
+        if s_res > PCG_RESIDUAL_LIMIT or b_res > PCG_RESIDUAL_LIMIT:
+            failures.append(f"{matrix_id}: {engine} PCG residual exceeds tolerance")
+        if abs(s_res - b_res) > PCG_RESIDUAL_LIMIT:
+            failures.append(f"{matrix_id}: {engine} PCG residual diverged from SciPy")
+    s_sol = s_pcg.get("solution_fingerprint", {})
+    b_sol = b_pcg.get("solution_fingerprint", {})
+    if not s_sol.get("finite") or not b_sol.get("finite"):
+        failures.append(f"{matrix_id}: {engine} PCG solution is non-finite")
+        return
+    norm_scale = max(1.0, abs(s_sol.get("norm2", 0.0)), abs(b_sol.get("norm2", 0.0)))
+    norm_diff = abs(s_sol.get("norm2", 0.0) - b_sol.get("norm2", 0.0)) / norm_scale
+    sum_scale = max(1.0, abs(s_sol.get("sum", 0.0)), abs(b_sol.get("sum", 0.0)))
+    sum_diff = abs(s_sol.get("sum", 0.0) - b_sol.get("sum", 0.0)) / sum_scale
+    if norm_diff > PCG_SOLUTION_RTOL or sum_diff > PCG_SOLUTION_RTOL:
+        failures.append(f"{matrix_id}: {engine} PCG solution mismatch")
+
+
+def _check_rcm(
+    matrix_id: str,
+    engine: str,
+    scipy_entry: dict[str, Any],
+    baseline_entry: dict[str, Any],
+    failures: list[str],
+) -> None:
+    s_rcm = scipy_entry.get("rcm", {})
+    b_rcm = baseline_entry.get("rcm", {})
+    if s_rcm.get("status") != b_rcm.get("status"):
+        failures.append(f"{matrix_id}: {engine} RCM applicability mismatch")
+    elif s_rcm.get("status") == "ok":
+        if s_rcm.get("bandwidth_before") != b_rcm.get("bandwidth_before"):
+            failures.append(f"{matrix_id}: {engine} RCM original bandwidth mismatch")
+
+
+def _check_sell(
+    matrix_id: str,
+    engine: str,
+    baseline_entry: dict[str, Any],
+    failures: list[str],
+) -> None:
+    sell = baseline_entry.get("sell_simd", {})
+    if sell.get("status") == "ok" and not sell.get("matches_spmv"):
+        failures.append(f"{matrix_id}: {engine} SELL SIMD differs from CSR SpMV")
+
+
+def _validate_engine_vs_scipy(
     manifest: dict[str, Any],
     scipy: dict[str, Any] | None,
-    moonbit: dict[str, Any] | None,
+    engine: str,
+    baseline: dict[str, Any] | None,
 ) -> list[str]:
-    if scipy is None or moonbit is None:
+    if baseline is None:
         return []
     failures: list[str] = []
-    scipy_by_id = {entry["id"]: entry for entry in scipy.get("matrices", [])}
-    moon_by_id = {entry["id"]: entry for entry in moonbit.get("matrices", [])}
-
+    scipy_by_id = {entry["id"]: entry for entry in (scipy or {}).get("matrices", [])}
+    baseline_by_id = {entry["id"]: entry for entry in baseline.get("matrices", [])}
     for manifest_entry in manifest["matrices"]:
         matrix_id = manifest_entry["id"]
-        s_entry = scipy_by_id.get(matrix_id)
-        m_entry = moon_by_id.get(matrix_id)
-        if s_entry is None or m_entry is None:
-            failures.append(f"{matrix_id}: missing from one of the baseline files")
+        b_entry = baseline_by_id.get(matrix_id)
+        if b_entry is None:
+            failures.append(f"{matrix_id}: missing from {engine} baseline")
             continue
-        for engine, entry in (("scipy", s_entry), ("moonbit", m_entry)):
-            if entry.get("rows") != manifest_entry.get("rows"):
-                failures.append(f"{matrix_id}: {engine} row count mismatch")
-            if entry.get("cols") != manifest_entry.get("cols"):
-                failures.append(f"{matrix_id}: {engine} column count mismatch")
-            expected_nnz = manifest_entry.get("expanded_nnz")
-            actual_nnz = entry.get("nnz", entry.get("observed_nnz"))
-            if expected_nnz is not None and actual_nnz != expected_nnz:
-                failures.append(
-                    f"{matrix_id}: {engine} nnz {actual_nnz} != manifest {expected_nnz}"
-                )
-
-        if s_entry.get("spmv", {}).get("status") != "ok":
-            failures.append(f"{matrix_id}: SciPy SpMV did not complete")
-        if m_entry.get("spmv", {}).get("status") != "ok":
-            failures.append(f"{matrix_id}: MoonBit SpMV did not complete")
-        if (
-            s_entry.get("spmv", {}).get("status") == "ok"
-            and m_entry.get("spmv", {}).get("status") == "ok"
-        ):
-            diffs = spmv_differences(s_entry, m_entry)
-            if not diffs["indices_match"]:
-                failures.append(f"{matrix_id}: SpMV sample indices differ")
-            if diffs["sum_abs_diff"] > SPMV_RTOL * max(
-                1.0,
-                abs(s_entry["spmv"]["fingerprint"]["sum"]),
-                abs(m_entry["spmv"]["fingerprint"]["sum"]),
-            ):
-                failures.append(f"{matrix_id}: SpMV sum mismatch")
-            if diffs["norm_rel_diff"] > SPMV_RTOL:
-                failures.append(f"{matrix_id}: SpMV norm mismatch")
-            if diffs["sample_max_rel_diff"] > SPMV_RTOL:
-                failures.append(f"{matrix_id}: SpMV sample mismatch")
-
-        s_pcg = s_entry.get("pcg", {})
-        m_pcg = m_entry.get("pcg", {})
-        if s_pcg.get("status") != m_pcg.get("status"):
-            failures.append(
-                f"{matrix_id}: PCG applicability mismatch "
-                f"(scipy={s_pcg.get('status')}, moonbit={m_pcg.get('status')})"
-            )
-        elif s_pcg.get("status") == "ok":
-            s_res = s_pcg.get("final_relative_residual")
-            m_res = m_pcg.get("final_relative_residual")
-            if s_res is None or m_res is None:
-                failures.append(f"{matrix_id}: missing PCG residual")
-            else:
-                if s_res > PCG_RESIDUAL_LIMIT or m_res > PCG_RESIDUAL_LIMIT:
-                    failures.append(f"{matrix_id}: PCG residual exceeds tolerance")
-                if abs(s_res - m_res) > PCG_RESIDUAL_LIMIT:
-                    failures.append(f"{matrix_id}: PCG residual trajectories diverged")
-            s_sol = s_pcg.get("solution_fingerprint", {})
-            m_sol = m_pcg.get("solution_fingerprint", {})
-            if not s_sol.get("finite") or not m_sol.get("finite"):
-                failures.append(f"{matrix_id}: PCG solution is non-finite")
-            else:
-                norm_scale = max(
-                    1.0, abs(s_sol.get("norm2", 0.0)), abs(m_sol.get("norm2", 0.0))
-                )
-                norm_diff = abs(
-                    s_sol.get("norm2", 0.0) - m_sol.get("norm2", 0.0)
-                ) / norm_scale
-                sum_scale = max(
-                    1.0, abs(s_sol.get("sum", 0.0)), abs(m_sol.get("sum", 0.0))
-                )
-                sum_diff = abs(s_sol.get("sum", 0.0) - m_sol.get("sum", 0.0)) / sum_scale
-                if norm_diff > PCG_SOLUTION_RTOL or sum_diff > PCG_SOLUTION_RTOL:
-                    failures.append(f"{matrix_id}: PCG solution mismatch")
-
-        s_rcm = s_entry.get("rcm", {})
-        m_rcm = m_entry.get("rcm", {})
-        if s_rcm.get("status") != m_rcm.get("status"):
-            failures.append(f"{matrix_id}: RCM applicability mismatch")
-        elif s_rcm.get("status") == "ok":
-            if s_rcm.get("bandwidth_before") != m_rcm.get("bandwidth_before"):
-                failures.append(f"{matrix_id}: RCM original bandwidth mismatch")
-
-        sell = m_entry.get("sell_simd", {})
-        if sell.get("status") == "ok" and not sell.get("matches_spmv"):
-            failures.append(f"{matrix_id}: SELL SIMD result differs from CSR SpMV")
+        _validate_metadata(matrix_id, engine, manifest_entry, b_entry, failures)
+        s_entry = scipy_by_id.get(matrix_id)
+        if s_entry is None:
+            if scipy is not None:
+                failures.append(f"{matrix_id}: missing from one of the baseline files")
+            elif b_entry.get("spmv", {}).get("status") != "ok":
+                failures.append(f"{matrix_id}: {engine} SpMV did not complete")
+        else:
+            _validate_metadata(matrix_id, "scipy", manifest_entry, s_entry, failures)
+            _check_spmv(matrix_id, engine, s_entry, b_entry, failures)
+            _check_pcg(matrix_id, engine, s_entry, b_entry, failures)
+            _check_rcm(matrix_id, engine, s_entry, b_entry, failures)
+        _check_sell(matrix_id, engine, b_entry, failures)
     return failures
 
 
@@ -388,108 +458,9 @@ def validate_baselines(
     moonbit: dict[str, Any] | None,
     native: dict[str, Any] | None = None,
 ) -> list[str]:
-    failures = _validate_moonbit_vs_scipy(manifest, scipy, moonbit)
-    if native is None:
-        return failures
-    scipy_by_id = {entry["id"]: entry for entry in (scipy or {}).get("matrices", [])}
-    native_by_id = {entry["id"]: entry for entry in native.get("matrices", [])}
-
-    for manifest_entry in manifest["matrices"]:
-        matrix_id = manifest_entry["id"]
-        n_entry = native_by_id.get(matrix_id)
-        if n_entry is None:
-            failures.append(f"{matrix_id}: missing from native baseline")
-            continue
-        if n_entry.get("rows") != manifest_entry.get("rows"):
-            failures.append(f"{matrix_id}: native row count mismatch")
-        if n_entry.get("cols") != manifest_entry.get("cols"):
-            failures.append(f"{matrix_id}: native column count mismatch")
-        expected_nnz = manifest_entry.get("expanded_nnz")
-        actual_nnz = n_entry.get("nnz", n_entry.get("observed_nnz"))
-        if expected_nnz is not None and actual_nnz != expected_nnz:
-            failures.append(
-                f"{matrix_id}: native nnz {actual_nnz} != manifest {expected_nnz}"
-            )
-        if n_entry.get("spmv", {}).get("status") != "ok":
-            failures.append(f"{matrix_id}: native SpMV did not complete")
-
-        s_entry = scipy_by_id.get(matrix_id)
-        if s_entry is not None and s_entry.get("spmv", {}).get("status") == "ok":
-            if n_entry.get("spmv", {}).get("status") == "ok":
-                diffs = spmv_differences(s_entry, n_entry)
-                if not diffs["indices_match"]:
-                    failures.append(f"{matrix_id}: native SpMV sample indices differ")
-                if diffs["sum_abs_diff"] > SPMV_RTOL * max(
-                    1.0,
-                    abs(s_entry["spmv"]["fingerprint"]["sum"]),
-                    abs(n_entry["spmv"]["fingerprint"]["sum"]),
-                ):
-                    failures.append(f"{matrix_id}: native SpMV sum mismatch")
-                if diffs["norm_rel_diff"] > SPMV_RTOL:
-                    failures.append(f"{matrix_id}: native SpMV norm mismatch")
-                if diffs["sample_max_rel_diff"] > SPMV_RTOL:
-                    failures.append(f"{matrix_id}: native SpMV sample mismatch")
-
-            s_pcg = s_entry.get("pcg", {})
-            n_pcg = n_entry.get("pcg", {})
-            if s_pcg.get("status") != n_pcg.get("status"):
-                failures.append(
-                    f"{matrix_id}: native PCG applicability mismatch "
-                    f"(scipy={s_pcg.get('status')}, native={n_pcg.get('status')})"
-                )
-            elif s_pcg.get("status") == "ok":
-                s_res = s_pcg.get("final_relative_residual")
-                n_res = n_pcg.get("final_relative_residual")
-                if s_res is None or n_res is None:
-                    failures.append(f"{matrix_id}: missing native PCG residual")
-                else:
-                    if s_res > PCG_RESIDUAL_LIMIT or n_res > PCG_RESIDUAL_LIMIT:
-                        failures.append(
-                            f"{matrix_id}: native PCG residual exceeds tolerance"
-                        )
-                    if abs(s_res - n_res) > PCG_RESIDUAL_LIMIT:
-                        failures.append(
-                            f"{matrix_id}: native PCG residual diverged from SciPy"
-                        )
-                s_sol = s_pcg.get("solution_fingerprint", {})
-                n_sol = n_pcg.get("solution_fingerprint", {})
-                if not s_sol.get("finite") or not n_sol.get("finite"):
-                    failures.append(f"{matrix_id}: native PCG solution is non-finite")
-                else:
-                    norm_scale = max(
-                        1.0,
-                        abs(s_sol.get("norm2", 0.0)),
-                        abs(n_sol.get("norm2", 0.0)),
-                    )
-                    norm_diff = (
-                        abs(s_sol.get("norm2", 0.0) - n_sol.get("norm2", 0.0))
-                        / norm_scale
-                    )
-                    sum_scale = max(
-                        1.0,
-                        abs(s_sol.get("sum", 0.0)),
-                        abs(n_sol.get("sum", 0.0)),
-                    )
-                    sum_diff = (
-                        abs(s_sol.get("sum", 0.0) - n_sol.get("sum", 0.0))
-                        / sum_scale
-                    )
-                    if norm_diff > PCG_SOLUTION_RTOL or sum_diff > PCG_SOLUTION_RTOL:
-                        failures.append(f"{matrix_id}: native PCG solution mismatch")
-
-            s_rcm = s_entry.get("rcm", {})
-            n_rcm = n_entry.get("rcm", {})
-            if s_rcm.get("status") != n_rcm.get("status"):
-                failures.append(f"{matrix_id}: native RCM applicability mismatch")
-            elif s_rcm.get("status") == "ok":
-                if s_rcm.get("bandwidth_before") != n_rcm.get("bandwidth_before"):
-                    failures.append(
-                        f"{matrix_id}: native RCM original bandwidth mismatch"
-                    )
-
-        sell = n_entry.get("sell_simd", {})
-        if sell.get("status") == "ok" and not sell.get("matches_spmv"):
-            failures.append(f"{matrix_id}: native SELL SIMD differs from CSR SpMV")
+    failures = _validate_engine_vs_scipy(manifest, scipy, "moonbit", moonbit)
+    if native is not None:
+        failures.extend(_validate_engine_vs_scipy(manifest, scipy, "native", native))
     return failures
 
 
@@ -520,15 +491,7 @@ def build_environment_section(
     else:
         lines.append(f"- SciPy 基线：**{PENDING}**")
     if moonbit:
-        timestamp = moonbit.get("generated_at_epoch_ms")
-        timestamp_text = str(timestamp)
-        if timestamp is not None:
-            try:
-                timestamp_text = datetime.fromtimestamp(
-                    int(timestamp) / 1000.0, tz=timezone.utc
-                ).isoformat(timespec="seconds")
-            except (ValueError, OverflowError):
-                pass
+        timestamp_text = _format_epoch_ms(moonbit.get("generated_at_epoch_ms"))
         build_label = (
             f"（{moonbit.get('build')} 构建）" if moonbit.get("build") else ""
         )
@@ -540,15 +503,7 @@ def build_environment_section(
     else:
         lines.append(f"- MoonBit Wasm 基线：**{PENDING}**")
     if native:
-        timestamp = native.get("generated_at_epoch_ms")
-        timestamp_text = str(timestamp)
-        if timestamp is not None:
-            try:
-                timestamp_text = datetime.fromtimestamp(
-                    int(timestamp) / 1000.0, tz=timezone.utc
-                ).isoformat(timespec="seconds")
-            except (ValueError, OverflowError):
-                pass
+        timestamp_text = _format_epoch_ms(native.get("generated_at_epoch_ms"))
         build_label = (
             f"（{native.get('build')} 构建）" if native.get("build") else ""
         )
@@ -793,18 +748,8 @@ def build_analysis_section(
         "也不应预期其超过 SuiteSparse/BLAS/Fortran。"
     )
 
-    sell_ratios: list[float] = []
-    for entry in (moonbit or {}).get("matrices", []):
-        sell = entry.get("sell_simd", {})
-        csr_time = entry.get("spmv", {}).get("time_ms")
-        if sell.get("status") == "ok" and csr_time:
-            sell_ratios.append(sell["time_ms"] / csr_time)
-    native_sell_ratios: list[float] = []
-    for entry in (native or {}).get("matrices", []):
-        sell = entry.get("sell_simd", {})
-        csr_time = entry.get("spmv", {}).get("time_ms")
-        if sell.get("status") == "ok" and csr_time:
-            native_sell_ratios.append(sell["time_ms"] / csr_time)
+    sell_ratios = _sell_ratios((moonbit or {}).get("matrices", []))
+    native_sell_ratios = _sell_ratios((native or {}).get("matrices", []))
     if sell_ratios:
         sell_range = _ratio_range_text(sell_ratios, 2)
         low, high = min(sell_ratios), max(sell_ratios)
@@ -1185,20 +1130,10 @@ def build_report(
                 + "。"
             )
 
-        sell_ratios: list[float] = []
-        for entry in moonbit.get("matrices", []):
-            sell = entry.get("sell_simd", {})
-            spmv_time = entry.get("spmv", {}).get("time_ms")
-            if sell.get("status") == "ok" and spmv_time:
-                sell_ratios.append(sell["time_ms"] / spmv_time)
+        sell_ratios = _sell_ratios(moonbit.get("matrices", []))
         if sell_ratios:
             sell_range = _ratio_range_text(sell_ratios, 2)
-            native_sell_ratios: list[float] = []
-            for entry in (native or {}).get("matrices", []):
-                sell = entry.get("sell_simd", {})
-                spmv_time = entry.get("spmv", {}).get("time_ms")
-                if sell.get("status") == "ok" and spmv_time:
-                    native_sell_ratios.append(sell["time_ms"] / spmv_time)
+            native_sell_ratios = _sell_ratios((native or {}).get("matrices", []))
             native_sell_suffix = (
                 f"；Native release 上为 **{_ratio_range_text(native_sell_ratios, 2)}**"
                 if native_sell_ratios
