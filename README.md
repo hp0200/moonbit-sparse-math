@@ -1,6 +1,6 @@
 # moonbit-sparse-math
 [![CI](https://github.com/hp0200/moonbit-sparse-math/actions/workflows/ci.yml/badge.svg)](https://github.com/hp0200/moonbit-sparse-math/actions/workflows/ci.yml)
-[![mooncakes](https://img.shields.io/badge/mooncakes-v0.9.0-green)](https://mooncakes.io/docs/#/hp0200/moonbit-sparse-math)
+[![mooncakes](https://img.shields.io/badge/mooncakes-v0.10.0-green)](https://mooncakes.io/docs/#/hp0200/moonbit-sparse-math)
 
 📊 [SuiteSparse 真实矩阵性能实证报告](docs/PERFORMANCE_REPORT.md) — 同机对比 SciPy，并给出 Wasm release 与 Native release 实测
 
@@ -74,7 +74,7 @@ match matrix {
 `moonbit-sparse-math` 是基于 MoonBit 开发的高性能稀疏矩阵库，主打 Wasm 原生场景，聚焦有限元、偏微分方程、图计算、稀疏 AI 算子等工程场景。
 本库不重复造通用代数抽象，**作为 Luna-Flow（floating）生态的配套稀疏后端**，与现有稠密数值能力形成互补，补齐生态中缺失的稀疏矩阵运算与稀疏求解能力。
 
-当前版本为 **v0.9.0**，已覆盖 CSR / CSC / COO / Sell-C-σ 多格式存储、SpMV / SpGEMM、Cholesky 与 LDL^T 直接法、PCG / GMRES 迭代法、Lanczos / Arnoldi 稀疏特征值求解、CSV / Matrix Market I/O、双轨制求解 API、Hopcroft-Karp 结构秩判定、RCM 重排序、图格式互转、复数、Native 后端编译、Python/NumPy FFI 与 Wasm 零拷贝等能力。
+当前版本为 **v0.10.0**，已覆盖 CSR / CSC / COO / Sell-C-σ 多格式存储、SpMV / SpGEMM、Cholesky 与 LDL^T 直接法、PCG / GMRES 迭代法、Lanczos / Arnoldi 稀疏特征值求解、CSV / Matrix Market I/O、双轨制求解 API、Hopcroft-Karp 结构秩判定、RCM 重排序、图格式互转、复数、Native 后端编译、Python/NumPy FFI 与 Wasm 零拷贝等能力。
 
 ## 📁 项目结构
 | 路径 | 职责 |
@@ -159,7 +159,7 @@ match matrix {
 - [x] 多 Target CI（默认 / wasm-gc / js）、第三方 warning 精准过滤与棘轮式测试门禁
 - [x] Native 后端编译与测试（本机 Clang/LLD 实测 166/166，并纳入具备 `clang` / `gcc` 的 Linux CI runner）
 - [x] SciPy 真实矩阵 (`bcsstk01`) SpMV 外部基线对拍
-- [ ] SpGEMM SIMD / 基于 BSR 分块格式的 GPU 深度优化
+- [x] SpGEMM SPA 优化与 BSR 分块格式双向转换（CSR ↔ BSR；GPU 深度优化留待后续）
 - [x] [端侧医疗图像卷积与处理示例](examples/medical_convolution/)
 
 ## 🚀 性能基准测试 (Benchmark)

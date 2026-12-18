@@ -1,14 +1,22 @@
 # Changelog
 
-## [Unreleased]
+## [0.10.0] - 2026-12-18
 ### Added
+- Added symmetric indefinite `LDL^T` factorization (`ldlt_factor`, `ldlt_solve`, `LDLTSolver`) with 1x1/2x2 symmetric pivoting; zero or non-finite pivots, non-symmetric inputs and dimension errors return `Err` safely.
+- Added sparse eigensolvers: `lanczos_eigen` for extreme eigenpairs of symmetric matrices and `arnoldi_eigen` for Ritz value approximations of non-symmetric matrices.
+- Added the plugin architecture based on `LinearSolver` and `Preconditioner` traits, with `PCGSolver`, `GMRESSolver`, `CholeskySolver` and `LDLTSolver` adapters plus `IdentityPreconditioner` / `JacobiPreconditioner`.
 - Added CSV matrix I/O (`read_csv_matrix` / `write_csv_matrix`) with comma, semicolon and whitespace delimiter detection, comment/blank-line handling, dimension checks and non-finite value rejection.
-- Added a Python/NumPy FFI package under `tools/numpy_ffi/` that exports CSR SpMV and PCG over a flat C ABI for both Native `ctypes` and Wasm `wasmtime` callers.
+- Added a Python/NumPy FFI package under `tools/numpy_ffi/` that exports CSR SpMV and PCG over a flat C ABI for both Native `ctypes` and Wasm `wasmtime` callers, verified locally on both paths.
+- Added SuiteSparse real-matrix benchmarks covering SPD, symmetric indefinite, non-symmetric and rectangular matrices, with SciPy cross-checks and `docs/PERFORMANCE_REPORT.md`; added `test_data/native_baseline.json` on the four real matrices and extended the report with same-machine SciPy / Wasm release / Native release comparisons.
 - Added a Native build/test CI job and verified `moon check --target native` and `moon test --target native` (166/166) locally with Clang 22.1.8 / LLD.
-- Added `test_data/native_baseline.json` on the four SuiteSparse real matrices and extended `docs/PERFORMANCE_REPORT.md` with same-machine SciPy / Wasm release / Native release comparisons.
+- Added `.gitattributes` rules that keep external benchmark, oracle and report tooling in the repository for reproducibility while excluding it from GitHub's primary language statistics.
 
 ### Changed
+- **BREAKING**: Deprecated the legacy silent-failure behavior of `quick_solve`; validation, factorization and solver errors now propagate explicitly through `Result[Array[Double], SparseError]` instead of returning a zero vector.
 - Updated README and FFI documentation with reproducible Native and Wasm FFI commands and local verification results.
+
+### Verification
+- `moon test` passes 166/166 on the default and Native targets, and `moon check --deny-warn --target all` passes.
 
 ## [0.9.0] - 2026-12-12
 ### Added
