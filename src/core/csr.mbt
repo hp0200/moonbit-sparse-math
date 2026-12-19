@@ -44,6 +44,27 @@ pub fn[T : Eq] from_dense(
 }
 
 ///|
+/// Converts a rectangular dense matrix to CSR after validating row lengths.
+///
+/// Returns `Err(DimensionMismatch)` when the rows do not all have the same
+/// length. Empty matrices and consistently empty rows are accepted, and valid
+/// inputs produce the same result as the unchecked `from_dense` conversion.
+pub fn[T : Eq] from_dense_checked(
+  matrix : Array[Array[T]],
+  zero_val : T,
+) -> Result[SparseMatrix[T], SparseError] {
+  if matrix.length() > 0 {
+    let expected_cols = matrix[0].length()
+    for row = 1; row < matrix.length(); row = row + 1 {
+      if matrix[row].length() != expected_cols {
+        return Err(DimensionMismatch)
+      }
+    }
+  }
+  Ok(from_dense(matrix, zero_val))
+}
+
+///|
 pub fn[T] to_dense(csr : SparseMatrix[T], zero_val : T) -> Array[Array[T]] {
   let rows = csr.row_ptr.length() - 1
   let mut cols = 0
