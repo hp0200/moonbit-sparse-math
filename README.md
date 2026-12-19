@@ -109,7 +109,7 @@ match matrix {
 | `src/contracts.mbt` | C1-C6 运行时合约：格式保真、转置、置换、RCM、对称性与 PCG 后置条件 |
 | `src/contracts_proof/proof_contracts.mbt` / `.mbtp` | 独立 `FixedArray` 模型上的形式化证明证书，与生产 CSR 运行时合约分开记录 |
 | `harness/` | 6 类确定性语料 × 10 条代数性质测试，以及 `bcsstk01` 的 SciPy 外部基线对拍 |
-| `test/` | 核心、格式、算子、求解器、CSV 读写、Wasm、医疗卷积与回归测试，共 166 个测试 |
+| `test/` | 核心、格式、算子、求解器、CSV 读写、Wasm、医疗卷积与回归测试，共 165 个普通测试（另有 3 个 `@bench` benchmark） |
 | `tools/` | SciPy Oracle / 真实矩阵基准脚本、性能报告生成器、确定性变异测试与 Python/NumPy FFI 示例 |
 | `tools/numpy_ffi/` | 已实测的 Python/NumPy 互操作包：MoonBit 导出、C shim、Native `ctypes` 与 Wasm `wasmtime` 演示及 Pyodide 桥接说明 |
 | `examples/` | 浏览器端交互演示、可视化资源与医疗图像卷积 Wasm 示例 |
@@ -220,6 +220,14 @@ python tools/numpy_ffi/interop_demo.py --library _build/native/moonbit_sparse_ff
 ## 🧪 测试 & CI
 
 当前验证基线：`moon test` **166/166**、Harness small/medium 各 **60/60**、**4 goals proved**、变异测试 **52/52 killed（100%）**。
+
+### 测试口径说明
+
+- `moon test test`：**165/165**，仅运行 `test` 包的普通测试；`test/` 中 3 个 `@bench` benchmark 不计入普通测试数。
+- `moon test`（本库 native）：**166/166**，在 `test` 包基础上额外运行 `harness/external_baseline_test.mbt`。
+- CI workspace 的 `moon test`：**201/201**，`.github/actions/setup-moonbit-project/action.yml` 会生成 `moon.work`，将 `.mooncakes/Luna-Flow/luna-generic` 纳入 workspace，因此额外运行 Luna-Flow 依赖测试。
+
+> CI `build-and-test` job 的默认 `moon test` 输出为 201/201；`native` job 在相同 workspace 下当前显示 `200 passed, 0 failed, 1 unsupported`（unsupported 来自依赖测试），本库自身 native 测试口径仍为 166/166。
 
 ### CI 流水线
 

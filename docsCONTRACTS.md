@@ -52,8 +52,9 @@ $env:Z3PATH = '<path-to-z3.exe>'
 moon prove src/contracts_proof
 ```
 
-CI 若未配置 `Z3PATH`，只执行格式、类型检查与测试；`moon prove` 的 4 条 `proven`
-结果为本次本地、带 SMT solver 的实际输出。
+CI 的 `prove` job 会安装 Z3，并通过 `Z3PATH=/usr/bin/z3 moon prove src/contracts_proof`
+执行证明，同时校验至少 4 goals proved；上述 4 条 `proven` 结果既可在本地通过
+`Z3PATH` 复现，也由 CI 的独立 `prove` job 持续验证。
 
 ## 范围声明
 
