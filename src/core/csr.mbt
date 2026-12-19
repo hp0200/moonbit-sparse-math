@@ -73,30 +73,57 @@ pub fn[T] to_dense(csr : SparseMatrix[T], zero_val : T) -> Array[Array[T]] {
 }
 
 ///|
-fn[T] spmv_observed_columns(csr : SparseMatrix[T]) -> Int32 {
-  let rows = csr.row_ptr.length() - 1
-  let mut columns = 0
+/// Infers the number of stored columns from the largest column index.
+///
+/// `SparseMatrix` does not store a logical column count. A matrix without any
+/// stored column indices reports `0`; malformed indices are not modified or
+/// rejected by this read-only accessor.
+pub fn[T] cols(csr : SparseMatrix[T]) -> Int {
+  let mut max_col : Int32 = -1
   for col in csr.col_indices {
-    if col < 0 {
-      return -1
-    }
-    if col + 1 > columns {
-      columns = col + 1
+    if col > max_col {
+      max_col = col
     }
   }
-  if columns == 0 {
-    rows
+  if max_col < 0 {
+    0
   } else {
-    columns
+    (max_col + 1).to_int()
   }
 }
 
 ///|
 fn[T] spmv_input_valid(csr : SparseMatrix[T], x_len : Int32) -> Bool {
-  let rows = csr.row_ptr.length() - 1
-  let columns = spmv_observed_columns(csr)
-  if columns < 0 || x_len < columns {
+  if csr.row_ptr.length() == 0 {
     return false
+  }
+  if csr.values.length() != csr.col_indices.length() {
+    return false
+  }
+  let rows = csr.row_ptr.length() - 1
+  if csr.row_ptr[0] != 0 || csr.row_ptr[rows] != csr.values.length() {
+    return false
+  }
+  for row = 0; row < rows; row = row + 1 {
+    let start = csr.row_ptr[row]
+    let end = csr.row_ptr[row + 1]
+    if start < 0 || end < start || end > csr.values.length() {
+      return false
+    }
+  }
+  let mut observed_columns : Int32 = 0
+  for col in csr.col_indices {
+    if col < 0 || col >= x_len {
+      return false
+    }
+    if col + 1 > observed_columns {
+      observed_columns = col + 1
+    }
+  }
+  let columns = if observed_columns == 0 {
+    rows
+  } else {
+    observed_columns
   }
   x_len == rows || x_len == columns
 }
