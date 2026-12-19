@@ -9,7 +9,7 @@ test "demo" {
     [1.0, 3.0, 1.0],
     [0.0, 1.0, 2.0]
   ]
-  let csr = from_dense(dense_data)
+  let csr = from_dense(dense_data, 0.0)
   let is_safe = is_diagonally_dominant(csr)
   let inflow = [10.0, 20.0, 30.0]
   let prediction = spmv(csr, inflow).unwrap()
