@@ -105,15 +105,6 @@ fn facade_residual_norm(
 }
 
 ///|
-fn facade_pcg_error(message : String) -> @core.SparseError {
-  if message.contains("converge") {
-    @core.SparseError::NotConverged
-  } else {
-    @core.SparseError::NumericalBreakdown
-  }
-}
-
-///|
 fn facade_report(
   csr : @core.SparseMatrix[Double],
   b : Array[Double],
@@ -176,7 +167,8 @@ pub fn solve(
             ),
           )
         Err(cholesky_error) =>
-          match pcg_solve_with_iterations(csr, b, config.tol, config.max_iter) {
+          match
+            pcg_solve_typed_with_iterations(csr, b, config.tol, config.max_iter) {
             Ok((solution, iterations)) =>
               return Ok(
                 facade_report(
@@ -188,7 +180,8 @@ pub fn solve(
           }
       }
     }
-    match pcg_solve_with_iterations(csr, b, config.tol, config.max_iter) {
+    match
+      pcg_solve_typed_with_iterations(csr, b, config.tol, config.max_iter) {
       Ok((solution, iterations)) =>
         return Ok(
           facade_report(
@@ -196,7 +189,7 @@ pub fn solve(
             config,
           ),
         )
-      Err(message) => return Err(facade_pcg_error(message))
+      Err(error) => return Err(error)
     }
   }
 

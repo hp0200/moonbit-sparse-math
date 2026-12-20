@@ -29,6 +29,8 @@ pub fn numeric_cholesky(@core.SparseMatrix[Double]) -> Result[@core.SparseMatrix
 
 pub fn pcg_solve(@core.SparseMatrix[Double], Array[Double], Double, Int32) -> Result[Array[Double], String]
 
+pub fn pcg_solve_typed(@core.SparseMatrix[Double], Array[Double], Double, Int32) -> Result[Array[Double], @core.SparseError]
+
 pub fn quick_solve(Array[Array[Double]], Array[Double]) -> Result[Array[Double], @core.SparseError]
 
 pub fn solve(@core.SparseMatrix[Double], Array[Double], SolverConfig) -> Result[SolverReport, @core.SparseError]

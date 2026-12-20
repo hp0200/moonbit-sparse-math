@@ -239,6 +239,8 @@ fn pcg_solve_with_iterations(
 }
 
 ///|
+/// Compatibility entry point returning legacy string errors.
+/// New callers should prefer `pcg_solve_typed` for structured `SparseError` results.
 pub fn pcg_solve(
   a : @core.SparseMatrix[Double],
   b : Array[Double],
@@ -248,5 +250,190 @@ pub fn pcg_solve(
   match pcg_solve_with_iterations(a, b, tol, max_iter) {
     Ok((solution, _)) => Ok(solution)
     Err(message) => Err(message)
+  }
+}
+
+///|
+fn validate_pcg_input(
+  a : @core.SparseMatrix[Double],
+  b : Array[Double],
+  tol : Double,
+  max_iter : Int32,
+) -> Result[Int32, @core.SparseError] {
+  if !solver_is_finite(tol) || tol <= 0.0 || max_iter <= 0 {
+    return Err(@core.SparseError::NumericalBreakdown)
+  }
+  if a.row_ptr.length() == 0 {
+    return Err(@core.SparseError::NumericalBreakdown)
+  }
+  if a.values.length() != a.col_indices.length() {
+    return Err(@core.SparseError::NumericalBreakdown)
+  }
+  let rows = a.row_ptr.length() - 1
+  if b.length() != rows || rows == 0 {
+    return Err(@core.SparseError::DimensionMismatch)
+  }
+  if a.row_ptr[0] != 0 || a.row_ptr[rows] != a.values.length() {
+    return Err(@core.SparseError::NumericalBreakdown)
+  }
+  for row = 0; row < rows; row = row + 1 {
+    let start = a.row_ptr[row]
+    let end = a.row_ptr[row + 1]
+    if start < 0 || end < start || end > a.values.length() {
+      return Err(@core.SparseError::NumericalBreakdown)
+    }
+  }
+  for pos = 0; pos < a.values.length(); pos = pos + 1 {
+    let col = a.col_indices[pos]
+    if col < 0 || col >= rows {
+      return Err(@core.SparseError::DimensionMismatch)
+    }
+    if !solver_is_finite(a.values[pos]) {
+      return Err(@core.SparseError::NumericalBreakdown)
+    }
+  }
+  for value in b {
+    if !solver_is_finite(value) {
+      return Err(@core.SparseError::NumericalBreakdown)
+    }
+  }
+  Ok(rows)
+}
+
+///|
+fn pcg_solve_typed_with_iterations(
+  a : @core.SparseMatrix[Double],
+  b : Array[Double],
+  tol : Double,
+  max_iter : Int32,
+) -> Result[(Array[Double], Int32), @core.SparseError] {
+  let n = match validate_pcg_input(a, b, tol, max_iter) {
+    Ok(value) => value
+    Err(error) => return Err(error)
+  }
+  if is_structurally_singular(a) {
+    return Err(@core.SparseError::StructuralSingular)
+  }
+
+  let m_inv : Array[Double] = Array::make(n, 0.0)
+  for i = 0; i < n; i = i + 1 {
+    let mut diagonal_found = false
+    let mut diagonal = 0.0
+    for k = a.row_ptr[i]; k < a.row_ptr[i + 1]; k = k + 1 {
+      if a.col_indices[k] == i {
+        diagonal = a.values[k]
+        diagonal_found = true
+      }
+    }
+    if !diagonal_found || diagonal == 0.0 || !solver_is_finite(diagonal) {
+      return Err(@core.SparseError::NumericalBreakdown)
+    }
+    let inverse = 1.0 / diagonal
+    if !solver_is_finite(inverse) {
+      return Err(@core.SparseError::NumericalBreakdown)
+    }
+    m_inv[i] = inverse
+  }
+
+  let x : Array[Double] = Array::make(n, 0.0)
+  let r : Array[Double] = Array::make(n, 0.0)
+  let z : Array[Double] = Array::make(n, 0.0)
+  let p : Array[Double] = Array::make(n, 0.0)
+  for i = 0; i < n; i = i + 1 {
+    r[i] = b[i]
+    z[i] = m_inv[i] * r[i]
+    p[i] = z[i]
+  }
+
+  let b_norm_sq = dot_product(b, b)
+  if !solver_is_finite(b_norm_sq) {
+    return Err(@core.SparseError::NumericalBreakdown)
+  }
+  let scale = if b_norm_sq > 1.0 { b_norm_sq } else { 1.0 }
+  let threshold = tol * tol * scale
+  if !solver_is_finite(threshold) {
+    return Err(@core.SparseError::NumericalBreakdown)
+  }
+  let mut residual_sq = dot_product(r, r)
+  if !solver_is_finite(residual_sq) || residual_sq < 0.0 {
+    return Err(@core.SparseError::NumericalBreakdown)
+  }
+  let mut rz = dot_product(r, z)
+  if !solver_is_finite(rz) {
+    return Err(@core.SparseError::NumericalBreakdown)
+  }
+  let mut iter = 0
+  if residual_sq <= threshold {
+    return Ok((x, 0))
+  }
+  if rz <= 0.0 {
+    return Err(@core.SparseError::NumericalBreakdown)
+  }
+
+  while iter < max_iter {
+    let ap = match @core.spmv(a, p) {
+      Ok(value) => value
+      Err(_) => return Err(@core.SparseError::NumericalBreakdown)
+    }
+    let pap = dot_product(p, ap)
+    if !solver_is_finite(pap) || pap <= 0.0 {
+      return Err(@core.SparseError::NumericalBreakdown)
+    }
+    let alpha = rz / pap
+    if !solver_is_finite(alpha) {
+      return Err(@core.SparseError::NumericalBreakdown)
+    }
+    for i = 0; i < n; i = i + 1 {
+      x[i] = x[i] + alpha * p[i]
+      r[i] = r[i] - alpha * ap[i]
+    }
+    residual_sq = dot_product(r, r)
+    if !solver_is_finite(residual_sq) || residual_sq < 0.0 {
+      return Err(@core.SparseError::NumericalBreakdown)
+    }
+    iter = iter + 1
+    if residual_sq <= threshold {
+      return Ok((x, iter))
+    }
+
+    for i = 0; i < n; i = i + 1 {
+      z[i] = m_inv[i] * r[i]
+    }
+    let rz_new = dot_product(r, z)
+    if !solver_is_finite(rz_new) {
+      return Err(@core.SparseError::NumericalBreakdown)
+    }
+    if rz_new <= 0.0 {
+      return Err(@core.SparseError::NumericalBreakdown)
+    }
+    let beta = rz_new / rz
+    if !solver_is_finite(beta) {
+      return Err(@core.SparseError::NumericalBreakdown)
+    }
+    for i = 0; i < n; i = i + 1 {
+      p[i] = z[i] + beta * p[i]
+    }
+    rz = rz_new
+  }
+
+  Err(@core.SparseError::NotConverged)
+}
+
+///|
+/// Solves `A x = b` with Jacobi-preconditioned CG and structured errors.
+///
+/// Returns `NotConverged` when `max_iter` is exhausted, `StructuralSingular`
+/// for structurally singular patterns, `DimensionMismatch` for incompatible
+/// dimensions/column indices, and `NumericalBreakdown` for invalid parameters,
+/// non-finite values, or numerical failures.
+pub fn pcg_solve_typed(
+  a : @core.SparseMatrix[Double],
+  b : Array[Double],
+  tol : Double,
+  max_iter : Int32,
+) -> Result[Array[Double], @core.SparseError] {
+  match pcg_solve_typed_with_iterations(a, b, tol, max_iter) {
+    Ok((solution, _)) => Ok(solution)
+    Err(error) => Err(error)
   }
 }
