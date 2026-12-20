@@ -29,6 +29,8 @@ pub fn from_adjacency_list(Array[Array[Int32]]) -> Result[SparseMatrix[Double], 
 
 pub fn[T : @luna-generic.Ring] from_coo(CooMatrix[T]) -> SparseMatrix[T]
 
+pub fn[T : @luna-generic.Ring] from_coo_checked(CooMatrix[T]) -> Result[SparseMatrix[T], SparseError]
+
 pub fn[T : Eq] from_dense(Array[Array[T]], T) -> SparseMatrix[T]
 
 pub fn[T : Eq] from_dense_checked(Array[Array[T]], T) -> Result[SparseMatrix[T], SparseError]
