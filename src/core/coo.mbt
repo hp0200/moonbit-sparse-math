@@ -68,3 +68,31 @@ pub fn[T : @luna_generic.Ring] from_coo(coo : CooMatrix[T]) -> SparseMatrix[T] {
 
   SparseMatrix::{ values, col_indices, row_ptr, }
 }
+
+///|
+/// Validates COO coordinates before converting them to CSR.
+///
+/// `CooMatrix` carries explicit `rows` and `cols`, so this entry validates
+/// indices directly against those dimensions without inferring a column width.
+/// If the supplied dimensions themselves are wrong, this conversion cannot
+/// recover the missing logical shape. Valid inputs use the same duplicate
+/// merging and ordering as `from_coo`.
+pub fn[T : @luna_generic.Ring] from_coo_checked(
+  coo : CooMatrix[T],
+) -> Result[SparseMatrix[T], SparseError] {
+  if coo.rows < 0 || coo.cols < 0 {
+    return Err(DimensionMismatch)
+  }
+  if coo.values.length() != coo.row_indices.length() ||
+    coo.values.length() != coo.col_indices.length() {
+    return Err(DimensionMismatch)
+  }
+  for i = 0; i < coo.values.length(); i = i + 1 {
+    let row = coo.row_indices[i]
+    let col = coo.col_indices[i]
+    if row < 0 || row >= coo.rows || col < 0 || col >= coo.cols {
+      return Err(DimensionMismatch)
+    }
+  }
+  Ok(from_coo(coo))
+}
