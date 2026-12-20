@@ -35,24 +35,12 @@ pub fn PCGSolver::with_preconditioner(
 }
 
 ///|
-fn plugins_pcg_error(message : String) -> @core.SparseError {
-  if message.contains("converge") {
-    @core.SparseError::NotConverged
-  } else {
-    @core.SparseError::NumericalBreakdown
-  }
-}
-
-///|
 pub impl LinearSolver for PCGSolver with fn solve(
   self : PCGSolver,
   a : @core.SparseMatrix[Double],
   b : Array[Double],
 ) -> Result[Array[Double], @core.SparseError] {
-  match pcg_solve(a, b, self.tol, self.max_iter) {
-    Ok(solution) => Ok(solution)
-    Err(message) => Err(plugins_pcg_error(message))
-  }
+  pcg_solve_typed(a, b, self.tol, self.max_iter)
 }
 
 ///|
