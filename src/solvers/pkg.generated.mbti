@@ -29,7 +29,11 @@ pub fn numeric_cholesky(@core.SparseMatrix[Double]) -> Result[@core.SparseMatrix
 
 pub fn pcg_solve(@core.SparseMatrix[Double], Array[Double], Double, Int32) -> Result[Array[Double], String]
 
+pub fn pcg_solve_preconditioned_with_iterations(@core.SparseMatrix[Double], Array[Double], Double, Int32, &Preconditioner) -> Result[(Array[Double], Int32), @core.SparseError]
+
 pub fn pcg_solve_typed(@core.SparseMatrix[Double], Array[Double], Double, Int32) -> Result[Array[Double], @core.SparseError]
+
+pub fn pcg_solve_typed_with_preconditioner(@core.SparseMatrix[Double], Array[Double], Double, Int32, &Preconditioner) -> Result[Array[Double], @core.SparseError]
 
 pub fn quick_solve(Array[Array[Double]], Array[Double]) -> Result[Array[Double], @core.SparseError]
 
@@ -56,6 +60,16 @@ pub struct GMRESSolver {
 pub fn GMRESSolver::default() -> Self
 pub fn GMRESSolver::new(Double, Int32, Int32) -> Self
 pub impl LinearSolver for GMRESSolver
+
+pub struct ILU0Preconditioner {
+  n : Int32
+  row_ptr : Array[Int32]
+  col_indices : Array[Int32]
+  values : Array[Double]
+  diag_pos : Array[Int32]
+}
+pub fn ILU0Preconditioner::from_matrix(@core.SparseMatrix[Double]) -> Result[Self, @core.SparseError]
+pub impl Preconditioner for ILU0Preconditioner
 
 pub struct IdentityPreconditioner {
 }
@@ -92,6 +106,7 @@ pub struct PCGSolver {
 }
 pub fn PCGSolver::default() -> Self
 pub fn PCGSolver::new(Double, Int32) -> Self
+pub fn PCGSolver::solve_with_iterations(Self, @core.SparseMatrix[Double], Array[Double]) -> Result[(Array[Double], Int32), @core.SparseError]
 pub fn PCGSolver::with_preconditioner(Double, Int32, &Preconditioner) -> Self
 pub impl LinearSolver for PCGSolver
 
