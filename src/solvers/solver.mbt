@@ -437,3 +437,157 @@ pub fn pcg_solve_typed(
     Err(error) => Err(error)
   }
 }
+
+///|
+fn pcg_apply_preconditioner(
+  preconditioner : &Preconditioner,
+  residual : Array[Double],
+  n : Int32,
+  output : Array[Double],
+) -> Result[Unit, @core.SparseError] {
+  let applied = Preconditioner::apply(preconditioner, residual)
+  if applied.length() != n {
+    return Err(@core.SparseError::DimensionMismatch)
+  }
+  for i = 0; i < n; i = i + 1 {
+    let value = applied[i]
+    if !solver_is_finite(value) {
+      return Err(@core.SparseError::NumericalBreakdown)
+    }
+    output[i] = value
+  }
+  Ok(())
+}
+
+///|
+/// Solves `A x = b` with preconditioned CG using an explicit preconditioner,
+/// returning the solution and iteration count with structured errors.
+///
+/// The preconditioner is supplied by the caller (for example
+/// `JacobiPreconditioner`, `ILU0Preconditioner`, or `IdentityPreconditioner`).
+/// Invalid matrices, non-finite preconditioned residuals, non-positive search
+/// curvature, and iteration exhaustion are reported as `SparseError` values.
+pub fn pcg_solve_preconditioned_with_iterations(
+  a : @core.SparseMatrix[Double],
+  b : Array[Double],
+  tol : Double,
+  max_iter : Int32,
+  preconditioner : &Preconditioner,
+) -> Result[(Array[Double], Int32), @core.SparseError] {
+  let n = match validate_pcg_input(a, b, tol, max_iter) {
+    Ok(value) => value
+    Err(error) => return Err(error)
+  }
+  if is_structurally_singular(a) {
+    return Err(@core.SparseError::StructuralSingular)
+  }
+
+  let x = Array::make(n, 0.0)
+  let r = Array::make(n, 0.0)
+  let z = Array::make(n, 0.0)
+  let p = Array::make(n, 0.0)
+  for i = 0; i < n; i = i + 1 {
+    r[i] = b[i]
+  }
+  match pcg_apply_preconditioner(preconditioner, r, n, z) {
+    Ok(_) => ()
+    Err(error) => return Err(error)
+  }
+  for i = 0; i < n; i = i + 1 {
+    p[i] = z[i]
+  }
+
+  let b_norm_sq = dot_product(b, b)
+  if !solver_is_finite(b_norm_sq) {
+    return Err(@core.SparseError::NumericalBreakdown)
+  }
+  let scale = if b_norm_sq > 1.0 { b_norm_sq } else { 1.0 }
+  let threshold = tol * tol * scale
+  if !solver_is_finite(threshold) {
+    return Err(@core.SparseError::NumericalBreakdown)
+  }
+  let mut residual_sq = dot_product(r, r)
+  if !solver_is_finite(residual_sq) || residual_sq < 0.0 {
+    return Err(@core.SparseError::NumericalBreakdown)
+  }
+  let mut rz = dot_product(r, z)
+  if !solver_is_finite(rz) {
+    return Err(@core.SparseError::NumericalBreakdown)
+  }
+  let mut iter = 0
+  if residual_sq <= threshold {
+    return Ok((x, 0))
+  }
+  if rz <= 0.0 {
+    return Err(@core.SparseError::NumericalBreakdown)
+  }
+
+  while iter < max_iter {
+    let ap = match @core.spmv(a, p) {
+      Ok(value) => value
+      Err(_) => return Err(@core.SparseError::NumericalBreakdown)
+    }
+    let pap = dot_product(p, ap)
+    if !solver_is_finite(pap) || pap <= 0.0 {
+      return Err(@core.SparseError::NumericalBreakdown)
+    }
+    let alpha = rz / pap
+    if !solver_is_finite(alpha) {
+      return Err(@core.SparseError::NumericalBreakdown)
+    }
+    for i = 0; i < n; i = i + 1 {
+      x[i] = x[i] + alpha * p[i]
+      r[i] = r[i] - alpha * ap[i]
+    }
+    residual_sq = dot_product(r, r)
+    if !solver_is_finite(residual_sq) || residual_sq < 0.0 {
+      return Err(@core.SparseError::NumericalBreakdown)
+    }
+    iter = iter + 1
+    if residual_sq <= threshold {
+      return Ok((x, iter))
+    }
+
+    match pcg_apply_preconditioner(preconditioner, r, n, z) {
+      Ok(_) => ()
+      Err(error) => return Err(error)
+    }
+    let rz_new = dot_product(r, z)
+    if !solver_is_finite(rz_new) {
+      return Err(@core.SparseError::NumericalBreakdown)
+    }
+    if rz_new <= 0.0 {
+      return Err(@core.SparseError::NumericalBreakdown)
+    }
+    let beta = rz_new / rz
+    if !solver_is_finite(beta) {
+      return Err(@core.SparseError::NumericalBreakdown)
+    }
+    for i = 0; i < n; i = i + 1 {
+      p[i] = z[i] + beta * p[i]
+    }
+    rz = rz_new
+  }
+
+  Err(@core.SparseError::NotConverged)
+}
+
+///|
+/// Solves `A x = b` with preconditioned CG using an explicit preconditioner
+/// and structured errors. This is the preconditioned counterpart of
+/// `pcg_solve_typed`; the legacy Jacobi-only entry points are unchanged.
+pub fn pcg_solve_typed_with_preconditioner(
+  a : @core.SparseMatrix[Double],
+  b : Array[Double],
+  tol : Double,
+  max_iter : Int32,
+  preconditioner : &Preconditioner,
+) -> Result[Array[Double], @core.SparseError] {
+  match
+    pcg_solve_preconditioned_with_iterations(
+      a, b, tol, max_iter, preconditioner,
+    ) {
+    Ok((solution, _)) => Ok(solution)
+    Err(error) => Err(error)
+  }
+}

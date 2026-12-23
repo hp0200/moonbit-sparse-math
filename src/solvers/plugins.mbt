@@ -26,6 +26,10 @@ pub fn PCGSolver::default() -> PCGSolver {
 }
 
 ///|
+/// Creates a PCG solver that applies the supplied preconditioner on each
+/// iteration. Passing `JacobiPreconditioner` or `ILU0Preconditioner` selects
+/// that preconditioner, while `PCGSolver::new` and `PCGSolver::default` keep
+/// the legacy Jacobi behavior.
 pub fn PCGSolver::with_preconditioner(
   tol : Double,
   max_iter : Int32,
@@ -35,12 +39,37 @@ pub fn PCGSolver::with_preconditioner(
 }
 
 ///|
+/// Runs PCG with the configured preconditioner and returns the solution along
+/// with the iteration count. Without an explicit preconditioner this keeps the
+/// legacy Jacobi behavior of `PCGSolver` unchanged.
+pub fn PCGSolver::solve_with_iterations(
+  self : PCGSolver,
+  a : @core.SparseMatrix[Double],
+  b : Array[Double],
+) -> Result[(Array[Double], Int32), @core.SparseError] {
+  match self.precond {
+    Some(preconditioner) =>
+      pcg_solve_preconditioned_with_iterations(
+        a,
+        b,
+        self.tol,
+        self.max_iter,
+        preconditioner,
+      )
+    None => pcg_solve_typed_with_iterations(a, b, self.tol, self.max_iter)
+  }
+}
+
+///|
 pub impl LinearSolver for PCGSolver with fn solve(
   self : PCGSolver,
   a : @core.SparseMatrix[Double],
   b : Array[Double],
 ) -> Result[Array[Double], @core.SparseError] {
-  pcg_solve_typed(a, b, self.tol, self.max_iter)
+  match self.solve_with_iterations(a, b) {
+    Ok((solution, _)) => Ok(solution)
+    Err(error) => Err(error)
+  }
 }
 
 ///|
