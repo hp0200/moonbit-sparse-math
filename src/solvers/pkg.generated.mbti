@@ -9,6 +9,8 @@ import {
 // Values
 pub fn arnoldi_eigen(@core.SparseMatrix[Double], Int32, Int32, Double) -> Result[Array[@algebra.Complex], @core.SparseError]
 
+pub fn arnoldi_eigen_with_residuals(@core.SparseMatrix[Double], Int32, Int32, Double) -> Result[Array[ArnoldiRitzValue], @core.SparseError]
+
 pub fn build_elimination_tree(@core.SparseMatrix[Double]) -> Array[Int32]
 
 pub fn cg_solve(@core.SparseMatrix[Double], Array[Double], Double) -> Result[Array[Double], @core.SparseError]
@@ -20,6 +22,8 @@ pub fn gmres_solve(@core.SparseMatrix[Double], Array[Double], Int32, Double, Int
 pub fn is_structurally_singular(@core.SparseMatrix[Double]) -> Bool
 
 pub fn lanczos_eigen(@core.SparseMatrix[Double], Int32, Int32, Double) -> Result[Array[(Double, Array[Double])], @core.SparseError]
+
+pub fn lanczos_eigen_with_options(@core.SparseMatrix[Double], Int32, Int32, Double, LanczosOptions) -> Result[Array[LanczosEigenpair], @core.SparseError]
 
 pub fn ldlt_factor(@core.SparseMatrix[Double]) -> Result[LDLTFactors, @core.SparseError]
 
@@ -46,6 +50,12 @@ pub fn symbolic_cholesky(@core.SparseMatrix[Double]) -> Result[@core.SparseMatri
 // Errors
 
 // Types and methods
+pub(all) struct ArnoldiRitzValue {
+  value : @algebra.Complex
+  residual_norm : Double
+  converged : Bool
+}
+
 pub struct CholeskySolver {
 }
 pub fn CholeskySolver::default() -> Self
@@ -98,6 +108,20 @@ pub struct LDLTSolver {
 pub fn LDLTSolver::default() -> Self
 pub fn LDLTSolver::new() -> Self
 pub impl LinearSolver for LDLTSolver
+
+pub(all) struct LanczosEigenpair {
+  eigenvalue : Double
+  eigenvector : Array[Double]
+  residual_norm : Double
+  converged : Bool
+}
+
+pub(all) struct LanczosOptions {
+  seed : Int32
+  deflation : Bool
+}
+pub fn LanczosOptions::default() -> Self
+pub fn LanczosOptions::new(Int32, Bool) -> Self
 
 pub struct PCGSolver {
   tol : Double
