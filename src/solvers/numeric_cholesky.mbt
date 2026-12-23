@@ -18,6 +18,14 @@ pub fn numeric_cholesky(
     Ok(value) => value
     Err(error) => return Err(error)
   }
+  numeric_cholesky_from_pattern(a, pattern)
+}
+
+///|
+fn numeric_cholesky_from_pattern(
+  a : @core.SparseMatrix[Double],
+  pattern : @core.SparseMatrix[Double],
+) -> Result[@core.SparseMatrix[Double], @core.SparseError] {
   let n = pattern.row_ptr.length() - 1
   let values : Array[Double] = Array::make(pattern.values.length(), 0.0)
   let factor = @core.SparseMatrix::{
@@ -128,10 +136,20 @@ pub fn cholesky_solve(
     return Err(@core.SparseError::StructuralSingular)
   }
 
-  let factor = match numeric_cholesky(a) {
-    Ok(value) => value
-    Err(error) => return Err(error)
+  match cholesky_solve_ordered(a, b, n) {
+    Ok(solution) => Ok(solution)
+    Err(@core.SparseError::NumericalBreakdown) =>
+      cholesky_solve_natural(a, b, n)
+    Err(error) => Err(error)
   }
+}
+
+///|
+fn cholesky_solve_with_factor(
+  n : Int32,
+  factor : @core.SparseMatrix[Double],
+  b : Array[Double],
+) -> Result[Array[Double], @core.SparseError] {
   let y : Array[Double] = Array::make(n, 0.0)
   for row = 0; row < n; row = row + 1 {
     let start = factor.row_ptr[row]
