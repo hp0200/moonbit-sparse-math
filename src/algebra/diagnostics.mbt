@@ -83,13 +83,10 @@ pub fn is_symmetric(csr : @core.SparseMatrix[Double]) -> Bool {
 }
 
 ///|
-/// Checks whether a matrix is symmetric positive definite.
-///
-/// This implementation materializes the matrix as a dense lower-triangular
-/// Cholesky factor. It is intended as a structural/numerical pre-check, not as
-/// a large-scale factorization routine. Non-finite values, missing positive
-/// pivots, and non-symmetric matrices are rejected.
-pub fn is_positive_definite(csr : @core.SparseMatrix[Double]) -> Bool {
+const SPD_DENSE_CHECK_LIMIT : Int32 = 128
+
+///|
+fn is_positive_definite_dense(csr : @core.SparseMatrix[Double]) -> Bool {
   if !is_symmetric(csr) {
     return false
   }
@@ -133,6 +130,73 @@ pub fn is_positive_definite(csr : @core.SparseMatrix[Double]) -> Bool {
     }
   }
   true
+}
+
+///|
+/// Sparse sufficient SPD certification for large matrices.
+///
+/// A symmetric matrix with strictly positive diagonal entries that is strictly
+/// row diagonally dominant is positive definite by Gershgorin's theorem.
+/// This check is O(nnz + n) and allocates no n-by-n storage. A false result is
+/// conservative: it means either the matrix is not SPD or it was not certified
+/// by this lightweight condition.
+fn is_positive_definite_sparse(csr : @core.SparseMatrix[Double]) -> Bool {
+  let n = csr.row_ptr.length() - 1
+  let scale = diagnostics_scale(csr)
+  if scale < 0.0 {
+    return false
+  }
+  let tolerance = scale * 1.0e-12
+  for row = 0; row < n; row = row + 1 {
+    let mut diagonal = 0.0
+    let mut off_diagonal = 0.0
+    for position = csr.row_ptr[row]
+        position < csr.row_ptr[row + 1]
+        position = position + 1 {
+      let col = csr.col_indices[position]
+      let value = csr.values[position]
+      if col == row {
+        diagonal = diagonal + value
+      } else {
+        off_diagonal = off_diagonal + value.abs()
+      }
+    }
+    if diagonal.is_nan() ||
+      diagonal.is_inf() ||
+      off_diagonal.is_nan() ||
+      off_diagonal.is_inf() ||
+      diagonal <= tolerance ||
+      diagonal <= off_diagonal {
+      return false
+    }
+  }
+  true
+}
+
+///|
+/// Checks whether a matrix is symmetric positive definite.
+///
+/// For `n <= 128`, this preserves the existing dense Cholesky diagnostic using
+/// the same relative tolerance as before. For larger matrices it avoids the
+/// O(n^2) dense allocation and uses an O(nnz + n) conservative sparse check:
+/// symmetry, finite positive diagonal and strict row diagonal dominance are
+/// required to return `true`.
+///
+/// A large-matrix `false` is conservative: it does not distinguish a matrix
+/// that is definitely not SPD from an SPD matrix that is not diagonally
+/// dominant enough to be certified by this lightweight check. This package
+/// (`src/algebra`) cannot import `src/solvers` because the solver package
+/// already depends on algebra; reuse of sparse Cholesky/LDL^T here would create
+/// a dependency cycle.
+pub fn is_positive_definite(csr : @core.SparseMatrix[Double]) -> Bool {
+  let n = csr.row_ptr.length() - 1
+  if n <= SPD_DENSE_CHECK_LIMIT {
+    return is_positive_definite_dense(csr)
+  }
+  if !is_symmetric(csr) {
+    return false
+  }
+  is_positive_definite_sparse(csr)
 }
 
 ///|

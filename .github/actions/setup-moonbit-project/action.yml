@@ -6,6 +6,12 @@ runs:
   steps:
     - name: Setup MoonBit
       uses: hustcer/setup-moonbit@v1
+      with:
+        # Keep CI on the MoonBit toolchain verified with Luna-Flow/luna-generic.
+        # 1.0.0-rc3 crashes when linking Luna-Flow for wasm and promotes local
+        # deprecation warnings to errors under --deny-warn.
+        version: '1.0.0-rc2+ca74ebe6d'
+        core-version: '1.0.0-rc2+ca74ebe6d'
 
     - name: Read MoonBit version
       id: moon-version
