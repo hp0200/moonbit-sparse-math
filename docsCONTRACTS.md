@@ -1,62 +1,184 @@
 # 核心算法形式化验证合约
 
-本文件记录本次形式化验证工作的合约、运行时断言与机器证明结果。状态严格区分
-生产 API 的运行时检查与独立证明包中由 `moon prove` 验证的证书，不将模型证书
-等同于生产 CSR 实现已被自动证明。
+本文件记录核心算法的运行时合约、独立形式化证明证书、证明模型边界与已知不一致。
+状态严格区分：
 
-## 工具链与验证边界
+- **生产运行时合约**（`src/contracts.mbt`）：以 `contract_assert` 做运行时断言；
+  断言失败时打印 `contract violation: <message>` 并 `panic()`，不是机器证明。
+- **独立模型证书**（`src/contracts_proof/`）：由 `moon prove` 验证的 4 条 proof
+  goals；仅建模 `FixedArray<Int32>` / `Int32`，不能等同于生产 `SparseMatrix` /
+  CSR 实现已被机器证明。
 
-- 工具链：`moon 0.1.20261102`、`moonc v0.10.19+bee578715`。
-- 当前合约语法：`where { proof_require: ...; proof_ensure: result => ... }`。
-- 本机运行 `moon prove` 需要可用的 SMT solver；本次通过 `Z3PATH` 指向 Z3 5.3.3。
-- `moon prove` 当前不能直接对生产 CSR 使用的 `Array<T>` 建模，因此生产 API
-  采用运行时断言；独立证明包使用可建模的 `FixedArray<Int32>` 证书。
+## 工具链与证明模型边界
+
+- 本次审计工具链：`moon 0.1.20261207 (454d7df 2026-12-07)`、
+  `moonc v1.0.0-rc2+ca74ebe6d (2026-12-04)`、`moonrun 0.1.20261207`；
+  本次不涉及工具链升级。
+- 合约语法：`where { proof_require: ...; proof_ensure: result => ... }`；
+  循环不变式见 `proof_contracts.mbt` 内的
+  `where { proof_invariant: ...; proof_reasoning: ... }`。
+- 证明后端可建模的对象：
+  - `FixedArray<Int32>` 定长整数数组与 `Int32` 算术/比较；
+  - 一阶全称量词谓词（`src/contracts_proof/proof_contracts.mbtp` 中的
+    `proof_is_permutation`、`proof_identity_permutation_post`、`proof_same_values`）；
+  - 循环不变量与前置/后置条件：`moon prove` 调用 `moonc-prove` 生成 Why3
+    `.mlw` 目标，再由 SMT solver 求解（CI 通过 `Z3PATH=/usr/bin/z3` 使用 Z3）。
+- 证明后端当前不能可靠建模的对象：
+  - 生产 `SparseMatrix[T]` 的 `Array<T>` 动态数组（`row_ptr` / `col_indices` /
+    `values`）及其长度、分配与可变性语义；
+  - `Double` 浮点运算（舍入、NaN/Inf、相对容差）及迭代法收敛/数值行为；
+  - CSR 归一化（排序、重复列坐标合并、精确零剔除）、RCM 图遍历以及
+    `panic()` / `Result` 错误路径；
+  - `@core` / `@algebra` 具体算法实现与生产数据结构之间的精化（refinement）关系。
+- 因此 P1–P4 是 `FixedArray<Int32>` / `Int32` 独立模型上的机器证明证书，只覆盖
+  排列、带宽非负与恒等重排的基础论证；C1–C6 均保持 `unknown / runtime-only`。
 
 ## 合约清单
 
-| 合约 | 函数 / 证书 | 前置条件 | 后置条件 | 验证状态 | 备注 |
+| 合约 | 函数 / 证书 | 前置条件 | 后置条件 | 验证状态 | 实际实现与模型边界 |
 | --- | --- | --- | --- | --- | --- |
-| C1 格式转换保真 | `src/contracts.mbt::csr_to_coo` | 输入为合法 CSR | `result.rows/cols/nnz` 与原矩阵一致，坐标数组长度与值数组一致 | `unknown / runtime-only` | 生产实现使用 `contract_assert`；证明后端不支持 `Array<T>` |
-| C2 转置维度对偶 | `src/contracts.mbt::transpose` | 输入为合法 CSR | `result.rows == m.cols`、`result.cols == m.rows`、`result.nnz == m.nnz` | `unknown / runtime-only` | 生产实现使用 `contract_assert`；证明后端不支持 `Array<T>` |
-| C3 重排序置换正确性 | `src/contracts.mbt::permute` | `perm.length() == m.rows` 且 `is_permutation(perm)` | 行数、列数与非零数保持不变 | `unknown / runtime-only` | 生产实现使用 `contract_assert`；图排列不变量尚未被自动证明 |
-| C4 RCM 带宽不增 | `src/contracts.mbt::rcm` | 输入矩阵对称 | 返回值为排列，且 `bandwidth(permute(m, result)) <= bandwidth(m)` | `unknown / runtime-only` | 运行时断言覆盖完整后置条件；需 `Array` 级图不变量证明 |
-| C5 对称诊断无假阳性 | `src/contracts.mbt::is_symmetric` | 无 | 返回 `true` 时逐元素满足 `m[i,j] == m[j,i]`（运行时相对容差） | `unknown / runtime-only` | 返回 `true` 后逐项复核；尚未对生产存储自动证明 |
-| C6 PCG 前置/后置条件 | `src/contracts.mbt::pcg` | 对称正定，`b.length() == a.rows`，`x0.length() == a.rows` | 成功返回时 `iterations <= MAX_ITERATIONS` 且 `residual_norm >= 0.0` | `unknown / runtime-only` | 所有成功返回路径均由运行时断言检查；浮点迭代法超出当前证明后端模型 |
-| P1 恒等排列证书 | `src/contracts_proof::proof_identity_permutation` | `0 <= n` | 返回长度 `n` 的恒等排列 | `proven` | `FixedArray<Int32>` 模型；由 1 个 Why3/SMT 目标证明 |
-| P2 带宽非负证书 | `src/contracts_proof::proof_bandwidth_nonnegative` | 无 | 返回的非负绝对值最大值满足 `0 <= result` | `proven` | `FixedArray<Int32>` 模型；由 1 个 Why3/SMT 目标证明 |
-| P3 恒等重排保值证书 | `src/contracts_proof::proof_apply_identity` | 无 | 返回数组长度和逐元素值与原数组一致 | `proven` | `FixedArray<Int32>` 模型；由 1 个 Why3/SMT 目标证明 |
-| P4 对角零带宽证书 | `src/contracts_proof::proof_zero_bandwidth` | 无 | `result == 0` 且 `0 <= result` | `proven` | 对角模式带宽为 0；由 1 个 Why3/SMT 目标证明 |
+| C1 格式转换保真 | `src/contracts.mbt::csr_to_coo` | 输入为合法 CSR | `result.rows == contract_rows(m)`、`result.cols == contract_cols(m)`、`nnz` 与坐标数组长度一致 | `unknown / runtime-only` | 调用 `@core.to_coo` 后用 4 条 `contract_assert` 检查；证明后端不支持 `Array<T>`；零非零元矩阵存在列数推断冲突（见“已知断言与生产实现不一致”） |
+| C2 转置维度对偶 | `src/contracts.mbt::transpose` | 输入为合法 CSR | `contract_rows(result) == cols`、`contract_cols(result) == rows`、`contract_nnz(result) == nnz` | `unknown / runtime-only` | 调用 `@core.transpose` 后用 3 条 `contract_assert` 检查；证明后端不支持 `Array<T>`；零非零元或尾部空行矩阵存在形状推断冲突（见下） |
+| C3 重排序置换正确性 | `src/contracts.mbt::permute` | `perm.length() == rows` 且 `is_permutation(perm)` | 行数、列数与非零数与输入一致 | `unknown / runtime-only` | 前置条件与后置条件均为 `contract_assert`；调用 `@core.apply_ordering`；去重/去零使 nnz 断言可能 panic（见下）；图排列不变量未自动证明 |
+| C4 RCM 带宽不增 | `src/contracts.mbt::rcm` | 输入矩阵对称（`@algebra.is_symmetric`，失败时 panic） | 返回值为排列，且 `bandwidth(permute(m, result)) <= bandwidth(m)` | `unknown / runtime-only` | 运行时断言覆盖完整后置条件；内部调用 `permute`，继承 C3 归一化冲突；需 `Array` 级图不变量证明 |
+| C5 对称诊断无假阳性 | `src/contracts.mbt::is_symmetric` | 无 | 返回 `true` 时对 `0 <= row < rows`、`0 <= col < cols` 均满足 `contract_close(value_at(row, col), value_at(col, row))`（`1e-12` 相对容差） | `unknown / runtime-only` | 返回 `true` 后逐项运行时复核；全局与逐对局部容差口径存在差异（见下）；尚未对生产存储或浮点容差语义自动证明 |
+| C6 PCG 前置/后置条件 | `src/contracts.mbt::pcg` | SPD、`b.length() == a.rows`、`x0.length() == a.rows`、对角正性、`spmv` 可用 | 成功返回 `Ok` 时 `iterations <= MAX_ITERATIONS` 且 `residual_norm >= 0.0`；失败返回 `Err(String)` | `unknown / runtime-only` | 独立 PCG 实现；维度/SPD/对角/`spmv`/方向/迭代上限失败返回 `Err`，成功返回路径执行 2 条 `contract_assert`；浮点迭代语义超出证明后端模型 |
+| P1 恒等排列证书 | `src/contracts_proof::proof_identity_permutation` | `0 <= n` | 返回长度 `n` 且包含 `0..n-1` 的排列（`proof_identity_permutation_post`） | `proven` | `FixedArray<Int32>` 独立模型；由 1 个 Why3/SMT 目标证明；不等于生产 `Array` CSR 已证明 |
+| P2 带宽非负证书 | `src/contracts_proof::proof_bandwidth_nonnegative` | 无 | `0 <= result` | `proven` | `FixedArray<Int32>` 独立模型；由 1 个 Why3/SMT 目标证明；非生产 `bandwidth` 函数证明 |
+| P3 恒等重排保值证书 | `src/contracts_proof::proof_apply_identity` | 无 | 返回数组长度和逐元素值与原数组一致（`proof_same_values`） | `proven` | `FixedArray<Int32>` 独立模型；由 1 个 Why3/SMT 目标证明；非生产 `permute` 证明 |
+| P4 对角零带宽证书 | `src/contracts_proof::proof_zero_bandwidth` | 无 | `result == 0 && 0 <= result` | `proven` | `Int32` 标量模型；由 1 个 Why3/SMT 目标证明；非生产 `bandwidth` 证明 |
 
 ## 验证结果
 
-```text
-moon prove src/contracts_proof
-Succeeded: 4 goals proved
+当前证明包包含 4 条 proof goals，均属于上述 `FixedArray<Int32>` / `Int32` 独立模型。
+CI 的 `prove` job（`.github/workflows/ci.yml`）在 Ubuntu 上安装 Z3，执行：
 
-Summary:
-  1 of 1 packages proved
-  4 goals proved
+```bash
+Z3PATH=/usr/bin/z3 moon prove src/contracts_proof
 ```
 
-C1-C6 的生产函数仍以运行时断言保障；本次没有将其自动证明状态虚报为 `proven`。
-独立证明包的 4 个证书用于验证排列、带宽非负与恒等重排的基础论证，后续若证明
-后端支持 `Array<T>`，可将这些证书提升为生产 CSR 合约的直接证明。
+并解析输出中的 `N goals proved`，要求 `N >= 4`（门槛未降低）。本次对
+`src/contracts_proof` 生成的 WhyML 目标直接运行 `moonc-prove -prove-whyml`
+（Why3 + Z3 5.3.3）实测 proof report：
+
+```json
+{"result":"success","summary":{"valid":4,"invalid":0,"timeout":0,"oom":0,"step_limit":0,"unknown":0,"failure":0},"failures":[],"slow_goals":[]}
+```
+
+> 本地 Windows 环境说明：当前工具链（`moon 0.1.20261207`）的 `moon prove`
+> 客户端会把生成的 Why3 配置中的 `datadir`/`libdir` 写成 `//?/C:/...` 扩展路径，
+> Why3 harness 在创建目录时报 `anomaly: Unix.Unix_error(Unix.EINVAL, "mkdir", ...)`
+> 而失败。本次通过等价底层命令 `moonc-prove -prove-whyml` 对同一 `.mlw` 使用
+> 常规路径 Why3 配置与缓存 Z3 5.3.3 完成本地复算；该路径问题属于工具链 Windows
+> 行为，本次不升级工具链，CI Linux `moon prove` 流程与 4 goals 门槛保持不变。
+
+## 可建模 CSR 子集评估
+
+已按以下候选维度评估最小可建模 CSR 子集：固定长度索引、固定矩阵维度 / 固定非零元数、
+显式 CSR 合法性前置条件（`row_ptr` 单调、列索引范围、数组长度一致）、规范化后不变量
+（去重、去零）与证明模型的对齐方式。
+
+结论：**当前证明后端下不存在能够可靠建模且不引入不真实假设的生产 CSR 子集，本次
+不新增 proof goals，维持 4 条 `proven` 模型证书与 CI `>= 4` 门槛。** 原因：
+
+1. **存储表示不可忠实映射**：生产 `SparseMatrix[T]` 以 `Array<T>` 动态数组存储；
+   证明后端只支持 `FixedArray<Int32>`。把 `Array` 当作定长 `FixedArray` 需要额外
+   假设动态数组长度、可变性与别名语义一致，当前没有数组长度或可变性模型，属于
+   不真实假设。
+2. **固定维度 / 固定 nnz 不能覆盖实际布局**：`SparseMatrix` 不显式保存列数，
+   `to_coo` / `transpose` 从 `col_indices` 最大值推断列数，`contract_cols` 则在无列
+   时退回 `rows`；这种形状推断差异已导致 C1 / C2 在零非零元、尾部空行等边界上
+   失败（见下节），无法用固定维度模型消除。
+3. **规范化与不变量未对齐**：`apply_ordering` 会排序、合并重复列坐标并丢弃精确零，
+   而 C3 / C4 却断言 nnz 不变；在证明模型侧固定 `nnz` 或假设输入已规范化都会忽略
+   生产实现的实际行为，或把不一致藏进前提。
+4. **浮点与图算法超出模型**：C5 的相对容差、C6 的 PCG 浮点迭代与收敛、C4 的 RCM
+   图遍历均无法用 `Int32` / `FixedArray<Int32>` 模型表达。
+5. **只增加 `FixedArray` 辅助引理不能提升生产合约**：在独立模型上追加
+   `is_permutation` / 恒等重排 / 带宽非负的更多变体，不会证明任何 C1–C6 生产函数，
+   只会虚增 `proved` 目标数。
+
+后续若证明后端支持 `Array<T>` / 结构体 / 浮点模型，或提供生产 CSR 表示与形式模型
+之间经过验证的精化关系，再评估提升 P1–P4 与 C1–C6；在此之前保持 `runtime-only`
+记录，不夸大证明强度。
+
+## 已知断言与生产实现不一致（只记录，本次不修改生产代码）
+
+1. **C3 / C4 `permute` / `rcm` 的 nnz 断言与 `@core.apply_ordering` 归一化冲突**
+   - `apply_ordering`（`src/core/ordering.mbt`）会按新列排序、合并重复输出列（值相加），
+     并丢弃精确零（`if value != 0.0`）；对非法 perm 或 rectangular/invalid CSR 返回
+     `ordering_empty_matrix()`（`values = []`、`col_indices = []`、`row_ptr = [0]`）。
+   - `permute`（`src/contracts.mbt`）在调用后断言
+     `contract_nnz(result) == nnz`。输入若含重复列坐标、显式零存储值，或重复项相加
+     后为零，`apply_ordering` 输出的 nnz 会小于输入 `matrix.values.length()`，导致
+     断言失败并 `panic()`。
+   - `rcm` 为了计算后置带宽会调用 `permute(matrix, result)`，因此同样受该归一化差异
+     影响；此外 `apply_ordering` 只接受方阵，而独立的 `permute` 合约并未显式断言
+     方阵或 CSR 结构合法性。
+   - 现有 `test/contracts_test.mbt` 仅使用无重复坐标、无显式零的规范矩阵，未暴露该
+     边界；后续需统一合约语义（记录归一化后的 nnz 或明确输入规范）并补测试（不在
+     本次 PR 修改）。
+
+2. **C1 `csr_to_coo` 对零非零元矩阵的列数推断冲突**
+   - `@core.to_coo`（`src/core/coo.mbt`）以 `max(col_indices) + 1` 推断列数；
+     `col_indices` 为空时 `cols = 0`。
+   - `contract_cols`（`src/contracts.mbt`）在没有任何列时返回 `rows`。
+   - 对 `n × n`（`n > 0`）且无存储条目的矩阵，`contract_cols` 返回 `n`，而
+     `@core.to_coo` 返回 `cols = 0`，C1 断言 `result.cols == cols` 失败
+     （`0 != n`）并 `panic()`。已有 `test/csr_spmv_validation_test.mbt` 断言
+     `@core.cols(zero) == 0`，印证 core 与合约辅助函数的口径不同。
+
+3. **C2 `transpose` 的形状推断冲突**
+   - `@core.transpose`（`src/core/csr.mbt`）同样以 `max(col_indices) + 1` 计算新
+     行数（无列时为 0），只按存储坐标构造 `t_row_ptr` / `t_col_indices`，不保留
+     尾部空行或逻辑列数。
+   - 对零非零元方阵，`contract_rows(result) = 0`，而
+     `contract_cols(matrix) = n`，C2 第一条断言失败；对尾部空行矩阵（最后一个非空
+     原始行号小于 `rows - 1`），`contract_cols(result) < rows`，C2 的列数断言失败。
+     本质上只要存储推断形状与逻辑维度不同，C2 断言即可能 panic。
+   - 后续若需修复，可考虑为 CSR 显式携带维度，或统一 `contract_cols` 与 core 的
+     推断规则（不在本次 PR 修改）。
+
+4. **`contract_assert` 的 panic 语义与混合错误路径**
+   - `contract_assert`（`src/contracts.mbt`）失败时打印 `contract violation: <message>`
+     后调用 `panic()`，不是可恢复的 `Result::Err`。C1–C5 断言及 C4 的对称性前置条件
+     失败都会 panic。
+   - C6 `pcg` 对维度不匹配、非 SPD、非正对角、`spmv` 失败、预条件残差或搜索方向非正、
+     迭代上限达到等情况返回 `Err(String)`；仅成功返回路径使用 2 条 `contract_assert`。
+     因此调用方无法把所有合约失败统一按 `Result` 处理。
+   - C4 内部调用 `permute`、C6 内部调用 `is_symmetric` / `is_positive_definite`，
+     这些嵌套调用也可能触发上述断言或 panic；本次仅记录，不改生产语义。
+
+5. **C5 对称诊断的容差口径差异**
+   - `@algebra.is_symmetric`（`src/algebra/diagnostics.mbt`）使用以全矩阵最大存储幅值为
+     基准的全局容差 `scale * 1e-12`，并把绝对值不超过该容差的存储项视作缺失
+     （`continue`）。
+   - `contract_close`（`src/contracts.mbt`）使用逐对比较的局部容差
+     `1e-12 * max(1, |left|, |right|)`；C5 在 `is_symmetric` 返回 `true` 后用该局部容差
+     逐元素复核全部 `rows × cols`。
+   - 当矩阵最大幅值远大于某个非对称小项时，`@algebra.is_symmetric` 可能按全局容差返回
+     `true`，而 C5 的局部容差断言失败并 `panic()`。本次仅记录该口径差异，不修改诊断或
+     容差定义。
 
 ## 复现命令
 
 ```powershell
-moon fmt --check src/contracts.mbt src/contracts_proof test/contracts_test.mbt
-moon check
+# 类型与单元测试
+moon check --deny-warn
+moon check --target all
 moon test
+moon test test
+
+# 形式化证明（Linux/CI：需要 Z3；门槛 >= 4 goals proved）
 $env:Z3PATH = '<path-to-z3.exe>'
 moon prove src/contracts_proof
 ```
 
 CI 的 `prove` job 会安装 Z3，并通过 `Z3PATH=/usr/bin/z3 moon prove src/contracts_proof`
-执行证明，同时校验至少 4 goals proved；上述 4 条 `proven` 结果既可在本地通过
-`Z3PATH` 复现，也由 CI 的独立 `prove` job 持续验证。
+执行证明，同时校验至少 `4 goals proved`。上述 4 条 `proven` 结果由 CI 的独立 `prove`
+job 在 Linux/Z3 环境持续校验；本次文档与状态同步不减少证明目标、不降低门槛。
 
 ## 范围声明
 
-本次变更仅涉及代码、测试、证明与合约文档，不包含申报书、参赛材料或其他提案
-文档的修改。
+本次变更仅涉及合约文档、验证文档与 README 的状态同步，不修改生产代码、证明目标、
+测试代码、CI 门槛或性能报告。
