@@ -150,10 +150,9 @@ fn pcg_solve_with_iterations(
   tol : Double,
   max_iter : Int32,
 ) -> Result[(Array[Double], Int32), String] {
-  let n = b.length()
-  let rows = a.row_ptr.length() - 1
-  if n == 0 || n != rows {
-    return Err("Matrix is singular or dimension mismatch")
+  let n = match validate_pcg_input(a, b, tol, max_iter) {
+    Ok(value) => value
+    Err(error) => return Err(pcg_legacy_error_message(error))
   }
 
   let m_inv : Array[Double] = Array::make(n, 0.0)
@@ -241,6 +240,8 @@ fn pcg_solve_with_iterations(
 ///|
 /// Compatibility entry point returning legacy string errors.
 /// New callers should prefer `pcg_solve_typed` for structured `SparseError` results.
+/// Input validation is shared with `pcg_solve_typed`, so malformed CSR inputs
+/// return `Err` instead of panicking.
 pub fn pcg_solve(
   a : @core.SparseMatrix[Double],
   b : Array[Double],
@@ -250,6 +251,16 @@ pub fn pcg_solve(
   match pcg_solve_with_iterations(a, b, tol, max_iter) {
     Ok((solution, _)) => Ok(solution)
     Err(message) => Err(message)
+  }
+}
+
+///|
+fn pcg_legacy_error_message(error : @core.SparseError) -> String {
+  match error {
+    @core.SparseError::DimensionMismatch => "Dimension mismatch"
+    @core.SparseError::NumericalBreakdown => "Numerical breakdown"
+    @core.SparseError::StructuralSingular => "Matrix is structurally singular"
+    @core.SparseError::NotConverged => "Did not converge"
   }
 }
 
