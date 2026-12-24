@@ -225,6 +225,118 @@ pub fn ill_conditioned(n : Int32) -> @core.SparseMatrix[Double] {
 }
 
 ///|
+/// Builds a deterministic symmetric indefinite matrix with alternating-sign
+/// diagonal dominance and a symmetric band.
+pub fn symmetric_indefinite(
+  n : Int32,
+  seed : Int32,
+) -> @core.SparseMatrix[Double] {
+  if n <= 0 {
+    return @core.from_dense([], 0.0)
+  }
+  let state = corpus_seed_state(seed)
+  let dense : Array[Array[Double]] = []
+  for _row = 0; _row < n; _row = _row + 1 {
+    dense.push(Array::make(n, 0.0))
+  }
+  for row = 0; row < n; row = row + 1 {
+    let magnitude = 1.0 + corpus_random_unit(state)
+    dense[row][row] = if row % 2 == 0 { magnitude } else { -magnitude }
+    if row > 0 {
+      let value = 0.15 + corpus_random_unit(state) * 0.25
+      dense[row][row - 1] = value
+      dense[row - 1][row] = value
+    }
+  }
+  @core.from_dense(dense, 0.0)
+}
+
+///|
+/// Builds a symmetric tridiagonal matrix with a tiny trailing diagonal pivot,
+/// representing a near-singular boundary case for property checks.
+pub fn near_singular(n : Int32, seed : Int32) -> @core.SparseMatrix[Double] {
+  if n <= 0 {
+    return @core.from_dense([], 0.0)
+  }
+  let state = corpus_seed_state(seed)
+  let dense : Array[Array[Double]] = []
+  for _row = 0; _row < n; _row = _row + 1 {
+    dense.push(Array::make(n, 0.0))
+  }
+  for row = 0; row < n; row = row + 1 {
+    dense[row][row] = if row == n - 1 {
+      1.0e-12
+    } else {
+      1.0 + corpus_random_unit(state)
+    }
+    if row > 0 {
+      let value = 0.01 + corpus_random_unit(state) * 0.02
+      dense[row][row - 1] = value
+      dense[row - 1][row] = value
+    }
+  }
+  @core.from_dense(dense, 0.0)
+}
+
+///|
+/// Builds a small matrix from COO input containing duplicate coordinates
+/// (including an explicit zero contribution) to exercise merge semantics.
+pub fn duplicate_coordinates(seed : Int32) -> @core.SparseMatrix[Double] {
+  let state = corpus_seed_state(seed)
+  let base = 0.5 + corpus_random_unit(state)
+  let coo = @core.CooMatrix::{
+    values: [base, base * 0.5, 2.0, 0.0, 1.5, 1.5, -0.5],
+    row_indices: [0, 0, 0, 1, 1, 2, 2],
+    col_indices: [0, 0, 1, 1, 1, 2, 2],
+    rows: 3,
+    cols: 3,
+  }
+  @core.from_coo(coo)
+}
+
+///|
+/// Returns the 0x0 empty matrix representation.
+pub fn empty_matrix() -> @core.SparseMatrix[Double] {
+  @core.from_dense([], 0.0)
+}
+
+///|
+/// Builds a square matrix with deterministic empty rows while keeping the
+/// observed column span equal to `n`.
+pub fn empty_rows(n : Int32, seed : Int32) -> @core.SparseMatrix[Double] {
+  if n <= 0 {
+    return @core.from_dense([], 0.0)
+  }
+  let state = corpus_seed_state(seed)
+  let dense : Array[Array[Double]] = []
+  for row = 0; row < n; row = row + 1 {
+    let values = Array::make(n, 0.0)
+    if row % 2 == 1 || row == n - 1 {
+      values[row] = 1.0 + corpus_random_unit(state)
+      if row > 0 {
+        values[row - 1] = 0.25
+      }
+    }
+    dense.push(values)
+  }
+  @core.from_dense(dense, 0.0)
+}
+
+///|
+/// Builds a square matrix with zero stored nonzeros (`values` and
+/// `col_indices` are empty, `row_ptr` has `n + 1` zeros).
+pub fn zero_nonzeros(n : Int32) -> @core.SparseMatrix[Double] {
+  if n <= 0 {
+    return @core.from_dense([], 0.0)
+  }
+  let dense : Array[Array[Double]] = []
+  for _row = 0; _row < n; _row = _row + 1 {
+    dense.push(Array::make(n, 0.0))
+  }
+  @core.from_dense(dense, 0.0)
+}
+
+///|
 /// Returns the deterministic corpus used by the property runner.
 pub fn corpus(scale : String, seed : Int32) -> Array[CorpusCase] {
   let values : Array[CorpusCase] = []
@@ -250,6 +362,28 @@ pub fn corpus(scale : String, seed : Int32) -> Array[CorpusCase] {
       name: "ill_conditioned",
       matrix: ill_conditioned(5),
     })
+    values.push(CorpusCase::{
+      name: "rectangular",
+      matrix: random_sparse(5, 3, 0.45, seed + 5),
+    })
+    values.push(CorpusCase::{
+      name: "symmetric_indefinite",
+      matrix: symmetric_indefinite(5, seed + 6),
+    })
+    values.push(CorpusCase::{
+      name: "near_singular",
+      matrix: near_singular(5, seed + 7),
+    })
+    values.push(CorpusCase::{
+      name: "duplicate_coordinates",
+      matrix: duplicate_coordinates(seed + 8),
+    })
+    values.push(CorpusCase::{ name: "empty_matrix", matrix: empty_matrix(), })
+    values.push(CorpusCase::{
+      name: "empty_rows",
+      matrix: empty_rows(5, seed + 9),
+    })
+    values.push(CorpusCase::{ name: "zero_nonzeros", matrix: zero_nonzeros(4), })
   } else if scale == "medium" {
     values.push(CorpusCase::{
       name: "random_sparse",
@@ -272,6 +406,28 @@ pub fn corpus(scale : String, seed : Int32) -> Array[CorpusCase] {
       name: "ill_conditioned",
       matrix: ill_conditioned(9),
     })
+    values.push(CorpusCase::{
+      name: "rectangular",
+      matrix: random_sparse(9, 5, 0.3, seed + 5),
+    })
+    values.push(CorpusCase::{
+      name: "symmetric_indefinite",
+      matrix: symmetric_indefinite(9, seed + 6),
+    })
+    values.push(CorpusCase::{
+      name: "near_singular",
+      matrix: near_singular(9, seed + 7),
+    })
+    values.push(CorpusCase::{
+      name: "duplicate_coordinates",
+      matrix: duplicate_coordinates(seed + 8),
+    })
+    values.push(CorpusCase::{ name: "empty_matrix", matrix: empty_matrix(), })
+    values.push(CorpusCase::{
+      name: "empty_rows",
+      matrix: empty_rows(9, seed + 9),
+    })
+    values.push(CorpusCase::{ name: "zero_nonzeros", matrix: zero_nonzeros(6), })
   }
   values
 }

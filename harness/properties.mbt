@@ -358,6 +358,19 @@ pub fn spgemm_identity(
 pub fn transpose_involution(
   matrix : @core.SparseMatrix[Double],
 ) -> Result[Unit, String] {
+  if matrix.col_indices.length() == 0 {
+    // SparseMatrix stores no logical column count; a matrix with zero stored
+    // entries has no column span for transpose to preserve. Verify the
+    // canonical empty result instead of comparing an inferred shape.
+    let double_transpose = @core.transpose(@core.transpose(matrix))
+    if double_transpose.values.length() != 0 ||
+      double_transpose.col_indices.length() != 0 {
+      return Err(
+        "transpose_involution: zero-stored-entry matrix produced stored values after double transpose",
+      )
+    }
+    return Ok(())
+  }
   let double_transpose = @core.transpose(@core.transpose(matrix))
   property_compare_sparse_to_dense(
     "transpose_involution",
