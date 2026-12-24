@@ -1,0 +1,342 @@
+///|
+fn malformed_empty_storage() -> @core.SparseMatrix[Double] {
+  @core.SparseMatrix::{ values: [], col_indices: [], row_ptr: [], }
+}
+
+///|
+fn malformed_length_mismatch() -> @core.SparseMatrix[Double] {
+  @core.SparseMatrix::{
+    values: [1.0, 2.0],
+    col_indices: [0],
+    row_ptr: [0, 1, 2],
+  }
+}
+
+///|
+fn malformed_non_monotonic() -> @core.SparseMatrix[Double] {
+  @core.SparseMatrix::{
+    values: [1.0, 2.0],
+    col_indices: [0, 1],
+    row_ptr: [0, 2, 1, 2],
+  }
+}
+
+///|
+fn malformed_wrong_start() -> @core.SparseMatrix[Double] {
+  @core.SparseMatrix::{ values: [1.0], col_indices: [0], row_ptr: [1, 1], }
+}
+
+///|
+fn malformed_negative_column() -> @core.SparseMatrix[Double] {
+  @core.SparseMatrix::{ values: [1.0], col_indices: [-1], row_ptr: [0, 1], }
+}
+
+///|
+fn malformed_out_of_range_column() -> @core.SparseMatrix[Double] {
+  @core.SparseMatrix::{ values: [1.0], col_indices: [2], row_ptr: [0, 1], }
+}
+
+///|
+fn malformed_non_finite() -> @core.SparseMatrix[Double] {
+  @core.from_dense([[4.0, 0.0 / 0.0], [1.0, 3.0]], 0.0)
+}
+
+///|
+fn malformed_zero_diagonal() -> @core.SparseMatrix[Double] {
+  @core.from_dense([[0.0, 1.0], [1.0, 0.0]], 0.0)
+}
+
+///|
+fn malformed_non_finite_diagonal() -> @core.SparseMatrix[Double] {
+  @core.from_dense([[0.0 / 0.0, 1.0], [1.0, 3.0]], 0.0)
+}
+
+///|
+fn malformed_duplicate_coordinate() -> @core.SparseMatrix[Double] {
+  @core.SparseMatrix::{
+    values: [1.0, 2.0, 3.0],
+    col_indices: [0, 0, 1],
+    row_ptr: [0, 2, 3],
+  }
+}
+
+///|
+fn malformed_rhs_for(matrix : @core.SparseMatrix[Double]) -> Array[Double] {
+  let rows = if matrix.row_ptr.length() > 0 {
+    matrix.row_ptr.length() - 1
+  } else {
+    0
+  }
+  let rhs = Array::make(rows, 1.0)
+  rhs
+}
+
+///|
+fn malformed_expect_sparse_err(
+  result : Result[Array[Double], @core.SparseError],
+  label : String,
+) -> Unit raise {
+  match result {
+    Err(_) => ()
+    Ok(_) => fail("expected Err for malformed input: \{label}")
+  }
+}
+
+///|
+test "malformed input: pcg_solve_typed and pcg_solve reject malformed CSR safely" {
+  let cases : Array[(String, @core.SparseMatrix[Double])] = [
+    ("empty_storage", malformed_empty_storage()),
+    ("length_mismatch", malformed_length_mismatch()),
+    ("non_monotonic", malformed_non_monotonic()),
+    ("wrong_start", malformed_wrong_start()),
+    ("negative_column", malformed_negative_column()),
+    ("out_of_range_column", malformed_out_of_range_column()),
+    ("non_finite", malformed_non_finite()),
+    ("zero_diagonal", malformed_zero_diagonal()),
+  ]
+  for item in cases {
+    let (label, matrix) = item
+    let rhs = malformed_rhs_for(matrix)
+    malformed_expect_sparse_err(
+      @solvers.pcg_solve_typed(matrix, rhs, 1.0e-10, 10),
+      label,
+    )
+  }
+  let valid = @core.from_dense([[4.0, 1.0], [1.0, 3.0]], 0.0)
+  malformed_expect_sparse_err(
+    @solvers.pcg_solve_typed(valid, [1.0], 1.0e-10, 10),
+    "rhs_dimension_mismatch",
+  )
+  malformed_expect_sparse_err(
+    @solvers.pcg_solve_typed(valid, [1.0, 2.0], 0.0, 10),
+    "zero_tol",
+  )
+  malformed_expect_sparse_err(
+    @solvers.pcg_solve_typed(valid, [1.0, 2.0], 1.0e-10, 0),
+    "zero_max_iter",
+  )
+
+  match @solvers.pcg_solve(malformed_empty_storage(), [], 1.0e-10, 10) {
+    Err(_) => ()
+    Ok(_) => fail("legacy pcg_solve accepted empty malformed storage")
+  }
+  match @solvers.pcg_solve(malformed_zero_diagonal(), [1.0, 1.0], 1.0e-10, 10) {
+    Err(_) => ()
+    Ok(_) => fail("legacy pcg_solve accepted zero diagonal")
+  }
+  match @solvers.pcg_solve(valid, [1.0], 1.0e-10, 10) {
+    Err(_) => ()
+    Ok(_) => fail("legacy pcg_solve accepted mismatched right-hand side")
+  }
+}
+
+///|
+test "malformed input: gmres_solve rejects malformed CSR and parameters" {
+  let cases : Array[(String, @core.SparseMatrix[Double])] = [
+    ("empty_storage", malformed_empty_storage()),
+    ("length_mismatch", malformed_length_mismatch()),
+    ("non_monotonic", malformed_non_monotonic()),
+    ("wrong_start", malformed_wrong_start()),
+    ("negative_column", malformed_negative_column()),
+    ("out_of_range_column", malformed_out_of_range_column()),
+    ("non_finite", malformed_non_finite()),
+  ]
+  for item in cases {
+    let (label, matrix) = item
+    let rhs = malformed_rhs_for(matrix)
+    malformed_expect_sparse_err(
+      @solvers.gmres_solve(matrix, rhs, 2, 1.0e-10, 20),
+      label,
+    )
+  }
+  let valid = @core.from_dense([[4.0, 1.0], [0.0, 3.0]], 0.0)
+  malformed_expect_sparse_err(
+    @solvers.gmres_solve(valid, [1.0], 2, 1.0e-10, 20),
+    "rhs_dimension_mismatch",
+  )
+  malformed_expect_sparse_err(
+    @solvers.gmres_solve(valid, [1.0, 2.0], 0, 1.0e-10, 20),
+    "zero_restart",
+  )
+  malformed_expect_sparse_err(
+    @solvers.gmres_solve(valid, [1.0, 2.0], 2, 0.0, 20),
+    "zero_tol",
+  )
+  malformed_expect_sparse_err(
+    @solvers.gmres_solve(valid, [1.0, 2.0], 2, 1.0e-10, 0),
+    "zero_max_iter",
+  )
+}
+
+///|
+test "malformed input: Cholesky and LDLT reject malformed CSR and vectors" {
+  let cholesky_cases : Array[(String, @core.SparseMatrix[Double])] = [
+    ("empty_storage", malformed_empty_storage()),
+    ("length_mismatch", malformed_length_mismatch()),
+    ("non_monotonic", malformed_non_monotonic()),
+    ("wrong_start", malformed_wrong_start()),
+    ("negative_column", malformed_negative_column()),
+  ]
+  for item in cholesky_cases {
+    let (label, matrix) = item
+    let rhs = malformed_rhs_for(matrix)
+    malformed_expect_sparse_err(
+      @solvers.cholesky_solve(matrix, rhs),
+      "cholesky:\{label}",
+    )
+    let ldlt_err = match @solvers.ldlt_solve(matrix, rhs) {
+      Err(_) => false
+      Ok(_) => true
+    }
+    assert_false(ldlt_err)
+  }
+  let valid = @core.from_dense([[4.0, 1.0], [1.0, 3.0]], 0.0)
+  malformed_expect_sparse_err(
+    @solvers.cholesky_solve(valid, [1.0]),
+    "cholesky:rhs_dimension_mismatch",
+  )
+  malformed_expect_sparse_err(
+    @solvers.cholesky_solve(valid, [0.0 / 0.0, 1.0]),
+    "cholesky:non_finite_rhs",
+  )
+
+  let ldlt_cases : Array[(String, @core.SparseMatrix[Double])] = [
+    ("empty_storage", malformed_empty_storage()),
+    ("length_mismatch", malformed_length_mismatch()),
+    ("non_monotonic", malformed_non_monotonic()),
+    ("wrong_start", malformed_wrong_start()),
+    ("negative_column", malformed_negative_column()),
+    ("non_finite", malformed_non_finite()),
+  ]
+  for item in ldlt_cases {
+    let (label, matrix) = item
+    match @solvers.ldlt_factor(matrix) {
+      Err(_) => ()
+      Ok(_) => fail("ldlt_factor accepted malformed input: \{label}")
+    }
+  }
+  let non_symmetric = @core.from_dense([[1.0, 2.0], [0.0, 1.0]], 0.0)
+  match @solvers.ldlt_factor(non_symmetric) {
+    Err(_) => ()
+    Ok(_) => fail("ldlt_factor accepted non-symmetric matrix")
+  }
+  match @solvers.ldlt_solve(valid, [1.0]) {
+    Err(_) => ()
+    Ok(_) => fail("ldlt_solve accepted mismatched right-hand side")
+  }
+}
+
+///|
+test "malformed input: structural rank returns safe fallback without panic" {
+  let cases : Array[(String, @core.SparseMatrix[Double])] = [
+    ("empty_storage", malformed_empty_storage()),
+    ("length_mismatch", malformed_length_mismatch()),
+    ("non_monotonic", malformed_non_monotonic()),
+    ("wrong_start", malformed_wrong_start()),
+    ("negative_column", malformed_negative_column()),
+  ]
+  for item in cases {
+    let (_label, matrix) = item
+    assert_eq(@solvers.structural_rank(matrix), 0)
+    assert_true(@solvers.is_structurally_singular(matrix))
+  }
+}
+
+///|
+test "malformed input: Jacobi and ILU(0) preconditioners reject malformed CSR" {
+  let jacobi_cases : Array[(String, @core.SparseMatrix[Double])] = [
+    ("empty_storage", malformed_empty_storage()),
+    ("length_mismatch", malformed_length_mismatch()),
+    ("non_monotonic", malformed_non_monotonic()),
+    ("wrong_start", malformed_wrong_start()),
+    ("negative_column", malformed_negative_column()),
+    ("out_of_range_column", malformed_out_of_range_column()),
+    ("non_finite_diagonal", malformed_non_finite_diagonal()),
+    ("zero_diagonal", malformed_zero_diagonal()),
+  ]
+  for item in jacobi_cases {
+    let (label, matrix) = item
+    match @solvers.JacobiPreconditioner::from_matrix(matrix) {
+      Err(_) => ()
+      Ok(_) => fail("JacobiPreconditioner accepted malformed input: \{label}")
+    }
+  }
+  let ilu_cases : Array[(String, @core.SparseMatrix[Double])] = [
+    ("empty_storage", malformed_empty_storage()),
+    ("length_mismatch", malformed_length_mismatch()),
+    ("non_monotonic", malformed_non_monotonic()),
+    ("wrong_start", malformed_wrong_start()),
+    ("negative_column", malformed_negative_column()),
+    ("out_of_range_column", malformed_out_of_range_column()),
+    ("non_finite", malformed_non_finite()),
+    ("zero_diagonal", malformed_zero_diagonal()),
+    ("duplicate_coordinate", malformed_duplicate_coordinate()),
+  ]
+  for item in ilu_cases {
+    let (label, matrix) = item
+    match @solvers.ILU0Preconditioner::from_matrix(matrix) {
+      Err(_) => ()
+      Ok(_) => fail("ILU0Preconditioner accepted malformed input: \{label}")
+    }
+  }
+  let zero = @core.from_dense([[0.0, 0.0], [0.0, 0.0]], 0.0)
+  match @solvers.ILU0Preconditioner::from_matrix(zero) {
+    Err(_) => ()
+    Ok(_) => fail("ILU0Preconditioner accepted zero matrix with no diagonal")
+  }
+}
+
+///|
+test "malformed input: conversion and sparse-op entry points return Err" {
+  match @core.from_dense_checked([[1.0, 2.0], [3.0]], 0.0) {
+    Err(_) => ()
+    Ok(_) => fail("from_dense_checked accepted ragged dense input")
+  }
+  let bad_coo = @core.CooMatrix::{
+    values: [1.0],
+    row_indices: [2],
+    col_indices: [0],
+    rows: 2,
+    cols: 2,
+  }
+  match @core.from_coo_checked(bad_coo) {
+    Err(_) => ()
+    Ok(_) => fail("from_coo_checked accepted out-of-range COO row")
+  }
+  let a = @core.from_dense([[1.0, 0.0], [0.0, 2.0]], 0.0)
+  let b = @core.from_dense([[1.0, 0.0, 0.0]], 0.0)
+  match @ops.add(a, b) {
+    Err(_) => ()
+    Ok(_) => fail("add accepted mismatched matrix dimensions")
+  }
+  match @ops.elementwise_mul(a, b) {
+    Err(_) => ()
+    Ok(_) => fail("elementwise_mul accepted mismatched matrix dimensions")
+  }
+  match @ops.diag_scale(a, [1.0]) {
+    Err(_) => ()
+    Ok(_) => fail("diag_scale accepted mismatched diagonal length")
+  }
+  match @ops.get_row_slice(a, -1, 1) {
+    Err(_) => ()
+    Ok(_) => fail("get_row_slice accepted negative start")
+  }
+  match @ops.get_row_slice(a, 0, 3) {
+    Err(_) => ()
+    Ok(_) => fail("get_row_slice accepted end beyond row count")
+  }
+  match @ops.get_row_slice(a, 2, 1) {
+    Err(_) => ()
+    Ok(_) => fail("get_row_slice accepted inverted bounds")
+  }
+  match @ops.matmul(a, b) {
+    Err(@core.SparseError::DimensionMismatch) => ()
+    Err(_) => fail("unexpected matmul error for dimension mismatch")
+    Ok(_) => fail("matmul accepted mismatched operands")
+  }
+  match @core.spmv(malformed_negative_column(), [1.0]) {
+    Err(@core.SparseError::DimensionMismatch) => ()
+    Err(_) => fail("unexpected spmv error for negative column index")
+    Ok(_) => fail("spmv accepted negative column index")
+  }
+}

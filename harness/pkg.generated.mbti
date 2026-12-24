@@ -19,6 +19,12 @@ pub fn diagonal_dominance_check(@core.SparseMatrix[Double]) -> Result[Unit, Stri
 
 pub fn diagonal_dominant(Int32, Int32) -> @core.SparseMatrix[Double]
 
+pub fn duplicate_coordinates(Int32) -> @core.SparseMatrix[Double]
+
+pub fn empty_matrix() -> @core.SparseMatrix[Double]
+
+pub fn empty_rows(Int32, Int32) -> @core.SparseMatrix[Double]
+
 pub fn execute(Int32, String) -> Result[PropertyReport, String]
 
 pub fn format_roundtrip_coo(@core.SparseMatrix[Double]) -> Result[Unit, String]
@@ -26,6 +32,8 @@ pub fn format_roundtrip_coo(@core.SparseMatrix[Double]) -> Result[Unit, String]
 pub fn format_roundtrip_csc(@core.SparseMatrix[Double]) -> Result[Unit, String]
 
 pub fn ill_conditioned(Int32) -> @core.SparseMatrix[Double]
+
+pub fn near_singular(Int32, Int32) -> @core.SparseMatrix[Double]
 
 pub fn random_sparse(Int32, Int32, Double, Int32) -> @core.SparseMatrix[Double]
 
@@ -57,11 +65,15 @@ pub fn spmv_linearity(@core.SparseMatrix[Double]) -> Result[Unit, String]
 
 pub fn spmv_zero_vector(@core.SparseMatrix[Double]) -> Result[Unit, String]
 
+pub fn symmetric_indefinite(Int32, Int32) -> @core.SparseMatrix[Double]
+
 pub fn symmetric_positive_definite(Int32, Int32) -> @core.SparseMatrix[Double]
 
 pub fn symmetry_consistency(@core.SparseMatrix[Double]) -> Result[Unit, String]
 
 pub fn transpose_involution(@core.SparseMatrix[Double]) -> Result[Unit, String]
+
+pub fn zero_nonzeros(Int32) -> @core.SparseMatrix[Double]
 
 // Errors
 
