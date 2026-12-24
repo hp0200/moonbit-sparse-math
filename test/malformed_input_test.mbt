@@ -340,3 +340,72 @@ test "malformed input: conversion and sparse-op entry points return Err" {
     Ok(_) => fail("spmv accepted negative column index")
   }
 }
+
+///|
+fn malformed_tail_out_of_bounds() -> @core.SparseMatrix[Double] {
+  @core.SparseMatrix::{ values: [1.0], col_indices: [0], row_ptr: [0, 2], }
+}
+
+///|
+fn malformed_non_finite_inf() -> @core.SparseMatrix[Double] {
+  @core.from_dense([[4.0, 1.0 / 0.0], [1.0, 3.0]], 0.0)
+}
+
+///|
+fn malformed_expect_legacy_pcg_err(
+  result : Result[Array[Double], String],
+  expected_message : String,
+  label : String,
+) -> Unit raise {
+  match result {
+    Err(message) => assert_eq(message, expected_message)
+    Ok(_) => fail("expected legacy pcg_solve Err for \{label}")
+  }
+}
+
+///|
+test "malformed input: legacy pcg_solve rejects malformed CSR with semantic strings" {
+  let cases : Array[(String, @core.SparseMatrix[Double], String)] = [
+    ("non_monotonic", malformed_non_monotonic(), "Numerical breakdown"),
+    ("wrong_start", malformed_wrong_start(), "Numerical breakdown"),
+    (
+      "tail_out_of_bounds",
+      malformed_tail_out_of_bounds(),
+      "Numerical breakdown",
+    ),
+    ("length_mismatch", malformed_length_mismatch(), "Numerical breakdown"),
+    ("empty_row_ptr", malformed_empty_storage(), "Numerical breakdown"),
+    ("negative_column", malformed_negative_column(), "Dimension mismatch"),
+    (
+      "out_of_range_column",
+      malformed_out_of_range_column(),
+      "Dimension mismatch",
+    ),
+    ("non_finite_nan", malformed_non_finite(), "Numerical breakdown"),
+    ("non_finite_inf", malformed_non_finite_inf(), "Numerical breakdown"),
+  ]
+  for item in cases {
+    let (label, matrix, expected) = item
+    let rhs = malformed_rhs_for(matrix)
+    malformed_expect_legacy_pcg_err(
+      @solvers.pcg_solve(matrix, rhs, 1.0e-10, 10),
+      expected,
+      label,
+    )
+  }
+  let valid = @core.from_dense([[4.0, 1.0], [1.0, 3.0]], 0.0)
+  malformed_expect_legacy_pcg_err(
+    @solvers.pcg_solve(valid, [0.0 / 0.0, 7.0], 1.0e-10, 20),
+    "Numerical breakdown",
+    "rhs_nan",
+  )
+  malformed_expect_legacy_pcg_err(
+    @solvers.pcg_solve(valid, [1.0 / 0.0, 7.0], 1.0e-10, 20),
+    "Numerical breakdown",
+    "rhs_inf",
+  )
+  let solution = @solvers.pcg_solve(valid, [6.0, 7.0], 1.0e-10, 20).unwrap()
+  assert_eq(solution.length(), 2)
+  assert_true((solution[0] - 1.0).abs() < 1.0e-8)
+  assert_true((solution[1] - 2.0).abs() < 1.0e-8)
+}
