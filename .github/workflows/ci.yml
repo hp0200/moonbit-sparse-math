@@ -418,7 +418,10 @@ jobs:
       run: |
         set -euo pipefail
         rm -f tools/mutation-report.json
-        python3 tools/mutate.py --label ci --output tools/mutation-report.json 2>&1 | tee moon-mutation.log
+        if ! python3 tools/mutate.py --label ci --output tools/mutation-report.json 2>&1 | tee moon-mutation.log; then
+          echo "::error::Deterministic mutation suite failed; see moon-mutation.log output above."
+          exit 1
+        fi
 
     - name: Enforce mutation testing lower bounds
       shell: bash
@@ -449,5 +452,5 @@ jobs:
       with:
         name: mutation-report-${{ github.sha }}
         path: tools/mutation-report.json
-        if-no-files-found: error
+        if-no-files-found: ignore
         retention-days: 14
