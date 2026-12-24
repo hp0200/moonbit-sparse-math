@@ -415,6 +415,43 @@ fn real_bench_spmv_json(
 }
 
 ///|
+fn real_bench_trajectory_json(
+  iterations : Array[Int32],
+  residuals : Array[Double],
+) -> @json.Json {
+  let total = iterations.length()
+  let max_points = 256
+  let indices : Array[Int32] = []
+  if total <= max_points {
+    for index = 0; index < total; index = index + 1 {
+      indices.push(index)
+    }
+  } else {
+    for sample = 0; sample < max_points; sample = sample + 1 {
+      let index = sample * (total - 1) / (max_points - 1)
+      if indices.length() == 0 || indices[indices.length() - 1] != index {
+        indices.push(index)
+      }
+    }
+  }
+  let points : Array[@json.Json] = []
+  for index in indices {
+    points.push(
+      @json.Json::object({
+        "iteration": real_bench_int_json(iterations[index]),
+        "relative_residual": real_bench_double_json(residuals[index]),
+      }),
+    )
+  }
+  let last_iteration = if total > 0 { iterations[total - 1] } else { 0 }
+  @json.Json::object({
+    "total_iterations": real_bench_int_json(last_iteration),
+    "sampled": @json.Json::boolean(total > max_points),
+    "points": @json.Json::array(points),
+  })
+}
+
+///|
 fn real_bench_pcg_json(
   csr : @core.SparseMatrix[Double],
   spec : RealBenchMatrixSpec,
@@ -436,23 +473,32 @@ fn real_bench_pcg_json(
     })
   }
   let b = real_bench_vector(spec.rows)
+  let trace_iterations : Array[Int32] = []
+  let trace_residuals : Array[Double] = []
   let started = @env.now()
-  let solved = @solvers.pcg_solve(
+  let solved = @solvers.pcg_solve_typed_with_callback(
     csr,
     b,
     REAL_BENCH_PCG_TOL,
     REAL_BENCH_PCG_MAX_ITER,
+    info => {
+      trace_iterations.push(info.iteration)
+      trace_residuals.push(info.relative_residual)
+    },
   )
   let elapsed_ms = (@env.now() - started).to_double()
   match solved {
-    Err(message) =>
+    Err(error) =>
       @json.Json::object({
         "status": @json.Json::string("failed"),
         "time_ms": real_bench_double_json(elapsed_ms),
         "tol": real_bench_double_json(REAL_BENCH_PCG_TOL),
         "max_iter": real_bench_int_json(REAL_BENCH_PCG_MAX_ITER),
         "preconditioner": @json.Json::string("jacobi"),
-        "error": @json.Json::string(message),
+        "error": @json.Json::string(real_bench_sparse_error_label(error)),
+        "trajectory": real_bench_trajectory_json(
+          trace_iterations, trace_residuals,
+        ),
       })
     Ok(solution) => {
       let residual = match real_bench_relative_residual(csr, solution, b) {
@@ -474,6 +520,11 @@ fn real_bench_pcg_json(
         residual <= 1.0e-6
       let memory_bytes = real_bench_csr_storage_bytes(csr) +
         b.length().to_int64() * 6L * 8L
+      let iteration_count = if trace_iterations.length() > 0 {
+        trace_iterations[trace_iterations.length() - 1]
+      } else {
+        0
+      }
       @json.Json::object({
         "status": if converged {
           @json.Json::string("ok")
@@ -484,8 +535,11 @@ fn real_bench_pcg_json(
         "tol": real_bench_double_json(REAL_BENCH_PCG_TOL),
         "max_iter": real_bench_int_json(REAL_BENCH_PCG_MAX_ITER),
         "preconditioner": @json.Json::string("jacobi"),
-        "iterations": @json.Json::null(),
+        "iterations": real_bench_int_json(iteration_count),
         "final_relative_residual": real_bench_double_json(residual),
+        "trajectory": real_bench_trajectory_json(
+          trace_iterations, trace_residuals,
+        ),
         "solution_fingerprint": real_bench_fingerprint_json(fingerprint),
         "memory_estimate_bytes": real_bench_int64_json(memory_bytes),
         "memory_method": @json.Json::string("analytical_working_set"),
@@ -841,7 +895,7 @@ pub fn real_bench_generate(
         "||r|| <= tol * max(||b||, 1) (library pcg_solve threshold)",
       ),
       "trajectory_note": @json.Json::string(
-        "public pcg_solve hides per-iteration history; baseline records timing and independently verified final residual",
+        "pcg_solve_typed_with_callback records the per-iteration recursive relative residual trajectory; legacy pcg_solve remains available without callback",
       ),
     }),
     "memory": @json.Json::object({

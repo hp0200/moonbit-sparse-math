@@ -125,12 +125,13 @@ fn gmres_update_solution(
 /// without meeting that threshold, and `NumericalBreakdown` for invalid
 /// inputs, non-finite values, Arnoldi breakdown, or a singular least-squares
 /// system.
-fn gmres_solve_with_iterations(
+fn gmres_solve_core(
   a : @core.SparseMatrix[Double],
   b : Array[Double],
   restart : Int32,
   tol : Double,
   max_iter : Int32,
+  callback : (SolverIteration) -> Unit,
 ) -> Result[(Array[Double], Int32), @core.SparseError] {
   let n = match gmres_validate(a, b, restart, tol, max_iter) {
     Ok(value) => value
@@ -152,6 +153,7 @@ fn gmres_solve_with_iterations(
   if !gmres_is_finite(b_norm) {
     return Err(@core.SparseError::NumericalBreakdown)
   }
+  gmres_emit_iteration(callback, 0, b_norm, b_norm)
   if b_norm <= GMRES_BREAKDOWN_EPS {
     return Ok((x, 0))
   }
@@ -250,6 +252,12 @@ fn gmres_solve_with_iterations(
         !gmres_is_finite(transformed_rhs[current + 1]) {
         return Err(@core.SparseError::NumericalBreakdown)
       }
+      gmres_emit_iteration(
+        callback,
+        total_iterations,
+        transformed_rhs[current + 1].abs(),
+        b_norm,
+      )
 
       basis_size = current + 1
       if transformed_rhs[current + 1].abs() / b_norm <= tol {
@@ -326,6 +334,58 @@ pub fn gmres_solve(
   max_iter : Int32,
 ) -> Result[Array[Double], @core.SparseError] {
   match gmres_solve_with_iterations(a, b, restart, tol, max_iter) {
+    Ok((solution, _)) => Ok(solution)
+    Err(error) => Err(error)
+  }
+}
+
+///|
+fn gmres_emit_iteration(
+  callback : (SolverIteration) -> Unit,
+  iteration : Int32,
+  residual_norm : Double,
+  b_norm : Double,
+) -> Unit {
+  let relative_residual = if b_norm > 0.0 {
+    residual_norm / b_norm
+  } else {
+    0.0
+  }
+  callback(SolverIteration::{ iteration, residual_norm, relative_residual, })
+}
+
+///|
+fn gmres_solve_with_iterations(
+  a : @core.SparseMatrix[Double],
+  b : Array[Double],
+  restart : Int32,
+  tol : Double,
+  max_iter : Int32,
+) -> Result[(Array[Double], Int32), @core.SparseError] {
+  gmres_solve_core(a, b, restart, tol, max_iter, solver_noop_iteration)
+}
+
+///|
+/// Solves `A x = b` with restarted GMRES and delivers per-iteration residual
+/// records through `callback`.
+///
+/// This is an additive counterpart of `gmres_solve`; the legacy entry point
+/// and its default behavior are unchanged. Iteration `0` reports `||b||_2`;
+/// each subsequent record reports the Givens-updated GMRES residual estimate
+/// `|g_{k+1}|` after that Arnoldi step and its ratio to `||b||_2`. For
+/// restarted solves the iteration counter continues across restart cycles,
+/// and the residual trajectory is piecewise decreasing within each cycle.
+/// Comparing with SciPy `gmres` callbacks requires matching the restart
+/// cycle / iteration counting convention and tolerance.
+pub fn gmres_solve_with_callback(
+  a : @core.SparseMatrix[Double],
+  b : Array[Double],
+  restart : Int32,
+  tol : Double,
+  max_iter : Int32,
+  callback : (SolverIteration) -> Unit,
+) -> Result[Array[Double], @core.SparseError] {
+  match gmres_solve_core(a, b, restart, tol, max_iter, callback) {
     Ok((solution, _)) => Ok(solution)
     Err(error) => Err(error)
   }

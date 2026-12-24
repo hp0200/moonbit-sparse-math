@@ -44,6 +44,13 @@ DEFAULT_MANIFEST = REPO_ROOT / "test_data" / "manifest_real.json"
 DEFAULT_OUTPUT = REPO_ROOT / "test_data" / "scipy_baseline.json"
 VECTOR_FORMULA = "x[i] = (i % 5) - 2"
 SAMPLE_COUNT = 16
+REQUIRED_CATEGORIES = {
+    "spd",
+    "symmetric_indefinite",
+    "nonsymmetric",
+    "rectangular",
+}
+ALLOWED_APPLICABLE_SOLVERS = {"pcg", "gmres"}
 
 
 def parse_args() -> argparse.Namespace:
@@ -88,8 +95,37 @@ def parse_args() -> argparse.Namespace:
 def load_manifest(path: Path) -> dict[str, Any]:
     with path.open("r", encoding="utf-8") as handle:
         manifest = json.load(handle)
-    if not isinstance(manifest.get("matrices"), list):
-        raise ValueError("manifest is missing a 'matrices' array")
+    entries = manifest.get("matrices")
+    if not isinstance(entries, list) or not entries:
+        raise ValueError("manifest is missing a non-empty 'matrices' array")
+    seen: set[str] = set()
+    for index, entry in enumerate(entries):
+        if not isinstance(entry, dict):
+            raise ValueError(f"manifest matrices[{index}] must be an object")
+        for field in ("id", "group", "name", "category", "local_file"):
+            value = entry.get(field)
+            if not isinstance(value, str) or not value:
+                raise ValueError(
+                    f"manifest matrices[{index}] is missing string field '{field}'"
+                )
+        if entry["id"] in seen:
+            raise ValueError(f"duplicate matrix id in manifest: {entry['id']}")
+        seen.add(entry["id"])
+        if entry["category"] not in REQUIRED_CATEGORIES:
+            raise ValueError(
+                f"manifest {entry['id']}: unsupported category {entry['category']!r}"
+            )
+        solvers = entry.get("applicable_solvers")
+        if not isinstance(solvers, list) or not all(
+            isinstance(item, str) for item in solvers
+        ):
+            raise ValueError(
+                f"manifest {entry['id']}: missing string array 'applicable_solvers'"
+            )
+        if any(item not in ALLOWED_APPLICABLE_SOLVERS for item in solvers):
+            raise ValueError(
+                f"manifest {entry['id']}: unsupported applicable solver annotation"
+            )
     return manifest
 
 
@@ -490,6 +526,7 @@ def benchmark_matrix(entry: dict[str, Any], args: argparse.Namespace) -> dict[st
         "nnz": int(csr.nnz),
         "symmetric": bool(entry.get("symmetric", False)),
         "positive_definite": bool(entry.get("positive_definite", False)),
+        "applicable_solvers": list(entry.get("applicable_solvers", [])),
         "row_nnz_stats": row_nnz_statistics(csr),
         "spmv": spmv,
         "pcg": pcg_result,

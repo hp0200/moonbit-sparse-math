@@ -301,11 +301,12 @@ fn validate_pcg_input(
 }
 
 ///|
-fn pcg_solve_typed_with_iterations(
+fn pcg_solve_typed_core(
   a : @core.SparseMatrix[Double],
   b : Array[Double],
   tol : Double,
   max_iter : Int32,
+  callback : (SolverIteration) -> Unit,
 ) -> Result[(Array[Double], Int32), @core.SparseError] {
   let n = match validate_pcg_input(a, b, tol, max_iter) {
     Ok(value) => value
@@ -354,6 +355,10 @@ fn pcg_solve_typed_with_iterations(
   if !solver_is_finite(threshold) {
     return Err(@core.SparseError::NumericalBreakdown)
   }
+  let b_norm = b_norm_sq.sqrt()
+  if !solver_is_finite(b_norm) {
+    return Err(@core.SparseError::NumericalBreakdown)
+  }
   let mut residual_sq = dot_product(r, r)
   if !solver_is_finite(residual_sq) || residual_sq < 0.0 {
     return Err(@core.SparseError::NumericalBreakdown)
@@ -363,6 +368,7 @@ fn pcg_solve_typed_with_iterations(
     return Err(@core.SparseError::NumericalBreakdown)
   }
   let mut iter = 0
+  pcg_emit_iteration(callback, 0, residual_sq, b_norm)
   if residual_sq <= threshold {
     return Ok((x, 0))
   }
@@ -392,6 +398,7 @@ fn pcg_solve_typed_with_iterations(
       return Err(@core.SparseError::NumericalBreakdown)
     }
     iter = iter + 1
+    pcg_emit_iteration(callback, iter, residual_sq, b_norm)
     if residual_sq <= threshold {
       return Ok((x, iter))
     }
@@ -587,6 +594,72 @@ pub fn pcg_solve_typed_with_preconditioner(
     pcg_solve_preconditioned_with_iterations(
       a, b, tol, max_iter, preconditioner,
     ) {
+    Ok((solution, _)) => Ok(solution)
+    Err(error) => Err(error)
+  }
+}
+
+///|
+/// Per-iteration trace record delivered to additive solver callbacks.
+///
+/// Iteration `0` reports the initial residual before any Krylov step; later
+/// records are the residual norm after each completed iteration. The relative
+/// residual is `residual_norm / ||b||_2` (or `0.0` when `||b||_2 == 0`).
+pub(all) struct SolverIteration {
+  iteration : Int32
+  residual_norm : Double
+  relative_residual : Double
+}
+
+///|
+fn solver_noop_iteration(_info : SolverIteration) -> Unit {
+
+}
+
+///|
+fn pcg_emit_iteration(
+  callback : (SolverIteration) -> Unit,
+  iteration : Int32,
+  residual_sq : Double,
+  b_norm : Double,
+) -> Unit {
+  let residual_norm = residual_sq.sqrt()
+  let relative_residual = if b_norm > 0.0 {
+    residual_norm / b_norm
+  } else {
+    0.0
+  }
+  callback(SolverIteration::{ iteration, residual_norm, relative_residual, })
+}
+
+///|
+fn pcg_solve_typed_with_iterations(
+  a : @core.SparseMatrix[Double],
+  b : Array[Double],
+  tol : Double,
+  max_iter : Int32,
+) -> Result[(Array[Double], Int32), @core.SparseError] {
+  pcg_solve_typed_core(a, b, tol, max_iter, solver_noop_iteration)
+}
+
+///|
+/// Solves `A x = b` with Jacobi-preconditioned CG and delivers explicit
+/// per-iteration residual records through `callback`.
+///
+/// This is an additive counterpart of `pcg_solve_typed`; the legacy entry
+/// points and their default behavior are unchanged. The callback receives an
+/// initial record at iteration `0` and one record after each completed
+/// iteration, using the CG recursive residual `r_k` and relative residual
+/// `||r_k||_2 / ||b||_2`, matching SciPy's residual trajectory convention
+/// within recurrence/tolerance rounding.
+pub fn pcg_solve_typed_with_callback(
+  a : @core.SparseMatrix[Double],
+  b : Array[Double],
+  tol : Double,
+  max_iter : Int32,
+  callback : (SolverIteration) -> Unit,
+) -> Result[Array[Double], @core.SparseError] {
+  match pcg_solve_typed_core(a, b, tol, max_iter, callback) {
     Ok((solution, _)) => Ok(solution)
     Err(error) => Err(error)
   }

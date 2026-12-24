@@ -36,6 +36,8 @@ pub fn[T : Eq] from_dense(Array[Array[T]], T) -> @core.SparseMatrix[T]
 
 pub fn gmres_solve(@core.SparseMatrix[Double], Array[Double], Int32, Double, Int32) -> Result[Array[Double], @core.SparseError]
 
+pub fn gmres_solve_with_callback(@core.SparseMatrix[Double], Array[Double], Int32, Double, Int32, (@solvers.SolverIteration) -> Unit) -> Result[Array[Double], @core.SparseError]
+
 pub fn is_diagonally_dominant(@core.SparseMatrix[Double]) -> Bool
 
 pub fn[T : @luna-generic.Ring + Eq] matmul(@core.SparseMatrix[T], @core.SparseMatrix[T]) -> Result[@core.SparseMatrix[T], @core.SparseError]
@@ -45,6 +47,8 @@ pub fn numeric_cholesky(@core.SparseMatrix[Double]) -> Result[@core.SparseMatrix
 pub fn pcg_solve(@core.SparseMatrix[Double], Array[Double], Double, Int32) -> Result[Array[Double], String]
 
 pub fn pcg_solve_preconditioned_with_iterations(@core.SparseMatrix[Double], Array[Double], Double, Int32, &@solvers.Preconditioner) -> Result[(Array[Double], Int32), @core.SparseError]
+
+pub fn pcg_solve_typed_with_callback(@core.SparseMatrix[Double], Array[Double], Double, Int32, (@solvers.SolverIteration) -> Unit) -> Result[Array[Double], @core.SparseError]
 
 pub fn pcg_solve_typed_with_preconditioner(@core.SparseMatrix[Double], Array[Double], Double, Int32, &@solvers.Preconditioner) -> Result[Array[Double], @core.SparseError]
 
@@ -100,6 +104,8 @@ pub using @solvers {type JacobiPreconditioner}
 pub using @solvers {type PCGSolver}
 
 pub using @solvers {type SolverConfig}
+
+pub using @solvers {type SolverIteration}
 
 pub using @solvers {type SolverReport}
 
