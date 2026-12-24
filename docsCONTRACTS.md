@@ -39,8 +39,8 @@
 | --- | --- | --- | --- | --- | --- |
 | C1 格式转换保真 | `src/contracts.mbt::csr_to_coo` | 输入为合法 CSR | `result.rows == contract_rows(m)`、`result.cols == contract_cols(m)`、`nnz` 与坐标数组长度一致 | `unknown / runtime-only` | 调用 `@core.to_coo` 后用 4 条 `contract_assert` 检查；证明后端不支持 `Array<T>`；零非零元矩阵存在列数推断冲突（见“已知断言与生产实现不一致”） |
 | C2 转置维度对偶 | `src/contracts.mbt::transpose` | 输入为合法 CSR | `contract_rows(result) == cols`、`contract_cols(result) == rows`、`contract_nnz(result) == nnz` | `unknown / runtime-only` | 调用 `@core.transpose` 后用 3 条 `contract_assert` 检查；证明后端不支持 `Array<T>`；零非零元或尾部空行矩阵存在形状推断冲突（见下） |
-| C3 重排序置换正确性 | `src/contracts.mbt::permute` | `perm.length() == rows` 且 `is_permutation(perm)` | 行数、列数与非零数与输入一致 | `unknown / runtime-only` | 前置条件与后置条件均为 `contract_assert`；调用 `@core.apply_ordering`；去重/去零使 nnz 断言可能 panic（见下）；图排列不变量未自动证明 |
-| C4 RCM 带宽不增 | `src/contracts.mbt::rcm` | 输入矩阵对称（`@algebra.is_symmetric`，失败时 panic） | 返回值为排列，且 `bandwidth(permute(m, result)) <= bandwidth(m)` | `unknown / runtime-only` | 运行时断言覆盖完整后置条件；内部调用 `permute`，继承 C3 归一化冲突；需 `Array` 级图不变量证明 |
+| C3 重排序置换正确性 | `src/contracts.mbt::permute` | `perm.length() == rows` 且 `is_permutation(perm)` | 行数、列数保持；归一化后 `contract_nnz(result) <= nnz`（去重/合并/去零可使 nnz 减少） | `unknown / runtime-only` | 前置条件与后置条件均为 `contract_assert`；已对齐 `@core.apply_ordering` 归一化 nnz 语义（见下）；图排列不变量未自动证明 |
+| C4 RCM 带宽不增 | `src/contracts.mbt::rcm` | 输入矩阵对称（`@algebra.is_symmetric`，失败时 panic） | 返回值为排列，且 `bandwidth(permute(m, result)) <= bandwidth(m)` | `unknown / runtime-only` | 运行时断言覆盖完整后置条件；内部调用 `permute`，继承 C3 归一化 nnz 语义（`<= 输入 nnz`）；需 `Array` 级图不变量证明 |
 | C5 对称诊断无假阳性 | `src/contracts.mbt::is_symmetric` | 无 | 返回 `true` 时对 `0 <= row < rows`、`0 <= col < cols` 均满足 `contract_close(value_at(row, col), value_at(col, row))`（`1e-12` 相对容差） | `unknown / runtime-only` | 返回 `true` 后逐项运行时复核；全局与逐对局部容差口径存在差异（见下）；尚未对生产存储或浮点容差语义自动证明 |
 | C6 PCG 前置/后置条件 | `src/contracts.mbt::pcg` | SPD、`b.length() == a.rows`、`x0.length() == a.rows`、对角正性、`spmv` 可用 | 成功返回 `Ok` 时 `iterations <= MAX_ITERATIONS` 且 `residual_norm >= 0.0`；失败返回 `Err(String)` | `unknown / runtime-only` | 独立 PCG 实现；维度/SPD/对角/`spmv`/方向/迭代上限失败返回 `Err`，成功返回路径执行 2 条 `contract_assert`；浮点迭代语义超出证明后端模型 |
 | P1 恒等排列证书 | `src/contracts_proof::proof_identity_permutation` | `0 <= n` | 返回长度 `n` 且包含 `0..n-1` 的排列（`proof_identity_permutation_post`） | `proven` | `FixedArray<Int32>` 独立模型；由 1 个 Why3/SMT 目标证明；不等于生产 `Array` CSR 已证明 |
@@ -89,9 +89,10 @@ Z3PATH=/usr/bin/z3 moon prove src/contracts_proof
    `to_coo` / `transpose` 从 `col_indices` 最大值推断列数，`contract_cols` 则在无列
    时退回 `rows`；这种形状推断差异已导致 C1 / C2 在零非零元、尾部空行等边界上
    失败（见下节），无法用固定维度模型消除。
-3. **规范化与不变量未对齐**：`apply_ordering` 会排序、合并重复列坐标并丢弃精确零，
-   而 C3 / C4 却断言 nnz 不变；在证明模型侧固定 `nnz` 或假设输入已规范化都会忽略
-   生产实现的实际行为，或把不一致藏进前提。
+3. **规范化语义已对齐但超出证明模型**：`apply_ordering` 会排序、合并重复列坐标并丢弃
+   精确零；C3 / C4 运行时合约已按归一化后 `nnz <= 输入 nnz` 语义对齐并记录（不再断言
+   `nnz` 不变），但证明模型侧仍无法表达动态数组与归一化过程，不能把运行时断言当作
+   模型证明。
 4. **浮点与图算法超出模型**：C5 的相对容差、C6 的 PCG 浮点迭代与收敛、C4 的 RCM
    图遍历均无法用 `Int32` / `FixedArray<Int32>` 模型表达。
 5. **只增加 `FixedArray` 辅助引理不能提升生产合约**：在独立模型上追加
@@ -102,22 +103,24 @@ Z3PATH=/usr/bin/z3 moon prove src/contracts_proof
 之间经过验证的精化关系，再评估提升 P1–P4 与 C1–C6；在此之前保持 `runtime-only`
 记录，不夸大证明强度。
 
-## 已知断言与生产实现不一致（只记录，本次不修改生产代码）
+## 已知断言与生产实现不一致（含已对齐记录）
 
-1. **C3 / C4 `permute` / `rcm` 的 nnz 断言与 `@core.apply_ordering` 归一化冲突**
+1. **C3 / C4 `permute` / `rcm` 的 nnz 断言与 `@core.apply_ordering` 归一化语义（已对齐）**
    - `apply_ordering`（`src/core/ordering.mbt`）会按新列排序、合并重复输出列（值相加），
      并丢弃精确零（`if value != 0.0`）；对非法 perm 或 rectangular/invalid CSR 返回
      `ordering_empty_matrix()`（`values = []`、`col_indices = []`、`row_ptr = [0]`）。
-   - `permute`（`src/contracts.mbt`）在调用后断言
-     `contract_nnz(result) == nnz`。输入若含重复列坐标、显式零存储值，或重复项相加
-     后为零，`apply_ordering` 输出的 nnz 会小于输入 `matrix.values.length()`，导致
-     断言失败并 `panic()`。
-   - `rcm` 为了计算后置带宽会调用 `permute(matrix, result)`，因此同样受该归一化差异
-     影响；此外 `apply_ordering` 只接受方阵，而独立的 `permute` 合约并未显式断言
-     方阵或 CSR 结构合法性。
-   - 现有 `test/contracts_test.mbt` 仅使用无重复坐标、无显式零的规范矩阵，未暴露该
-     边界；后续需统一合约语义（记录归一化后的 nnz 或明确输入规范）并补测试（不在
-     本次 PR 修改）。
+   - 早期 `permute`（`src/contracts.mbt`）断言 `contract_nnz(result) == nnz`，输入若含
+     重复列坐标、显式零存储值或重复项相加为零时会触发 `panic()`。现已对齐为归一化后
+     nnz 语义：`contract_nnz(result) <= nnz`（失败消息
+     `"C3: normalized nonzero count increased"`），与去重/去零/合并抵消后的结果一致。
+   - `rcm` 为了计算后置带宽会调用 `permute(matrix, result)`，继承 C3 的归一化 nnz 语义；
+     重复坐标/显式零/抵消为零的合法输入不再因 nnz 断言崩溃。
+   - `test/contracts_test.mbt` 已补充重复列坐标、显式零、合并抵消为零、`rcm` 继承语义与
+     非法 perm 触发 `@core.apply_ordering` 空矩阵兼容路径的回归测试；`apply_ordering` /
+     `rcm_ordering` 的归一化行为、空矩阵兼容策略和签名未改变，`permute` 对
+     `perm.length()` / `is_permutation` 的前置 `contract_assert` 也未放宽。
+   - 该对齐仅为运行时断言与文档/测试同步，C3/C4 仍为 `unknown / runtime-only`，不代表
+     生产 CSR 已被机器证明。
 
 2. **C1 `csr_to_coo` 对零非零元矩阵的列数推断冲突**
    - `@core.to_coo`（`src/core/coo.mbt`）以 `max(col_indices) + 1` 推断列数；
@@ -180,5 +183,6 @@ job 在 Linux/Z3 环境持续校验；本次文档与状态同步不减少证明
 
 ## 范围声明
 
-本次变更仅涉及合约文档、验证文档与 README 的状态同步，不修改生产代码、证明目标、
-测试代码、CI 门槛或性能报告。
+本次变更对齐 C3/C4 合约的归一化 nnz 断言并同步合约文档与回归测试；不修改
+`@core.apply_ordering` / `@core.rcm_ordering` 归一化行为、证明目标、CI 门槛、
+性能报告或工具链。

@@ -50,8 +50,8 @@ Harness 的 130 个组合来自 13 个确定性语料（`random_sparse`、`diago
 | --- | --- | --- | --- |
 | C1 格式转换保真 | `csr_to_coo` | `unknown / runtime-only` | `contract_assert` 运行时断言；零非零元列数推断冲突 |
 | C2 转置维度对偶 | `transpose` | `unknown / runtime-only` | `contract_assert` 运行时断言；零非零元/尾部空行形状冲突 |
-| C3 重排序置换正确性 | `permute` | `unknown / runtime-only` | `contract_assert` 运行时断言；与 `apply_ordering` 去重/去零冲突 |
-| C4 RCM 带宽不增 | `rcm` | `unknown / runtime-only` | 运行时断言；内部调用 `permute`，继承 C3 冲突 |
+| C3 重排序置换正确性 | `permute` | `unknown / runtime-only` | `contract_assert` 运行时断言；已对齐 `apply_ordering` 归一化 nnz 语义（<= 输入 nnz） |
+| C4 RCM 带宽不增 | `rcm` | `unknown / runtime-only` | 运行时断言；内部调用 `permute`，继承 C3 归一化 nnz 语义 |
 | C5 对称诊断无假阳性 | `is_symmetric` | `unknown / runtime-only` | 返回 `true` 后逐项运行时复核；全局/局部容差口径差异；未对生产存储自动证明 |
 | C6 PCG 前置/后置条件 | `pcg` | `unknown / runtime-only` | `Err` 与成功路径运行时断言混合；浮点模型超出证明后端 |
 | P1 恒等排列证书 | `proof_identity_permutation` | `proven` | `FixedArray<Int32>` 独立模型，1 个目标；非生产 CSR 证明 |
@@ -68,7 +68,7 @@ Harness 的 130 个组合来自 13 个确定性语料（`random_sparse`、`diago
 
 CI 的 `prove` job 在 Ubuntu 上安装 Z3 后运行 `Z3PATH=/usr/bin/z3 moon prove src/contracts_proof`，解析 `N goals proved` 并要求 `N >= 4`（门槛未降低）。本机 Windows 上当前工具链的 `moon prove` 客户端因生成 `//?/` Why3 路径触发 `mkdir` 异常，故使用同一 `.mlw` 的等价底层命令复算；详见 [`docsCONTRACTS.md`](docsCONTRACTS.md)。
 
-C1-C6 的生产实现使用 `contract_assert` 检查运行时语义（失败时打印 `contract violation: ...` 并 `panic()`），但当前证明后端不能直接建模生产 CSR 的 `Array<T>`，因此不将其标记为 `proven`；C1/C2 形状推断、C3/C4 归一化 nnz 断言与 C5 容差口径的既有不一致也已在 [`docsCONTRACTS.md`](docsCONTRACTS.md) 记录（本次不修改生产代码）。
+C1-C6 的生产实现使用 `contract_assert` 检查运行时语义（失败时打印 `contract violation: ...` 并 `panic()`），但当前证明后端不能直接建模生产 CSR 的 `Array<T>`，因此不将其标记为 `proven`；C1/C2 形状推断与 C5 容差口径的既有不一致已在 [`docsCONTRACTS.md`](docsCONTRACTS.md) 记录；C3/C4 已对齐 `apply_ordering` 归一化 nnz 语义（仍为 runtime-only，不修改生产归一化行为）。
 
 > **诚实性边界（N6）**：当前的形式化证明（4 goals proved）是基于 `FixedArray<Int32>` 独立模型的证书，仅覆盖排列、带宽非负与恒等重排，不能等同于生产环境的 `SparseMatrix` / CSR 实现已被自动证明。C1-C6 均保持 `unknown / runtime-only`。
 
@@ -134,7 +134,7 @@ C1-C6 的生产实现使用 `contract_assert` 检查运行时语义（失败时�
 
 ## 5. 验证边界与已知限制
 
-1. **`moon prove` 的存储模型限制**：证明后端当前不能直接建模生产 CSR 的 `Array<T>`、结构体字段、`Double` 浮点/容差、归一化与图算法，因此 C1-C6 仍是运行时合约；4 条 `proven` 来自 `FixedArray<Int32>` / `Int32` 独立模型证书（各 1 个目标），不能等同于生产实现已被自动证明。C1/C2 形状推断冲突、C3/C4 归一化 nnz 断言冲突与 C5 容差口径差异详见 [`docsCONTRACTS.md`](docsCONTRACTS.md)。此外当前工具链在 Windows 上运行 `moon prove` 存在 `//?/` Why3 路径异常，本地使用 `moonc-prove -prove-whyml` 等价复算（proof report `valid: 4`），CI Linux `moon prove` 门槛保持 `>= 4 goals proved`。
+1. **`moon prove` 的存储模型限制**：证明后端当前不能直接建模生产 CSR 的 `Array<T>`、结构体字段、`Double` 浮点/容差、归一化与图算法，因此 C1-C6 仍是运行时合约；4 条 `proven` 来自 `FixedArray<Int32>` / `Int32` 独立模型证书（各 1 个目标），不能等同于生产实现已被自动证明。C1/C2 形状推断冲突与 C5 容差口径差异详见 [`docsCONTRACTS.md`](docsCONTRACTS.md)；C3/C4 已对齐归一化 nnz 语义（仍为 runtime-only）。此外当前工具链在 Windows 上运行 `moon prove` 存在 `//?/` Why3 路径异常，本地使用 `moonc-prove -prove-whyml` 等价复算（proof report `valid: 4`），CI Linux `moon prove` 门槛保持 `>= 4 goals proved`。
 2. **变异测试为脚本降级方案**：MoonBit 没有原生 mutation testing 框架，`moon test --help` 也没有相应选项；本项目使用确定性的 69 条变异目录，不是任意随机变异生成器。
 3. **构建失败/超时计分口径**：`arith-02` 将泛型 `*` 改成 `/` 后因 `T` 未实现 `Div` 而构建失败；`data-04`（`src/core/coo.mbt:42`）触发超时；两者按“非零退出/超时即 killed”计分，其余 67 个变异体由测试失败捕获。报告保留了 `failure_kind` 字段，便于区分。
 4. **变异范围有限**：当前覆盖 14 个文件，包括 `src/ops/spgemm.mbt`、`src/core/csr.mbt`、`src/core/coo.mbt`、`src/core/ordering.mbt`、`src/ops/basic_ops.mbt`、`src/algebra/diagnostics.mbt`、`src/solvers/solver.mbt`、`src/solvers/gmres.mbt`、`src/core/io.mbt`、`src/solvers/ilu0.mbt`、`src/solvers/interfaces.mbt`、`src/solvers/numeric_cholesky.mbt`、`src/solvers/ldlt.mbt`、`src/solvers/structural_rank.mbt`；未覆盖 CSC/BSR/SELL/CSV、eigen/facade/plugins、符号 Cholesky/消去树/诊断扩展、`src/wasm` 和测试代码本身，也未做跨包变异。

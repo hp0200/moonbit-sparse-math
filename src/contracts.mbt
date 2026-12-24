@@ -150,7 +150,11 @@ pub fn transpose(
 }
 
 ///|
-/// Contract C3: permutation preserves dimensions and nonzero count.
+/// Contract C3: permutation preserves dimensions and normalized nonzero count.
+///
+/// `apply_ordering` sorts each row, merges duplicate output columns, and drops
+/// exact zeros, so the normalized nonzero count can decrease but must never
+/// exceed the input `contract_nnz(matrix)`.
 ///
 /// TODO: 需人工证明. The prover cannot currently consume the `Array`-backed
 /// production representation.
@@ -166,12 +170,18 @@ pub fn permute(
   let result = @core.apply_ordering(matrix, perm)
   contract_assert(contract_rows(result) == rows, "C3: permuted row count")
   contract_assert(contract_cols(result) == cols, "C3: permuted column count")
-  contract_assert(contract_nnz(result) == nnz, "C3: permuted nonzero count")
+  contract_assert(
+    contract_nnz(result) <= nnz,
+    "C3: normalized nonzero count increased",
+  )
   result
 }
 
 ///|
 /// Contract C4: RCM returns a permutation and does not increase bandwidth.
+///
+/// The internal `permute` call inherits C3's normalized nnz semantics:
+/// duplicate coordinates, explicit zeros, and cancellations may reduce nnz.
 ///
 /// TODO: 需人工证明. This proof requires an `Array`-level graph invariant that
 /// the current proof backend does not model.
