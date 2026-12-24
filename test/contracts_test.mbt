@@ -81,3 +81,66 @@ test "contracts: PCG handles an already converged initial guess" {
   assert_true(outcome.residual_norm < 1.0e-12)
   assert_eq(outcome.solution, x0)
 }
+
+///|
+fn contract_duplicate_and_zero_matrix() -> @core.SparseMatrix[Double] {
+  @core.SparseMatrix::{
+    values: [2.0, 0.0, 3.0, 1.0, 0.0, 0.0, 1.0, 2.0],
+    col_indices: [0, 1, 1, 2, 2, 0, 1, 2],
+    row_ptr: [0, 2, 5, 8],
+  }
+}
+
+///|
+fn contract_cancellation_matrix() -> @core.SparseMatrix[Double] {
+  @core.SparseMatrix::{
+    values: [2.0, 0.5, -0.5, 1.0, 3.0, 0.0],
+    col_indices: [0, 1, 1, 0, 1, 1],
+    row_ptr: [0, 3, 6],
+  }
+}
+
+///|
+test "contracts: C3 permute accepts duplicate columns and explicit zeros" {
+  let matrix = contract_duplicate_and_zero_matrix()
+  let input_nnz = matrix.values.length()
+  let permuted = @contracts.permute(matrix, [2, 0, 1])
+  assert_eq(input_nnz, 8)
+  assert_eq(permuted.values.length(), 5)
+  assert_true(permuted.values.length() <= input_nnz)
+}
+
+///|
+test "contracts: C3 permute accepts duplicate coordinates that cancel to zero" {
+  let matrix = contract_cancellation_matrix()
+  let input_nnz = matrix.values.length()
+  let permuted = @contracts.permute(matrix, [1, 0])
+  assert_eq(input_nnz, 6)
+  assert_eq(permuted.values.length(), 3)
+  assert_true(permuted.values.length() <= input_nnz)
+}
+
+///|
+test "contracts: C4 rcm accepts symmetric duplicate and zero input without panic" {
+  let matrix = contract_duplicate_and_zero_matrix()
+  assert_true(@contracts.is_symmetric(matrix))
+  let ordering = @contracts.rcm(matrix)
+  assert_true(@contracts.is_permutation(ordering))
+  let permuted = @contracts.permute(matrix, ordering)
+  assert_eq(permuted.values.length(), 5)
+  assert_true(permuted.values.length() <= matrix.values.length())
+  assert_true(@contracts.bandwidth(permuted) <= @contracts.bandwidth(matrix))
+}
+
+///|
+test "contracts: apply_ordering invalid permutation returns empty matrix without panic" {
+  let matrix = contract_test_matrix()
+  let invalid_perm = @core.apply_ordering(matrix, [0, 0, 1])
+  assert_eq(invalid_perm.values.length(), 0)
+  assert_eq(invalid_perm.col_indices.length(), 0)
+  assert_eq(invalid_perm.row_ptr.length(), 1)
+  assert_eq(invalid_perm.row_ptr[0], 0)
+  let wrong_length = @core.apply_ordering(matrix, [0, 1])
+  assert_eq(wrong_length.values.length(), 0)
+  assert_eq(wrong_length.row_ptr.length(), 1)
+}
