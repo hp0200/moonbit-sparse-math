@@ -61,6 +61,21 @@ test "real benchmark harness runs committed bcsstk01 smoke check" {
     _ => fail("missing PCG residual in benchmark output")
   }
   assert_true(residual <= 1.0e-6)
+  let trajectory_count = match matrix {
+    {
+      "pcg": {
+        "iterations": Number(iterations, ..),
+        "trajectory": { "points": Array(points), .. },
+        ..
+      },
+      ..
+    } => {
+      assert_true(iterations.to_int() > 0)
+      points.length()
+    }
+    _ => fail("missing PCG callback trajectory in benchmark output")
+  }
+  assert_true(trajectory_count >= 2)
   let (before, after) = match matrix {
     {
       "rcm": {
@@ -73,6 +88,35 @@ test "real benchmark harness runs committed bcsstk01 smoke check" {
     _ => fail("missing RCM bandwidths in benchmark output")
   }
   assert_true(after <= before)
+}
+
+///|
+#cfg(any(target="native", target="wasm"))
+test "real benchmark manifest covers required categories and solver scopes" {
+  let specs = match
+    @harness.real_bench_load_manifest("test_data/manifest_real.json") {
+    Ok(value) => value
+    Err(message) => fail("manifest load failed: \{message}")
+  }
+  let counts : Map[String, Int32] = Map([])
+  for spec in specs {
+    let previous = counts.get(spec.category).unwrap_or(0)
+    counts[spec.category] = previous + 1
+    if spec.category == "spd" {
+      assert_true(spec.symmetric && spec.positive_definite)
+    } else if spec.category == "symmetric_indefinite" {
+      assert_true(spec.symmetric && !spec.positive_definite)
+    } else if spec.category == "nonsymmetric" {
+      assert_true(!spec.symmetric && spec.rows == spec.cols)
+    } else if spec.category == "rectangular" {
+      assert_true(!spec.symmetric && spec.rows != spec.cols)
+    } else {
+      fail("unexpected manifest category: \{spec.category}")
+    }
+  }
+  for category in ["spd", "symmetric_indefinite", "nonsymmetric", "rectangular"] {
+    assert_true(counts.get(category).unwrap_or(0) >= 2)
+  }
 }
 
 ///|

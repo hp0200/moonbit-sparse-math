@@ -34,6 +34,14 @@ DEFAULT_MANIFEST = REPO_ROOT / "test_data" / "manifest_real.json"
 DEFAULT_OUTPUT_DIR = REPO_ROOT / "test_data" / "real"
 USER_AGENT = "Mozilla/5.0 (compatible; moonbit-sparse-math-bench/1.0)"
 CHUNK_SIZE = 1 << 20
+REQUIRED_CATEGORIES = (
+    "spd",
+    "symmetric_indefinite",
+    "nonsymmetric",
+    "rectangular",
+)
+ALLOWED_APPLICABLE_SOLVERS = {"pcg", "gmres"}
+HEX_DIGITS = set("0123456789abcdef")
 
 
 class FetchError(RuntimeError):
@@ -113,7 +121,112 @@ def load_manifest(path: Path) -> dict[str, Any]:
         if entry["id"] in seen:
             raise FetchError(f"duplicate matrix id in manifest: {entry['id']}")
         seen.add(entry["id"])
+        if entry["category"] not in REQUIRED_CATEGORIES:
+            raise FetchError(
+                f"manifest {entry['id']}: unsupported category {entry['category']!r}"
+            )
+        solvers = entry.get("applicable_solvers")
+        if not isinstance(solvers, list) or not all(
+            isinstance(item, str) for item in solvers
+        ):
+            raise FetchError(
+                f"manifest {entry['id']}: missing string array 'applicable_solvers'"
+            )
+        unknown_solvers = [
+            item for item in solvers if item not in ALLOWED_APPLICABLE_SOLVERS
+        ]
+        if unknown_solvers:
+            raise FetchError(
+                f"manifest {entry['id']}: unsupported applicable solver(s): "
+                f"{', '.join(unknown_solvers)}"
+            )
+        if len(set(solvers)) != len(solvers):
+            raise FetchError(
+                f"manifest {entry['id']}: duplicate entries in 'applicable_solvers'"
+            )
     return manifest
+
+
+def validate_manifest_schema(manifest: dict[str, Any]) -> None:
+    """Validate category coverage, metadata, and solver-scope annotations."""
+
+    entries = manifest["matrices"]
+    counts = {category: 0 for category in REQUIRED_CATEGORIES}
+    for entry in entries:
+        matrix_id = entry["id"]
+        for field in ("rows", "cols", "stored_nnz", "expanded_nnz"):
+            value = entry.get(field)
+            if not isinstance(value, int) or isinstance(value, bool) or value <= 0:
+                raise FetchError(
+                    f"manifest {matrix_id}: missing or invalid positive integer '{field}'"
+                )
+        for field in ("symmetric", "positive_definite"):
+            if not isinstance(entry.get(field), bool):
+                raise FetchError(
+                    f"manifest {matrix_id}: missing boolean '{field}'"
+                )
+        category = entry["category"]
+        counts[category] += 1
+        solvers = entry["applicable_solvers"]
+        if category == "spd":
+            if not (entry["symmetric"] and entry["positive_definite"]):
+                raise FetchError(
+                    f"manifest {matrix_id}: spd entries must be symmetric and positive definite"
+                )
+            if "pcg" not in solvers:
+                raise FetchError(
+                    f"manifest {matrix_id}: spd entries must include 'pcg' in applicable_solvers"
+                )
+        elif category == "symmetric_indefinite":
+            if not entry["symmetric"] or entry["positive_definite"]:
+                raise FetchError(
+                    f"manifest {matrix_id}: symmetric_indefinite entries must be symmetric and not positive definite"
+                )
+            if "pcg" in solvers:
+                raise FetchError(
+                    f"manifest {matrix_id}: PCG is not applicable to symmetric_indefinite entries"
+                )
+        elif category == "nonsymmetric":
+            if entry["symmetric"]:
+                raise FetchError(
+                    f"manifest {matrix_id}: nonsymmetric entries must have symmetric=false"
+                )
+            if "pcg" in solvers:
+                raise FetchError(
+                    f"manifest {matrix_id}: PCG is not applicable to nonsymmetric entries"
+                )
+        elif category == "rectangular":
+            if entry["symmetric"]:
+                raise FetchError(
+                    f"manifest {matrix_id}: rectangular entries must have symmetric=false"
+                )
+            if entry["rows"] == entry["cols"]:
+                raise FetchError(
+                    f"manifest {matrix_id}: rectangular entries must have rows != cols"
+                )
+            if solvers:
+                raise FetchError(
+                    f"manifest {matrix_id}: PCG/GMRES are not applicable to rectangular entries"
+                )
+        for field in ("sha256_archive", "sha256_mtx"):
+            digest = entry.get(field)
+            if (
+                not isinstance(digest, str)
+                or len(digest) != 64
+                or any(ch not in HEX_DIGITS for ch in digest.lower())
+            ):
+                raise FetchError(
+                    f"manifest {matrix_id}: missing or invalid 64-hex '{field}'"
+                )
+        if not str(entry["local_file"]).startswith("test_data/real/"):
+            raise FetchError(
+                f"manifest {matrix_id}: downloaded cache must live under test_data/real/"
+            )
+    for category in REQUIRED_CATEGORIES:
+        if counts[category] < 2:
+            raise FetchError(
+                f"manifest must cover at least 2 '{category}' matrices, found {counts[category]}"
+            )
 
 
 def save_manifest(path: Path, manifest: dict[str, Any]) -> None:
@@ -458,12 +571,17 @@ def main() -> int:
         entries: list[dict[str, Any]] = manifest["matrices"]
 
         if args.list:
+            validate_manifest_schema(manifest)
             for entry in entries:
+                solvers = ",".join(entry["applicable_solvers"]) or "none"
                 print(
                     f"{entry['id']}: {entry['category']} "
+                    f"symmetric={entry['symmetric']} solvers={solvers} "
                     f"({entry['group']}/{entry['name']}) -> {entry['local_file']}"
                 )
             return 0
+        if args.check:
+            validate_manifest_schema(manifest)
 
         selected = entries
         if args.only:

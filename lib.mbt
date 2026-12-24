@@ -31,9 +31,11 @@ pub using @solvers {
   cg_solve,
   cholesky_solve,
   gmres_solve,
+  gmres_solve_with_callback,
   numeric_cholesky,
   pcg_solve,
   pcg_solve_preconditioned_with_iterations,
+  pcg_solve_typed_with_callback,
   pcg_solve_typed_with_preconditioner,
   quick_solve,
   solve,
@@ -47,6 +49,7 @@ pub using @solvers {
   type JacobiPreconditioner,
   type PCGSolver,
   type SolverConfig,
+  type SolverIteration,
   type SolverReport,
 }
 

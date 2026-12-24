@@ -38,12 +38,111 @@ CATEGORY_LABELS = {
     "spd": "对称正定（SPD）",
     "symmetric_indefinite": "对称不定",
     "nonsymmetric": "非对称",
+    "rectangular": "矩形",
     "high_row_col_variance": "高行/列方差矩形",
 }
+REQUIRED_CATEGORIES = (
+    "spd",
+    "symmetric_indefinite",
+    "nonsymmetric",
+    "rectangular",
+)
+ALLOWED_APPLICABLE_SOLVERS = {"pcg", "gmres"}
 
 
 def category_label(value: str) -> str:
     return CATEGORY_LABELS.get(value, value)
+
+
+def validate_manifest_scope(manifest: dict[str, Any]) -> list[str]:
+    """Validate manifest coverage and solver applicability annotations."""
+
+    failures: list[str] = []
+    entries = manifest.get("matrices")
+    if not isinstance(entries, list) or not entries:
+        return ["manifest is missing a non-empty 'matrices' array"]
+    counts = {category: 0 for category in REQUIRED_CATEGORIES}
+    seen: set[str] = set()
+    for index, entry in enumerate(entries):
+        if not isinstance(entry, dict):
+            failures.append(f"manifest matrices[{index}] must be an object")
+            continue
+        matrix_id = entry.get("id")
+        if not isinstance(matrix_id, str) or not matrix_id:
+            failures.append(f"manifest matrices[{index}] is missing string 'id'")
+            continue
+        if matrix_id in seen:
+            failures.append(f"duplicate matrix id in manifest: {matrix_id}")
+        seen.add(matrix_id)
+        category = entry.get("category")
+        if category not in REQUIRED_CATEGORIES:
+            failures.append(
+                f"manifest {matrix_id}: unsupported category {category!r}"
+            )
+            continue
+        counts[category] += 1
+        solvers = entry.get("applicable_solvers")
+        if not isinstance(solvers, list) or not all(
+            isinstance(item, str) for item in solvers
+        ):
+            failures.append(
+                f"manifest {matrix_id}: missing string array 'applicable_solvers'"
+            )
+            continue
+        if any(item not in ALLOWED_APPLICABLE_SOLVERS for item in solvers):
+            failures.append(
+                f"manifest {matrix_id}: unsupported applicable solver annotation"
+            )
+        for field in ("symmetric", "positive_definite"):
+            if not isinstance(entry.get(field), bool):
+                failures.append(f"manifest {matrix_id}: missing boolean '{field}'")
+        rows = entry.get("rows")
+        cols = entry.get("cols")
+        if not isinstance(rows, int) or not isinstance(cols, int):
+            failures.append(f"manifest {matrix_id}: missing integer rows/cols")
+            continue
+        if category == "spd":
+            if not (entry.get("symmetric") and entry.get("positive_definite")):
+                failures.append(
+                    f"manifest {matrix_id}: spd entries must be symmetric positive definite"
+                )
+            if "pcg" not in solvers:
+                failures.append(
+                    f"manifest {matrix_id}: spd entries must include 'pcg'"
+                )
+        elif category == "symmetric_indefinite":
+            if not entry.get("symmetric") or entry.get("positive_definite"):
+                failures.append(
+                    f"manifest {matrix_id}: symmetric_indefinite entries must be symmetric and non-SPD"
+                )
+            if "pcg" in solvers:
+                failures.append(
+                    f"manifest {matrix_id}: PCG is not applicable to symmetric_indefinite"
+                )
+        elif category == "nonsymmetric":
+            if entry.get("symmetric"):
+                failures.append(
+                    f"manifest {matrix_id}: nonsymmetric entries must have symmetric=false"
+                )
+            if "pcg" in solvers:
+                failures.append(
+                    f"manifest {matrix_id}: PCG is not applicable to nonsymmetric entries"
+                )
+        elif category == "rectangular":
+            if entry.get("symmetric") or rows == cols:
+                failures.append(
+                    f"manifest {matrix_id}: rectangular entries must be non-symmetric with rows != cols"
+                )
+            if solvers:
+                failures.append(
+                    f"manifest {matrix_id}: PCG/GMRES are not applicable to rectangular entries"
+                )
+    for category in REQUIRED_CATEGORIES:
+        if counts[category] < 2:
+            failures.append(
+                f"manifest must cover at least 2 '{category}' matrices, found {counts[category]}"
+            )
+    return failures
 
 
 def parse_args() -> argparse.Namespace:
@@ -433,11 +532,15 @@ def _validate_engine_vs_scipy(
     for manifest_entry in manifest["matrices"]:
         matrix_id = manifest_entry["id"]
         b_entry = baseline_by_id.get(matrix_id)
+        s_entry = scipy_by_id.get(matrix_id)
+        if b_entry is None and s_entry is None:
+            # Newly expanded suite entries may not have local baseline data yet.
+            # They are rendered as pending instead of fabricating measurements.
+            continue
         if b_entry is None:
             failures.append(f"{matrix_id}: missing from {engine} baseline")
             continue
         _validate_metadata(matrix_id, engine, manifest_entry, b_entry, failures)
-        s_entry = scipy_by_id.get(matrix_id)
         if s_entry is None:
             if scipy is not None:
                 failures.append(f"{matrix_id}: missing from one of the baseline files")
@@ -546,9 +649,11 @@ def build_correctness_section(
 
     s_by_id = {entry["id"]: entry for entry in scipy.get("matrices", [])}
     m_by_id = {entry["id"]: entry for entry in moonbit.get("matrices", [])}
-    for matrix_id, s_entry in s_by_id.items():
+    for manifest_entry in manifest["matrices"]:
+        matrix_id = manifest_entry["id"]
+        s_entry = s_by_id.get(matrix_id)
         m_entry = m_by_id.get(matrix_id)
-        if m_entry is None:
+        if s_entry is None or m_entry is None:
             lines.append(
                 f"| `{matrix_id}` | {PENDING} | {PENDING} | {PENDING} | "
                 f"{PENDING} | {PENDING} | {PENDING} | {PENDING} |"
@@ -656,14 +761,22 @@ def build_analysis_section(
     target = target_label(moonbit)
     ratios = compute_performance_ratios(scipy, moonbit)
     native_ratios = compute_performance_ratios(scipy, native)
+    s_ids = {entry["id"] for entry in (scipy or {}).get("matrices", [])}
+    m_ids = {entry["id"] for entry in (moonbit or {}).get("matrices", [])}
+    measured_ids = s_ids & m_ids
+    source_entries = [
+        entry
+        for entry in manifest["matrices"]
+        if not measured_ids or entry["id"] in measured_ids
+    ]
     row_counts = [
         int(entry.get("rows", 0))
-        for entry in manifest["matrices"]
+        for entry in source_entries
         if entry.get("rows")
     ]
     nnz_counts = [
         int(entry.get("expanded_nnz", 0))
-        for entry in manifest["matrices"]
+        for entry in source_entries
         if entry.get("expanded_nnz")
     ]
     if row_counts and nnz_counts:
@@ -824,7 +937,7 @@ def build_analysis_section(
         "### 局限与后续方向",
         "",
         "- 基线只测计算内核，不包含 Matrix Market 文本解析、矩阵下载和 JSON 序列化；端到端 Web 场景还需要把加载与内存峰值纳入单独测量。",
-        f"- MoonBit `pcg_solve` 目前不暴露迭代回调，无法与 SciPy 的逐步收敛轨迹逐一比较；本报告用 `{PCG_RESIDUAL_LIMIT:.0e}` 终残差容差和解向量指纹完成对拍。若后续公开带回调的 PCG，应补齐轨迹对拍。",
+        "- MoonBit 侧已提供 additive 的 PCG/GMRES 迭代回调入口（`pcg_solve_typed_with_callback` / `gmres_solve_with_callback`），旧接口签名与默认行为保持不变；当前提交的历史基线 JSON 尚未重新采样逐迭代轨迹，故轨迹对拍列为待本地运行，待重跑基准后自动回填。",
         rcm_note,
         f"- SELL-C-2 SIMD：{sell_conclusion}",
         "",
@@ -941,13 +1054,24 @@ def build_native_section(
             native_pcg_ratios.append(n_pcg / s_pcg)
         if s_rcm and n_rcm:
             native_rcm_ratios.append(n_rcm / s_rcm)
+        pending = not s_entry or not m_entry or not n_entry
+        pcg_ratio_text = (
+            fmt_ratio(n_pcg, s_pcg)
+            if (s_pcg and n_pcg)
+            else (PENDING if pending else "不适用")
+        )
+        rcm_ratio_text = (
+            fmt_ratio(n_rcm, s_rcm)
+            if (s_rcm and n_rcm)
+            else (PENDING if pending else "不适用")
+        )
         lines.append(
             f"| `{matrix_id}` | {_operation_time(s_entry, 'pcg')} | "
             f"{_operation_time(m_entry, 'pcg')} | {_operation_time(n_entry, 'pcg')} | "
-            f"{fmt_ratio(n_pcg, s_pcg) if (s_pcg and n_pcg) else '不适用'} | "
+            f"{pcg_ratio_text} | "
             f"{_operation_time(s_entry, 'rcm')} | "
             f"{_operation_time(m_entry, 'rcm')} | {_operation_time(n_entry, 'rcm')} | "
-            f"{fmt_ratio(n_rcm, s_rcm) if (s_rcm and n_rcm) else '不适用'} |"
+            f"{rcm_ratio_text} |"
         )
 
     lines.extend(
@@ -1034,7 +1158,8 @@ def build_repro_section(
         "",
         "## 验收状态",
         "",
-        "- [x] 4 个真实 SuiteSparse 矩阵覆盖 SPD、对称不定、非对称与高行/列方差场景，SHA256 固定。",
+        "- [x] SuiteSparse 真实矩阵清单覆盖 SPD、对称不定、非对称与矩形，各不少于 2 个；SHA256 固定且缓存不入仓。",
+        "- [x] 已提供 additive 迭代回调入口 `pcg_solve_typed_with_callback` / `gmres_solve_with_callback`，旧求解器接口保持不变；轨迹口径与 SciPy callback 对齐前提已记录。",
         f"- [{baseline_mark}] SciPy 与 MoonBit 双基线脚本输出 JSON，并在容差内完成 SpMV / PCG 对拍。",
         f"- [{baseline_mark}] SpMV、PCG、RCM、SELL SIMD 对比表与内存口径说明已产出。",
         "- [x] 报告链接已加入 `README.md` 顶部。",
@@ -1053,8 +1178,8 @@ def build_report(
     lines: list[str] = [
         "# SuiteSparse 真实矩阵性能实证报告",
         "",
-        "> Issue: [#76](https://github.com/hp0200/moonbit-sparse-math/issues/76) · 分支：`perf/real-matrix-benchmark`",
-        "> 本报告由 `tools/render_performance_report.py` 从 `test_data/scipy_baseline.json`、`test_data/moonbit_baseline.json`（Wasm release）与 `test_data/native_baseline.json`（Native release）自动合并生成。",
+        "> 历史基线: [#76](https://github.com/hp0200/moonbit-sparse-math/issues/76) · 覆盖扩充与回调: [#100](https://github.com/hp0200/moonbit-sparse-math/issues/100) · 分支：`perf/real-bench-coverage-and-iter-callback`",
+        "> 本报告由 `tools/render_performance_report.py` 从 `test_data/scipy_baseline.json`、`test_data/moonbit_baseline.json`（Wasm release）与 `test_data/native_baseline.json`（Native release）自动合并生成；未在本地基线中实测的新矩阵明确标注为待运行，不虚构数字。",
         "",
     ]
     if scipy and moonbit:
@@ -1081,6 +1206,24 @@ def build_report(
             f"规模 {min(row_counts):,}–{max(row_counts):,} 行、"
             f"{min(nnz_counts):,}–{max(nnz_counts):,} 展开非零元。"
         )
+        s_ids = {entry["id"] for entry in scipy.get("matrices", [])}
+        m_ids = {entry["id"] for entry in moonbit.get("matrices", [])}
+        measured_ids = {
+            entry["id"]
+            for entry in manifest["matrices"]
+            if entry["id"] in s_ids and entry["id"] in m_ids
+        }
+        pending_ids = [
+            entry["id"]
+            for entry in manifest["matrices"]
+            if entry["id"] not in measured_ids
+        ]
+        if pending_ids:
+            matrix_scope += (
+                f" 当前基线实测 {len(measured_ids)} 个；其余 {len(pending_ids)} 个 "
+                f"（{'、'.join(f'`{matrix_id}`' for matrix_id in pending_ids)}）标记为{PENDING}，"
+                "不虚构性能数字。"
+            )
 
         if failures:
             correctness_text = f"**失败**（{len(failures)} 项校验未通过）。"
@@ -1101,7 +1244,15 @@ def build_report(
             ]
             if sell_checked and all(item.get("matches_spmv") for item in sell_checked):
                 correctness_parts.append("SELL SIMD 与 CSR SpMV 对拍通过")
-            correctness_text = "**全部通过**。" + "；".join(correctness_parts) + "。"
+            if pending_ids:
+                correctness_text = (
+                    f"**已实测矩阵通过**（{len(measured_ids)} 个已实测；"
+                    f"{len(pending_ids)} 个{PENDING}未纳入一致性判定）。"
+                    + "；".join(correctness_parts)
+                    + "。"
+                )
+            else:
+                correctness_text = "**全部通过**。" + "；".join(correctness_parts) + "。"
 
         ratio_parts: list[str] = []
         if ratios["spmv"]:
@@ -1114,6 +1265,10 @@ def build_report(
             performance_line = (
                 f"- 性能：{target} 相对同机原生 SciPy，" + "，".join(ratio_parts) + "。"
             )
+            if pending_ids:
+                performance_line += (
+                    f" 以上性能数字仅覆盖当前基线中已实测的 {len(measured_ids)} 个矩阵。"
+                )
         else:
             performance_line = f"- 性能：{PENDING}（需要两侧完整基线）。"
         native_ratio_parts: list[str] = []
@@ -1179,6 +1334,7 @@ def build_report(
 
     lines.extend(build_environment_section(scipy, moonbit, native))
     lines.extend(build_matrix_suite_section(manifest, scipy))
+    lines.extend(build_applicability_section(manifest, scipy, moonbit, native))
     lines.extend(build_correctness_section(manifest, scipy, moonbit))
     lines.extend(build_spmv_performance_section(manifest, scipy, moonbit))
     lines.extend(build_pcg_section(manifest, scipy, moonbit))
@@ -1194,6 +1350,12 @@ def build_report(
 def main() -> int:
     args = parse_args()
     manifest = load_json_required(args.manifest.resolve())
+    schema_failures = validate_manifest_scope(manifest)
+    if schema_failures:
+        print("manifest validation failed:", file=sys.stderr)
+        for failure in schema_failures:
+            print(f"  - {failure}", file=sys.stderr)
+        return 1
     scipy = load_json_optional(args.scipy.resolve())
     moonbit = load_json_optional(args.moonbit.resolve())
     native = load_json_optional(args.native.resolve())
@@ -1226,6 +1388,79 @@ def main() -> int:
     return 0
 
 
+def build_applicability_section(
+    manifest: dict[str, Any],
+    scipy: dict[str, Any] | None,
+    moonbit: dict[str, Any] | None,
+    native: dict[str, Any] | None,
+) -> list[str]:
+    lines = [
+        "## 数学适用范围与 GMRES 对比边界",
+        "",
+        "**PCG 仅适用于对称正定（SPD）矩阵；GMRES 适用于非对称（以及对称不定等）方阵系统。** 本报告严格区分“适用范围内对比”和“不适用范围不对比”，不把数学上无效的求解器结果当作性能结论。",
+        "",
+        "| 类别 | 矩阵 | PCG 适用性 | GMRES 适用性 | 报告对比边界 |",
+        "| --- | --- | :---: | :---: | --- |",
+    ]
+    category_groups: dict[str, list[str]] = {}
+    for entry in manifest["matrices"]:
+        category = str(entry.get("category", "unknown"))
+        category_groups.setdefault(category, []).append(entry["id"])
+    boundaries = {
+        "spd": ("适用", "可作通用方阵对照", "仅在 SPD 范围内做 PCG 对比；GMRES 不作为本报告的主要 SPD 性能路径"),
+        "symmetric_indefinite": (
+            "不适用（非正定）",
+            "适用（方阵系统）",
+            "仅记录/对比 GMRES 适用范围说明，不进入 PCG 性能表",
+        ),
+        "nonsymmetric": (
+            "不适用（非 SPD）",
+            "适用（非对称方阵）",
+            "仅在非对称方阵范围内做 GMRES 对比，不进入 PCG 性能表",
+        ),
+        "rectangular": (
+            "不适用（非方阵）",
+            "不适用（非方阵）",
+            "不做 PCG/GMRES 性能对比；仅保留 SpMV 等通用指标",
+        ),
+    }
+    for category, ids in category_groups.items():
+        pcg_scope, gmres_scope, boundary = boundaries.get(
+            category,
+            ("按数学定义判定", "按数学定义判定", "仅做适用范围内对比"),
+        )
+        ids_text = "、".join(f"`{matrix_id}`" for matrix_id in ids)
+        lines.append(
+            f"| {category_label(category)} | {ids_text} | {pcg_scope} | {gmres_scope} | {boundary} |"
+        )
+    gmres_measured: list[str] = []
+    for engine, data in (("SciPy", scipy), ("MoonBit", moonbit), ("Native", native)):
+        for entry in (data or {}).get("matrices", []):
+            if entry.get("gmres", {}).get("status") == "ok":
+                gmres_measured.append(f"{engine}:{entry.get('id')}")
+    lines.append("")
+    if gmres_measured:
+        lines.append(
+            "- 当前基线中检测到 GMRES 实测记录："
+            + "、".join(gmres_measured[:12])
+            + (" 等" if len(gmres_measured) > 12 else "")
+            + "。"
+        )
+    else:
+        lines.append(
+            "- 当前 `test_data/*_baseline.json` 尚未包含 GMRES 实测数据（状态：**待本地运行**）；本报告不虚构 GMRES 性能数字。"
+            "MoonBit 已提供 additive 回调入口 `gmres_solve_with_callback`，可在与 SciPy `gmres` callback 对齐重启周期、迭代口径与容差后补充真实对拍。"
+        )
+    lines.extend(
+        [
+            "- **适用范围内对比**：SPD 矩阵仅在 PCG 适用范围内对比；非对称方阵仅在 GMRES 适用范围内对比；对称不定方阵仅记录 GMRES 适用性，不与 PCG 比较。",
+            "- **不适用范围不对比**：非 SPD 矩阵不进入 PCG 性能表；矩形矩阵不做 PCG/GMRES 迭代求解器性能对比。",
+            "",
+        ]
+    )
+    return lines
+
+
 def build_pcg_section(
     manifest: dict[str, Any],
     scipy: dict[str, Any] | None,
@@ -1235,71 +1470,99 @@ def build_pcg_section(
     lines = [
         "## PCG 收敛与性能对比",
         "",
-        "PCG 只对对称正定（SPD）矩阵适用。对称不定、非对称与矩形矩阵在两份基线中均标记为 `not_applicable`，避免把数学上无效的 CG 迭代当作性能数据。两侧均使用 Jacobi 对角预条件、相对残差目标 `1e-8`、最大迭代 `3000`。",
+        "**PCG（共轭梯度法）仅适用于对称正定（SPD）方阵。** 对称不定、非对称与矩形矩阵不在 PCG 适用范围内；本报告对这些矩阵只标注“不适用”，不给出 PCG 性能数字，也不做跨数学适用范围的 PCG 对比。当前基线中的 PCG 均使用 Jacobi 对角预条件、相对残差目标 `1e-8`、最大迭代 `3000`。",
         "",
+        f"| 矩阵 | 类别 | PCG 适用性 | SciPy 迭代 | SciPy 耗时 (ms) | {target} 耗时 (ms) | 耗时比 | SciPy 终残差 | MoonBit 终残差 |",
+        "| --- | --- | :---: | ---: | ---: | ---: | ---: | ---: | ---: |",
     ]
-    if not scipy or not moonbit:
-        lines.extend(
-            [
-                f"| 矩阵 | SciPy 迭代 | SciPy 耗时 (ms) | {target} 耗时 (ms) | 耗时比 | SciPy 终残差 | MoonBit 终残差 |",
-                "| --- | ---: | ---: | ---: | ---: | ---: | ---: |",
-            ]
-        )
-        for entry in manifest["matrices"]:
+    s_by_id = {entry["id"]: entry for entry in (scipy or {}).get("matrices", [])}
+    m_by_id = {entry["id"]: entry for entry in (moonbit or {}).get("matrices", [])}
+    trajectory_entries: list[tuple[str, dict[str, Any]]] = []
+    moon_trajectory_entries: list[tuple[str, dict[str, Any]]] = []
+    for entry in manifest["matrices"]:
+        matrix_id = entry["id"]
+        category = category_label(str(entry.get("category", "unknown")))
+        applicable = "pcg" in entry.get("applicable_solvers", [])
+        s_entry = s_by_id.get(matrix_id)
+        m_entry = m_by_id.get(matrix_id)
+        s_pcg = s_entry.get("pcg", {}) if s_entry else {}
+        m_pcg = m_entry.get("pcg", {}) if m_entry else {}
+        if not applicable:
             lines.append(
-                f"| `{entry['id']}` | {PENDING} | {PENDING} | {PENDING} | "
+                f"| `{matrix_id}` | {category} | 不适用（非 SPD 或非方阵） | 不适用 | 不适用 | "
+                "不适用 | 不适用 | 不适用 | 不适用 |"
+            )
+            continue
+        if not s_entry or not m_entry:
+            lines.append(
+                f"| `{matrix_id}` | {category} | PCG 适用 | {PENDING} | {PENDING} | "
+                f"{PENDING} | {PENDING} | {PENDING} | {PENDING} |"
+            )
+            continue
+        if s_pcg.get("status") == "ok" and m_pcg.get("status") == "ok":
+            lines.append(
+                f"| `{matrix_id}` | {category} | PCG 适用 | "
+                f"{s_pcg.get('iterations', PENDING)} | "
+                f"{fmt_ms(s_pcg.get('time_ms'))} | {fmt_ms(m_pcg.get('time_ms'))} | "
+                f"{fmt_ratio(m_pcg.get('time_ms'), s_pcg.get('time_ms'))} | "
+                f"{fmt_sci(s_pcg.get('final_relative_residual'))} | "
+                f"{fmt_sci(m_pcg.get('final_relative_residual'))} |"
+            )
+            if s_pcg.get("trajectory", {}).get("points"):
+                trajectory_entries.append((matrix_id, s_pcg["trajectory"]))
+            if m_pcg.get("trajectory", {}).get("points"):
+                moon_trajectory_entries.append((matrix_id, m_pcg["trajectory"]))
+        else:
+            s_status = s_pcg.get("status", PENDING)
+            m_status = m_pcg.get("status", PENDING)
+            lines.append(
+                f"| `{matrix_id}` | {category} | PCG 适用 | "
+                f"状态：{s_status}/{m_status} | {PENDING} | {PENDING} | "
                 f"{PENDING} | {PENDING} | {PENDING} |"
             )
-        lines.append("")
-        return lines
-
-    s_by_id = {entry["id"]: entry for entry in scipy.get("matrices", [])}
-    m_by_id = {entry["id"]: entry for entry in moonbit.get("matrices", [])}
-    lines.extend(
-        [
-            f"| 矩阵 | SciPy 迭代 | SciPy 耗时 (ms) | {target} 耗时 (ms) | 耗时比 | SciPy 终残差 | MoonBit 终残差 |",
-            "| --- | ---: | ---: | ---: | ---: | ---: | ---: |",
-        ]
-    )
-    trajectory_entries: list[tuple[str, dict[str, Any]]] = []
-    for matrix_id, s_entry in s_by_id.items():
-        s_pcg = s_entry["pcg"]
-        if s_pcg.get("status") != "ok":
-            continue
-        m_pcg = m_by_id.get(matrix_id, {}).get("pcg", {})
-        lines.append(
-            f"| `{matrix_id}` | {s_pcg.get('iterations', PENDING)} | "
-            f"{fmt_ms(s_pcg.get('time_ms'))} | {fmt_ms(m_pcg.get('time_ms'))} | "
-            f"{fmt_ratio(m_pcg.get('time_ms'), s_pcg.get('time_ms'))} | "
-            f"{fmt_sci(s_pcg.get('final_relative_residual'))} | "
-            f"{fmt_sci(m_pcg.get('final_relative_residual'))} |"
-        )
-        if s_pcg.get("trajectory", {}).get("points"):
-            trajectory_entries.append((matrix_id, s_pcg["trajectory"]))
     lines.extend(
         [
             "",
-            "MoonBit 侧复用公开 API `@solvers.pcg_solve`，该 API 不暴露逐迭代回调，因此基线记录耗时、独立复算的最终相对残差与解向量指纹；SciPy 侧通过 `callback` 记录完整收敛轨迹。",
+            "轨迹口径：迭代 `0` 为初始相对残差 `||b||_2 / ||b||_2 = 1.0`，之后每轮记录 `||r_k||_2 / ||b||_2`。SciPy `cg` 的 callback 通过 `b - A x_k` 复算残差；MoonBit `pcg_solve_typed_with_callback` 使用 CG 递推残差 `r_k`。两者在相同容差、迭代计数与停止条件下可在舍入误差内对拍。",
+            "",
+            "说明：MoonBit 侧现已提供 additive 回调入口 `pcg_solve_typed_with_callback` 与 `gmres_solve_with_callback`（旧 `pcg_solve` / `pcg_solve_typed` / `gmres_solve` 签名与默认行为保持不变）；`harness/real_bench.mbt` 已改用回调记录 PCG 轨迹。当前提交的历史基线 JSON 由旧版 `pcg_solve` 生成，若 `pcg.trajectory` 缺失则标记为待本地重新运行，不虚构轨迹数据。",
             "",
         ]
     )
-    for matrix_id, trajectory in trajectory_entries:
+    for label, entries in (
+        ("SciPy Jacobi-PCG", trajectory_entries),
+        ("MoonBit Jacobi-PCG", moon_trajectory_entries),
+    ):
+        for matrix_id, trajectory in entries:
+            lines.extend(
+                [
+                    f"### `{matrix_id}` {label} 收敛轨迹",
+                    "",
+                    f"共 {trajectory.get('total_iterations', PENDING)} 次迭代；表中展示归一化残差 `||r_k|| / ||b||`。",
+                    "",
+                    "| 迭代 | 相对残差 |",
+                    "| ---: | ---: |",
+                ]
+            )
+            for point in trajectory["points"]:
+                lines.append(
+                    f"| {point['iteration']} | {fmt_sci(point['relative_residual'])} |"
+                )
+            lines.append("")
+    if not moon_trajectory_entries:
         lines.extend(
             [
-                f"### `{matrix_id}` SciPy Jacobi-PCG 收敛轨迹",
+                "- 当前 MoonBit 基线未包含逐迭代 `pcg.trajectory`（待本地重新运行基准补齐）；本报告不使用占位数字。",
                 "",
-                f"共 {trajectory.get('total_iterations', PENDING)} 次迭代；表中展示归一化残差 `||r_k|| / ||b||`。",
-                "",
-                "| 迭代 | 相对残差 |",
-                "| ---: | ---: |",
             ]
         )
-        for point in trajectory["points"]:
-            lines.append(
-                f"| {point['iteration']} | {fmt_sci(point['relative_residual'])} |"
-            )
-        lines.append("")
     return lines
+
+
+def _solver_scope_text(entry: dict[str, Any]) -> str:
+    solvers = entry.get("applicable_solvers", [])
+    labels = ["PCG" if item == "pcg" else "GMRES" if item == "gmres" else str(item) for item in solvers]
+    return "、".join(labels) if labels else "不适用"
 
 
 def build_matrix_suite_section(
@@ -1309,10 +1572,10 @@ def build_matrix_suite_section(
     lines = [
         "## 真实矩阵套件",
         "",
-        "矩阵均来自 SuiteSparse Matrix Collection，原始归档与解压后的 `.mtx` SHA256 固定在 `test_data/manifest_real.json`；大文件缓存于 `test_data/real/` 且不提交入库。",
+        "矩阵均来自 SuiteSparse Matrix Collection，原始归档与解压后的 `.mtx` SHA256 固定在 `test_data/manifest_real.json`；大文件缓存于 `test_data/real/` 且不提交入库。每个条目均在 manifest 中标注类别、对称性、正定性、适用求解器范围与 SHA256 校验信息。",
         "",
-        "| 矩阵 | 类别 | 规模 (rows × cols) | 存储 NNZ | 展开 NNZ | 行 nnz CV / max | 对称 | SPD | `.mtx` SHA256 |",
-        "| --- | --- | ---: | ---: | ---: | ---: | :---: | :---: | --- |",
+        "| 矩阵 | 类别 | 规模 (rows × cols) | 存储 NNZ | 展开 NNZ | 行 nnz CV / max | 对称 | SPD | 适用求解器 | 测量状态 | `.mtx` SHA256 |",
+        "| --- | --- | ---: | ---: | ---: | ---: | :---: | :---: | --- | :---: | --- |",
     ]
     scipy_by_id = {
         entry["id"]: entry for entry in (scipy or {}).get("matrices", [])
@@ -1322,6 +1585,7 @@ def build_matrix_suite_section(
         stats_text = (
             f"`{stats['cv']:.2f} / {stats['max']}`" if stats else PENDING
         )
+        measured = "已实测" if entry["id"] in scipy_by_id else PENDING
         lines.append(
             "| "
             + " | ".join(
@@ -1334,6 +1598,8 @@ def build_matrix_suite_section(
                     stats_text,
                     "是" if entry.get("symmetric") else "否",
                     "是" if entry.get("positive_definite") else "否",
+                    _solver_scope_text(entry),
+                    measured,
                     fmt_short_hash(entry.get("sha256_mtx")),
                 ]
             )
@@ -1361,6 +1627,11 @@ def build_rcm_section(
         s_rcm = s_by_id.get(matrix_id, {}).get("rcm", {})
         m_rcm = m_by_id.get(matrix_id, {}).get("rcm", {})
         if not scipy or not moonbit:
+            lines.append(
+                f"| `{matrix_id}` | {PENDING} | {PENDING} | {PENDING} | "
+                f"{PENDING} | {PENDING} | {PENDING} | {PENDING} | {PENDING} |"
+            )
+        elif matrix_id not in s_by_id and matrix_id not in m_by_id:
             lines.append(
                 f"| `{matrix_id}` | {PENDING} | {PENDING} | {PENDING} | "
                 f"{PENDING} | {PENDING} | {PENDING} | {PENDING} | {PENDING} |"
@@ -1399,6 +1670,8 @@ def rcm_notes(
     not_applicable: list[str] = []
     for entry in manifest["matrices"]:
         matrix_id = entry["id"]
+        if matrix_id not in s_by_id and matrix_id not in m_by_id:
+            continue
         s_rcm = s_by_id.get(matrix_id, {}).get("rcm", {})
         m_rcm = m_by_id.get(matrix_id, {}).get("rcm", {})
         if s_rcm.get("status") != "ok" or m_rcm.get("status") != "ok":
@@ -1453,6 +1726,11 @@ def build_simd_section(
         cv_text = f"{stats['cv']:.2f}" if stats else PENDING
         csr_time = m_entry.get("spmv", {}).get("time_ms")
         if moonbit is None:
+            lines.append(
+                f"| `{matrix_id}` | {stats_text} | {cv_text} | {PENDING} | "
+                f"{PENDING} | {PENDING} | {PENDING} | {PENDING} | {PENDING} |"
+            )
+        elif matrix_id not in m_by_id:
             lines.append(
                 f"| `{matrix_id}` | {stats_text} | {cv_text} | {PENDING} | "
                 f"{PENDING} | {PENDING} | {PENDING} | {PENDING} | {PENDING} |"

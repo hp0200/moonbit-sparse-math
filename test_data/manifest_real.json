@@ -4,7 +4,7 @@
   "source_url": "https://sparse.tamu.edu/",
   "download_endpoint": "https://sparse.tamu.edu/MM/{group}/{name}.tar.gz",
   "vector_formula": "x[i] = (i % 5) - 2",
-  "notes": "Official SuiteSparse packages are .tar.gz archives containing .mtx files. Downloaded matrices are cached under test_data/real/ and ignored by git. SHA256 values pin both the archive and the extracted Matrix Market file.",
+  "notes": "Official SuiteSparse packages are .tar.gz archives containing .mtx files. Downloaded matrices are cached under test_data/real/ and ignored by git. SHA256 values pin both the archive and the extracted Matrix Market file. Each entry records its category, symmetry, positive-definiteness, and applicable solver scope.",
   "matrices": [
     {
       "id": "thermomech_dM",
@@ -18,6 +18,9 @@
       "expanded_nnz": 1423116,
       "symmetric": true,
       "positive_definite": true,
+      "applicable_solvers": [
+        "pcg"
+      ],
       "download_url": "https://sparse.tamu.edu/MM/Botonakis/thermomech_dM.tar.gz",
       "local_file": "test_data/real/thermomech_dM.mtx",
       "sha256_archive": "9fd9724685907852b0022fdafd209eb9fecd50c0db823b3e710bfd3698bcd31a",
@@ -37,6 +40,9 @@
       "expanded_nnz": 1690876,
       "symmetric": true,
       "positive_definite": false,
+      "applicable_solvers": [
+        "gmres"
+      ],
       "download_url": "https://sparse.tamu.edu/MM/GHS_indef/turon_m.tar.gz",
       "local_file": "test_data/real/turon_m.mtx",
       "sha256_archive": "39afcf6d0ca53a02b83d6e5c8eafd3b3fbc8db6b4b25e866932440e68072ce7c",
@@ -56,6 +62,9 @@
       "expanded_nnz": 1224224,
       "symmetric": false,
       "positive_definite": false,
+      "applicable_solvers": [
+        "gmres"
+      ],
       "download_url": "https://sparse.tamu.edu/MM/ATandT/twotone.tar.gz",
       "local_file": "test_data/real/twotone.mtx",
       "sha256_archive": "af4f410bcdd93d4551eab883c4873010bce3417abb00a862dc3b01ab13490ee6",
@@ -67,7 +76,7 @@
       "id": "image_interp",
       "group": "Yoshiyasu",
       "name": "image_interp",
-      "category": "high_row_col_variance",
+      "category": "rectangular",
       "description": "Rectangular image interpolation operator with high row/column dimension variance",
       "rows": 240000,
       "cols": 120000,
@@ -75,12 +84,99 @@
       "expanded_nnz": 711683,
       "symmetric": false,
       "positive_definite": false,
+      "applicable_solvers": [],
       "download_url": "https://sparse.tamu.edu/MM/Yoshiyasu/image_interp.tar.gz",
       "local_file": "test_data/real/image_interp.mtx",
       "sha256_archive": "c1e02b7f81a6d3dbdb67cd8cbc045985af8af6d4293fbde86a6e12fad6df98c3",
       "sha256_mtx": "802277a69d2ce2ca95fa0282396dc08a59c7029853bf7d716179879956bbf76e",
       "archive_bytes": 4383548,
       "mtx_bytes": 12814039
+    },
+    {
+      "id": "bcsstk03",
+      "group": "HB",
+      "name": "bcsstk03",
+      "category": "spd",
+      "description": "Harwell-Boeing small structural stiffness matrix (symmetric positive definite)",
+      "positive_definite": true,
+      "applicable_solvers": [
+        "pcg"
+      ],
+      "download_url": "https://sparse.tamu.edu/MM/HB/bcsstk03.tar.gz",
+      "local_file": "test_data/real/bcsstk03.mtx",
+      "rows": 112,
+      "cols": 112,
+      "stored_nnz": 376,
+      "expanded_nnz": 640,
+      "symmetric": true,
+      "sha256_archive": "e564b471fdb5451912052dea67f611f90fcec5c8d9b3c57b1d2bbafa101b4b58",
+      "sha256_mtx": "131507c53b1edde7231b22c3b751b13243c011e2c75d06f0a5c07444e4771333",
+      "archive_bytes": 2881,
+      "mtx_bytes": 8218
+    },
+    {
+      "id": "laser",
+      "group": "GHS_indef",
+      "name": "laser",
+      "category": "symmetric_indefinite",
+      "description": "Symmetric indefinite laser problem from GHS_indef",
+      "positive_definite": false,
+      "applicable_solvers": [
+        "gmres"
+      ],
+      "download_url": "https://sparse.tamu.edu/MM/GHS_indef/laser.tar.gz",
+      "local_file": "test_data/real/laser.mtx",
+      "rows": 3002,
+      "cols": 3002,
+      "stored_nnz": 5000,
+      "expanded_nnz": 9000,
+      "symmetric": true,
+      "sha256_archive": "e390b6cd3c54ee56ab9cd4156f774269e84c9f11b7c2844bd74b5eac63f68e3f",
+      "sha256_mtx": "6efa2748afd46a427eb7339aba7d80ff8bc4348a98f0438e8d406d8a7778d8a1",
+      "archive_bytes": 14710,
+      "mtx_bytes": 85208
+    },
+    {
+      "id": "gre_1107",
+      "group": "HB",
+      "name": "gre_1107",
+      "category": "nonsymmetric",
+      "description": "Harwell-Boeing Grenoble directed weighted graph matrix (real general, nonsymmetric)",
+      "positive_definite": false,
+      "applicable_solvers": [
+        "gmres"
+      ],
+      "download_url": "https://sparse.tamu.edu/MM/HB/gre_1107.tar.gz",
+      "local_file": "test_data/real/gre_1107.mtx",
+      "rows": 1107,
+      "cols": 1107,
+      "stored_nnz": 5664,
+      "expanded_nnz": 5664,
+      "symmetric": false,
+      "sha256_archive": "7601f5aa2570d7ff3294319052060aa3c786046e354080c0a4d16e31c88393ff",
+      "sha256_mtx": "4999e2e28604333e7c598bdab79d074dec905dd8bed85a95c8f28ac85237ab73",
+      "archive_bytes": 22716,
+      "mtx_bytes": 82641
+    },
+    {
+      "id": "well1033",
+      "group": "HB",
+      "name": "well1033",
+      "category": "rectangular",
+      "description": "Harwell-Boeing rectangular least-squares problem",
+      "positive_definite": false,
+      "applicable_solvers": [],
+      "download_url": "https://sparse.tamu.edu/MM/HB/well1033.tar.gz",
+      "local_file": "test_data/real/well1033.mtx",
+      "rows": 1033,
+      "cols": 320,
+      "stored_nnz": 4732,
+      "expanded_nnz": 4732,
+      "symmetric": false,
+      "sha256_archive": "de5ec2ce763df98184f8305c303cd23d7a546b6ec14d695c259e6884beb72f34",
+      "sha256_mtx": "758808d2647a6f802b144a28ab14024a3cb51e4e115a114adcc5bc2528031d95",
+      "archive_bytes": 33935,
+      "mtx_bytes": 96000
     }
   ]
 }

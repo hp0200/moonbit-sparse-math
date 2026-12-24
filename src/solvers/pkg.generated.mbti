@@ -19,6 +19,8 @@ pub fn cholesky_solve(@core.SparseMatrix[Double], Array[Double]) -> Result[Array
 
 pub fn gmres_solve(@core.SparseMatrix[Double], Array[Double], Int32, Double, Int32) -> Result[Array[Double], @core.SparseError]
 
+pub fn gmres_solve_with_callback(@core.SparseMatrix[Double], Array[Double], Int32, Double, Int32, (SolverIteration) -> Unit) -> Result[Array[Double], @core.SparseError]
+
 pub fn is_structurally_singular(@core.SparseMatrix[Double]) -> Bool
 
 pub fn lanczos_eigen(@core.SparseMatrix[Double], Int32, Int32, Double) -> Result[Array[(Double, Array[Double])], @core.SparseError]
@@ -36,6 +38,8 @@ pub fn pcg_solve(@core.SparseMatrix[Double], Array[Double], Double, Int32) -> Re
 pub fn pcg_solve_preconditioned_with_iterations(@core.SparseMatrix[Double], Array[Double], Double, Int32, &Preconditioner) -> Result[(Array[Double], Int32), @core.SparseError]
 
 pub fn pcg_solve_typed(@core.SparseMatrix[Double], Array[Double], Double, Int32) -> Result[Array[Double], @core.SparseError]
+
+pub fn pcg_solve_typed_with_callback(@core.SparseMatrix[Double], Array[Double], Double, Int32, (SolverIteration) -> Unit) -> Result[Array[Double], @core.SparseError]
 
 pub fn pcg_solve_typed_with_preconditioner(@core.SparseMatrix[Double], Array[Double], Double, Int32, &Preconditioner) -> Result[Array[Double], @core.SparseError]
 
@@ -141,6 +145,12 @@ pub(all) struct SolverConfig {
 }
 pub fn SolverConfig::default() -> Self
 pub fn SolverConfig::new(Double, Int32, Bool) -> Self
+
+pub(all) struct SolverIteration {
+  iteration : Int32
+  residual_norm : Double
+  relative_residual : Double
+}
 
 pub(all) struct SolverReport {
   solution : Array[Double]
