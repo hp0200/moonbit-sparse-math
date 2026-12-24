@@ -107,9 +107,9 @@ match matrix {
 | `src/wasm/wasm_api.mbt` | SIR 模拟结果写入 Wasm 线性内存，返回指针 / 元素数供 JS 零拷贝读取 |
 | `src/wasm/demo_wasm.mbt` | 5000 节点星云演示、动态图 CSR 导出与多组 Wasm 线性内存地址接口 |
 | `src/contracts.mbt` | C1-C6 运行时合约：格式保真、转置、置换、RCM、对称性与 PCG 后置条件 |
-| `src/contracts_proof/proof_contracts.mbt` / `.mbtp` | 独立 `FixedArray` 模型上的形式化证明证书，与生产 CSR 运行时合约分开记录 |
-| `harness/` | 6 类确定性语料 × 10 条代数性质测试，以及 `bcsstk01` 的 SciPy 外部基线对拍 |
-| `test/` | 核心、格式、算子、求解器、CSV 读写、Wasm、医疗卷积与回归测试，共 165 个普通测试（另有 3 个 `@bench` benchmark） |
+| `src/contracts_proof/proof_contracts.mbt` / `.mbtp` | 独立 `FixedArray<Int32>` 模型上的形式化证明证书，与生产 CSR 运行时合约分开记录；不代表生产 CSR 已自动证明 |
+| `harness/` | 13 类确定性语料 × 10 条代数性质测试，以及 `bcsstk01` 的 SciPy 外部基线对拍 |
+| `test/` | 核心、格式、算子、求解器、CSV 读写、Wasm、医疗卷积与回归测试，共 228 个普通测试（另有 3 个 `@bench` benchmark） |
 | `tools/` | SciPy Oracle / 真实矩阵基准脚本、性能报告生成器、确定性变异测试与 Python/NumPy FFI 示例 |
 | `tools/numpy_ffi/` | 已实测的 Python/NumPy 互操作包：MoonBit 导出、C shim、Native `ctypes` 与 Wasm `wasmtime` 演示及 Pyodide 桥接说明 |
 | `examples/` | 浏览器端交互演示、可视化资源与医疗图像卷积 Wasm 示例 |
@@ -131,7 +131,7 @@ match matrix {
 - **数值诊断**：严格对角占优、结构对称性、正定性、连通分量；条件数通过 `A^T A` 上的幂迭代 / 移位幂迭代估算，对角矩阵使用精确对角比值，并提供 `Good` / `Moderate` / `Ill-conditioned` 分类。`n > 128` 的 SPD 判定采用 O(nnz + n) 的对称性、正对角与严格行对角占优充分条件，未通过时保守返回 `false`（不区分非 SPD 与未判定，不构造 n×n 稠密矩阵）。
 - **数值类型与生态**：泛型 `Int` / `Double` / `Float` SpMV 与 SpGEMM；`Complex` 实现完整字段运算和 Luna-Flow `Field` 实例，可直接用于复 SpMV；已接入 Luna-Flow 泛型代数体系。
 - **WebAssembly 零拷贝**：SIR 模拟结果、5000 节点 × 60 帧星云演示与动态图 CSR 均直接写入 Wasm 线性内存；导出结果指针 / 元素数与 `row_ptr` / `col_indices` 地址，浏览器侧可构造 TypedArray 零拷贝读取。
-- **工程验证**：166 个单元测试（默认与 Native 目标均 166/166 通过）、性质 Harness small / medium 各 60/60、4 条形式化证明目标、52/52 确定性变异体、SciPy 真实矩阵外部对拍、Native/Wasm FFI 实测，以及默认 / `wasm-gc` / `js` / `native` 多 Target CI。
+- **工程验证**：本地 `moon test` 232/232（`moon test test` 228/228）、性质 Harness 13 类语料 × 10 性质在 small / medium 各 130/130、4 条形式化证明目标（仅 `FixedArray<Int32>` 独立模型证书；C1-C6 生产 CSR 合约为运行时断言，未自动证明）、69/69 确定性变异体、SciPy 真实矩阵外部对拍、Native/Wasm FFI 实测，以及默认 / `wasm-gc` / `js` / `native` 多 Target CI。
 
 ## 🏗️ 架构规划 (Roadmap)
 - [x] CSR / CSC / COO 数据结构与双向转换
@@ -155,9 +155,9 @@ match matrix {
 - [x] Python / NumPy FFI 互操作：Native `ctypes` 与 Wasm `wasmtime` 已本地实测，附 Pyodide 桥接说明
 - [x] WebAssembly 动态内存零拷贝互通
 - [x] 接入 Luna-Flow 泛型代数生态
-- [x] C1-C6 运行时合约与 4 条独立形式化证明证书
+- [x] C1-C6 运行时合约与 4 条独立形式化证明证书（`FixedArray<Int32>` 独立模型，非生产 CSR 自动证明；C1-C6 保持运行时断言）
 - [x] 多 Target CI（默认 / wasm-gc / js）、第三方 warning 精准过滤与棘轮式测试门禁
-- [x] Native 后端编译与测试（本机 Clang/LLD 实测 166/166，并纳入具备 `clang` / `gcc` 的 Linux CI runner）
+- [x] Native 后端编译与测试（本地 `moon test` 实测 232/232，并纳入具备 `clang` / `gcc` 的 Linux CI runner）
 - [x] SciPy 真实矩阵 (`bcsstk01`) SpMV 外部基线对拍
 - [x] SpGEMM SPA 优化与 BSR 分块格式双向转换（CSR ↔ BSR；GPU 深度优化留待后续）
 - [x] [端侧医疗图像卷积与处理示例](examples/medical_convolution/)
@@ -219,15 +219,15 @@ python tools/numpy_ffi/interop_demo.py --library _build/native/moonbit_sparse_ff
 
 ## 🧪 测试 & CI
 
-当前验证基线：`moon test` **166/166**、Harness small/medium 各 **60/60**、**4 goals proved**、变异测试 **52/52 killed（100%）**。
+当前验证基线：`moon test` **232/232**、`moon test test` **228/228**、Harness small/medium 各 **130/130**（13 类语料 × 10 性质）、**4 goals proved（仅 `FixedArray<Int32>` 独立模型证书；C1-C6 为运行时断言，非生产 CSR 自动证明）**、变异测试 **69/69 killed（100%）**。
 
 ### 测试口径说明
 
-- `moon test test`：**165/165**，仅运行 `test` 包的普通测试；`test/` 中 3 个 `@bench` benchmark 不计入普通测试数。
-- `moon test`（本库 native）：**166/166**，在 `test` 包基础上额外运行 `harness/external_baseline_test.mbt`。
-- CI workspace 的 `moon test`：**201/201**，`.github/actions/setup-moonbit-project/action.yml` 会生成 `moon.work`，将 `.mooncakes/Luna-Flow/luna-generic` 纳入 workspace，因此额外运行 Luna-Flow 依赖测试。
+- `moon test test`：**228/228**，仅运行 `test` 包的普通测试；`test/` 中 3 个 `@bench` benchmark 不计入普通测试数。
+- `moon test`（本库）：**232/232**，在 `test` 包基础上额外运行 `harness/external_baseline_test.mbt`。
+- CI workspace 的 `moon test`：`.github/actions/setup-moonbit-project/action.yml` 会生成 `moon.work`，将 `.mooncakes/Luna-Flow/luna-generic` 纳入 workspace，因此额外运行 Luna-Flow 依赖测试；该口径以 CI 实际日志为准（旧计数已随测试扩充过期）。
 
-> CI `build-and-test` job 的默认 `moon test` 输出为 201/201；`native` job 在相同 workspace 下当前显示 `200 passed, 0 failed, 1 unsupported`（unsupported 来自依赖测试），本库自身 native 测试口径仍为 166/166。
+> 本地 `moon test` 不含 Luna-Flow 依赖测试，当前为 232/232；CI 的 `build-and-test` 与 `native` job 均在生成 `moon.work` 后执行。
 
 ### CI 流水线
 
@@ -238,8 +238,8 @@ python tools/numpy_ffi/interop_demo.py --library _build/native/moonbit_sparse_ff
 | `lint` | 执行格式检查与 `moon check --deny-warn`，精准过滤第三方依赖警告 | 变更文件格式错误、本库源码出现 warning 或 error |
 | `unit-test` | 运行 `moon test test`，以 91 条为棘轮下限 | 测试非全绿或总数低于 91 |
 | `harness` | 运行 small / medium 性质测试并校验 JSON 报告 | 退出码非 0、字段缺失或存在失败用例 |
-| `prove` | 安装 Z3 后运行 `moon prove src/contracts_proof` | 少于 4 goals proved |
-| `mutation` | 真实执行 52 个源码变异体并校验报告 | killed 低于 52 或 score 低于 0.8 |
+| `prove` | 安装 Z3 后运行 `moon prove src/contracts_proof`（4 goals 仅 `FixedArray<Int32>` 独立模型证书） | 少于 4 goals proved（门槛不降低） |
+| `mutation` | 真实执行 69 个源码变异体并校验报告 | killed 低于 69 或 score 低于 0.8 |
 
 CI 使用 `actions/cache@v4` 缓存 MoonBit registry 与 `_build`，cache key 包含 OS、MoonBit 版本和 `hashFiles`。变异报告与性质测试报告会作为带 commit SHA 的 artifact 上传，便于直接下载核对。
 
@@ -247,13 +247,13 @@ CI 使用 `actions/cache@v4` 缓存 MoonBit registry 与 `_build`，cache key �
 
 ### 本地复现
 
-- 类型检查：`moon check --no-mbti`
-- 单元测试：`moon test`
+- 类型检查：`moon check --deny-warn`、`moon check --target all`
+- 单元测试：`moon test`（232/232）、`moon test test`（228/228）
 - 性质测试：`moon run harness/runner -- --scale=small --output=property-report-small.json`
 - 性质测试：`moon run harness/runner -- --scale=medium --output=property-report-medium.json`
-- 形式化证明：`moon prove src/contracts_proof`
-- 变异测试：`python3 tools/mutate.py --label ci --output tools/mutation-report.json`
-- Native 检查与测试：`moon check --target native`、`moon test --target native`（本机已实测 166/166 通过；Windows 上使用 Zig 0.17.1 内置 Clang 22.1.8 / LLD）
+- 形式化证明：`Z3PATH=<path-to-z3> moon prove src/contracts_proof`（4 goals 为 `FixedArray<Int32>` 独立模型证书，不代表生产 CSR 已证明；CI 在 Ubuntu 上通过 Z3 校验 `>= 4 goals proved`）
+- 变异测试：`python3 tools/mutate.py --label ci --output tools/mutation-report.json`（当前 69 个变异体）
+- Native 检查与测试：`moon check --target native`、`moon test --target native`（Native 目标由 CI `native` job 覆盖；Windows 上使用 Zig 0.17.1 内置 Clang 22.1.8 / LLD）
 - Python 互操作：`python tools/numpy_ffi/interop_demo.py` 及 `--library` / `--wasm` 路径（需安装 NumPy；Wasm 路径需 `wasmtime`）
 
 ## 🎯 定位与价值
