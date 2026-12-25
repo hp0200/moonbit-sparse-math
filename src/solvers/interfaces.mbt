@@ -68,8 +68,12 @@ pub fn JacobiPreconditioner::from_matrix(
       if col < 0 || col >= rows {
         return Err(@core.SparseError::NumericalBreakdown)
       }
+      let value = a.values[position]
+      if !interfaces_is_finite(value) {
+        return Err(@core.SparseError::NumericalBreakdown)
+      }
       if col == row {
-        diagonal = a.values[position]
+        diagonal = value
         diagonal_found = true
       }
     }

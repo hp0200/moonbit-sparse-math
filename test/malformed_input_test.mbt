@@ -252,6 +252,9 @@ test "malformed input: Jacobi and ILU(0) preconditioners reject malformed CSR" {
     ("negative_column", malformed_negative_column()),
     ("out_of_range_column", malformed_out_of_range_column()),
     ("non_finite_diagonal", malformed_non_finite_diagonal()),
+    ("non_finite_diagonal_inf", malformed_non_finite_inf_diagonal()),
+    ("non_finite_off_diagonal_nan", malformed_non_finite()),
+    ("non_finite_off_diagonal_inf", malformed_non_finite_inf()),
     ("zero_diagonal", malformed_zero_diagonal()),
   ]
   for item in jacobi_cases {
@@ -408,4 +411,126 @@ test "malformed input: legacy pcg_solve rejects malformed CSR with semantic stri
   assert_eq(solution.length(), 2)
   assert_true((solution[0] - 1.0).abs() < 1.0e-8)
   assert_true((solution[1] - 2.0).abs() < 1.0e-8)
+}
+
+///|
+fn malformed_non_finite_inf_diagonal() -> @core.SparseMatrix[Double] {
+  @core.from_dense([[1.0 / 0.0, 1.0], [1.0, 3.0]], 0.0)
+}
+
+///|
+test "malformed input: JacobiPreconditioner rejects non-finite stored values" {
+  let cases : Array[(String, @core.SparseMatrix[Double])] = [
+    ("off_diagonal_nan", malformed_non_finite()),
+    ("off_diagonal_inf", malformed_non_finite_inf()),
+    ("diagonal_nan", malformed_non_finite_diagonal()),
+    ("diagonal_inf", malformed_non_finite_inf_diagonal()),
+  ]
+  for item in cases {
+    let (label, matrix) = item
+    match @solvers.JacobiPreconditioner::from_matrix(matrix) {
+      Err(@core.SparseError::NumericalBreakdown) => ()
+      Err(_) => fail("unexpected Jacobi error for \{label}")
+      Ok(_) => fail("JacobiPreconditioner accepted non-finite input: \{label}")
+    }
+  }
+  let finite = @core.from_dense([[4.0, 1.0], [1.0, 2.0]], 0.0)
+  let preconditioner = @solvers.JacobiPreconditioner::from_matrix(finite).unwrap()
+  let applied = @solvers.Preconditioner::apply(preconditioner, [8.0, 6.0])
+  assert_true((applied[0] - 2.0).abs() < 1.0e-12)
+  assert_true((applied[1] - 3.0).abs() < 1.0e-12)
+}
+
+///|
+test "malformed input: to_dense keeps safe behavior on malformed CSR" {
+  let non_monotonic = @core.to_dense(malformed_non_monotonic(), 0.0)
+  assert_eq(non_monotonic.length(), 3)
+  assert_eq(non_monotonic[0], [1.0, 2.0])
+  assert_eq(non_monotonic[1], [0.0, 0.0])
+  assert_eq(non_monotonic[2], [0.0, 2.0])
+
+  let out_of_range = @core.to_dense(malformed_out_of_range_column(), 0.0)
+  assert_eq(out_of_range.length(), 1)
+  assert_eq(out_of_range[0], [0.0, 0.0, 1.0])
+
+  let empty_row_ptr = @core.to_dense(malformed_empty_storage(), 0.0)
+  assert_eq(empty_row_ptr.length(), 0)
+}
+
+///|
+test "malformed input: to_coo keeps safe behavior on malformed CSR" {
+  let non_monotonic = @core.to_coo(malformed_non_monotonic())
+  assert_eq(non_monotonic.rows, 3)
+  assert_eq(non_monotonic.cols, 2)
+  assert_eq(non_monotonic.values, [1.0, 2.0, 2.0])
+  assert_eq(non_monotonic.row_indices, [0, 0, 2])
+  assert_eq(non_monotonic.col_indices, [0, 1, 1])
+
+  let negative = @core.to_coo(malformed_negative_column())
+  assert_eq(negative.rows, 1)
+  assert_eq(negative.cols, 0)
+  assert_eq(negative.values, [1.0])
+  assert_eq(negative.row_indices, [0])
+  assert_eq(negative.col_indices, [-1])
+}
+
+///|
+test "malformed input: transpose keeps safe behavior on malformed CSR" {
+  let empty_row_ptr = @core.transpose(malformed_empty_storage())
+  assert_eq(empty_row_ptr.values.length(), 0)
+  assert_eq(empty_row_ptr.col_indices.length(), 0)
+  assert_eq(empty_row_ptr.row_ptr, [0])
+
+  let wrong_start = @core.transpose(malformed_wrong_start())
+  assert_eq(wrong_start.values, [0.0])
+  assert_eq(wrong_start.col_indices, [0])
+  assert_eq(wrong_start.row_ptr, [0, 1])
+
+  let out_of_range = @core.transpose(malformed_out_of_range_column())
+  assert_eq(out_of_range.values, [1.0])
+  assert_eq(out_of_range.col_indices, [0])
+  assert_eq(out_of_range.row_ptr, [0, 0, 0, 1])
+}
+
+///|
+test "malformed input: coo_to_csc keeps safe behavior on malformed COO" {
+  let negative_col = @core.CooMatrix::{
+    values: [1.0],
+    row_indices: [0],
+    col_indices: [-1],
+    rows: 2,
+    cols: 2,
+  }
+  let dropped = @core.coo_to_csc(negative_col)
+  assert_eq(dropped.values.length(), 0)
+  assert_eq(dropped.row_indices.length(), 0)
+  assert_eq(dropped.col_ptr, [0, 0, 0])
+  assert_eq(dropped.rows, 2)
+  assert_eq(dropped.cols, 2)
+
+  let out_of_range_row = @core.CooMatrix::{
+    values: [1.0],
+    row_indices: [5],
+    col_indices: [1],
+    rows: 2,
+    cols: 2,
+  }
+  let preserved = @core.coo_to_csc(out_of_range_row)
+  assert_eq(preserved.values, [1.0])
+  assert_eq(preserved.row_indices, [5])
+  assert_eq(preserved.col_ptr, [0, 0, 1])
+  assert_eq(preserved.rows, 2)
+  assert_eq(preserved.cols, 2)
+
+  let shorter_values = @core.CooMatrix::{
+    values: [1.0],
+    row_indices: [0, 1],
+    col_indices: [1, 0],
+    rows: 2,
+    cols: 2,
+  }
+  let ignored = @core.coo_to_csc(shorter_values)
+  assert_eq(ignored.values, [1.0])
+  assert_eq(ignored.row_indices, [0])
+  assert_eq(ignored.col_ptr, [0, 0, 1])
 }
