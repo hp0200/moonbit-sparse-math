@@ -3,6 +3,7 @@ import {
   "hp0200/moonbit-sparse-math/src/core",
   "hp0200/moonbit-sparse-math/src/ops",
   "hp0200/moonbit-sparse-math/src/solvers",
+  "hp0200/moonbit-sparse-math" @root,
   "hp0200/moonbit-sparse-math/harness",
   "hp0200/moonbit-sparse-math/examples/medical_convolution",
   "hp0200/moonbit-sparse-math/src" @contracts,
@@ -15,6 +16,8 @@ import {
   "moonbitlang/core/async/fs",
   "moonbitlang/core/async/runtime_internal" @runtime,
 } for "test"
+
+supported_targets = "js+native+wasm+wasm-gc+llvm"
 
 options(
   "allow-experimental-packages": [ "moonbitlang/core/async/fs" ],
