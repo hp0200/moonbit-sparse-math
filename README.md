@@ -79,7 +79,7 @@ match matrix {
 ## 📁 项目结构
 | 路径 | 职责 |
 | :--- | :--- |
-| `lib.mbt` | 包级公开门面，统一导出核心类型、格式转换、SpMV、SpGEMM、求解器、诊断接口与 Wasm 入口 |
+| `lib.mbt` | 根包公开门面，统一重导出核心类型与格式转换（含 checked 构造、`cols`、RCM 排序、Matrix Market I/O、Sell 矩阵与 SpMV）、SpGEMM、Cholesky / LDL^T / PCG / GMRES / 稀疏特征值 / 结构秩求解器、对称性 / 正定性 / 对角占优 / 条件数诊断接口与 Wasm 入口 |
 | `src/core/csr.mbt` | CSR `SparseMatrix`、稠密矩阵互转、泛型 SpMV、`Double` V128 SIMD SpMV、CSR 转置与 `SparseError` |
 | `src/core/csc.mbt` | CSC 存储，以及 CSR / CSC / COO 之间的确定性转换与重复坐标合并 |
 | `src/core/coo.mbt` | COO 存储，CSR 与 COO 双向转换，坐标排序、重复项累加与精确零剔除 |
