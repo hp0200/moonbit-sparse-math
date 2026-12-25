@@ -594,7 +594,7 @@ CATALOG: list[dict[str, Any]] = [
         "operator": "relational",
         "mutation": "Jacobi preconditioner zero diagonal check == -> !=",
         "file": "src/solvers/interfaces.mbt",
-        "line": 76,
+        "line": 80,
         "original": "if !diagonal_found || diagonal == 0.0 || !interfaces_is_finite(diagonal) {",
         "mutated": "if !diagonal_found || diagonal != 0.0 || !interfaces_is_finite(diagonal) {",
     },
@@ -642,6 +642,15 @@ CATALOG: list[dict[str, Any]] = [
         "line": 577,
         "original": "if rz_new <= 0.0 {",
         "mutated": "if rz_new > 0.0 {",
+    },
+    {
+        "id": "solver-26",
+        "operator": "logical",
+        "mutation": "Jacobi preconditioner non-finite stored value check disabled",
+        "file": "src/solvers/interfaces.mbt",
+        "line": 72,
+        "original": "if !interfaces_is_finite(value) {",
+        "mutated": "if false && !interfaces_is_finite(value) {",
     },
 ]
 
