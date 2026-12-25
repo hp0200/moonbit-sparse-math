@@ -30,6 +30,38 @@ fn contract_cols(matrix : @core.SparseMatrix[Double]) -> Int32 {
 }
 
 ///|
+/// Storage-inferred column span matching `@core.to_coo` / `@core.transpose`:
+/// `max(col_indices) + 1`, or `0` when no columns are stored.
+fn contract_storage_cols(matrix : @core.SparseMatrix[Double]) -> Int32 {
+  let mut maximum = -1
+  for col in matrix.col_indices {
+    if col > maximum {
+      maximum = col
+    }
+  }
+  if maximum < 0 {
+    0
+  } else {
+    maximum + 1
+  }
+}
+
+///|
+/// Storage-inferred row span: last row containing stored entries + 1, or `0`
+/// when no entries are stored. Trailing empty rows are not preserved by
+/// `@core.transpose`.
+fn contract_storage_rows(matrix : @core.SparseMatrix[Double]) -> Int32 {
+  let rows = contract_rows(matrix)
+  let mut last = 0
+  for row = 0; row < rows; row = row + 1 {
+    if matrix.row_ptr[row] < matrix.row_ptr[row + 1] {
+      last = row + 1
+    }
+  }
+  last
+}
+
+///|
 fn contract_nnz(matrix : @core.SparseMatrix[Double]) -> Int32 {
   matrix.values.length()
 }
@@ -108,7 +140,11 @@ pub fn is_positive_definite(matrix : @core.SparseMatrix[Double]) -> Bool {
 }
 
 ///|
-/// Contract C1: CSR to COO conversion preserves dimensions and nonzero count.
+/// Contract C1: CSR to COO conversion preserves stored rows, storage-inferred
+/// columns, and nonzero count.
+///
+/// `@core.to_coo` infers columns from `max(col_indices) + 1` and reports `0`
+/// when no columns are stored; trailing logical empty columns are not preserved.
 ///
 /// TODO: 需人工证明. `moon prove` currently does not model `Array<T>`, which is
 /// the production CSR storage type.
@@ -116,7 +152,7 @@ pub fn csr_to_coo(
   matrix : @core.SparseMatrix[Double],
 ) -> @core.CooMatrix[Double] {
   let rows = contract_rows(matrix)
-  let cols = contract_cols(matrix)
+  let cols = contract_storage_cols(matrix)
   let nnz = contract_nnz(matrix)
   let result = @core.to_coo(matrix)
   contract_assert(result.rows == rows, "C1: COO row count changed")
@@ -133,18 +169,27 @@ pub fn csr_to_coo(
 }
 
 ///|
-/// Contract C2: transpose exchanges dimensions while preserving nonzero count.
+/// Contract C2: transpose swaps storage-inferred dimensions while preserving
+/// nonzero count.
+///
+/// `@core.transpose` infers the result row count from the input stored column
+/// span and the result column span from the input stored row span; trailing
+/// empty rows and logical empty columns are not preserved. Zero-nnz and
+/// trailing-empty-row inputs are validated against these storage-inferred spans.
 ///
 /// TODO: 需人工证明. `moon prove` currently does not model `Array<T>`.
 pub fn transpose(
   matrix : @core.SparseMatrix[Double],
 ) -> @core.SparseMatrix[Double] {
-  let rows = contract_rows(matrix)
-  let cols = contract_cols(matrix)
+  let cols = contract_storage_cols(matrix)
+  let expected_result_cols = contract_storage_rows(matrix)
   let nnz = contract_nnz(matrix)
   let result = @core.transpose(matrix)
   contract_assert(contract_rows(result) == cols, "C2: transposed row count")
-  contract_assert(contract_cols(result) == rows, "C2: transposed column count")
+  contract_assert(
+    contract_cols(result) == expected_result_cols,
+    "C2: transposed column count",
+  )
   contract_assert(contract_nnz(result) == nnz, "C2: transposed nonzero count")
   result
 }

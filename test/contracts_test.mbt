@@ -144,3 +144,59 @@ test "contracts: apply_ordering invalid permutation returns empty matrix without
   assert_eq(wrong_length.values.length(), 0)
   assert_eq(wrong_length.row_ptr.length(), 1)
 }
+
+///|
+test "contracts: C1 csr_to_coo handles zero nnz, empty, and trailing empty columns" {
+  let zero_nnz = @core.SparseMatrix::{
+    values: [],
+    col_indices: [],
+    row_ptr: [0, 0, 0, 0],
+  }
+  let zero_coo = @contracts.csr_to_coo(zero_nnz)
+  assert_eq(zero_coo.rows, 3)
+  assert_eq(zero_coo.cols, 0)
+  assert_eq(zero_coo.values.length(), 0)
+  assert_eq(zero_coo.row_indices.length(), 0)
+  assert_eq(zero_coo.col_indices.length(), 0)
+
+  let empty = @core.SparseMatrix::{ values: [], col_indices: [], row_ptr: [0], }
+  let empty_coo = @contracts.csr_to_coo(empty)
+  assert_eq(empty_coo.rows, 0)
+  assert_eq(empty_coo.cols, 0)
+  assert_eq(empty_coo.values.length(), 0)
+
+  let trailing_empty_columns = @core.SparseMatrix::{
+    values: [2.0],
+    col_indices: [1],
+    row_ptr: [0, 0, 1, 1],
+  }
+  let trailing_coo = @contracts.csr_to_coo(trailing_empty_columns)
+  assert_eq(trailing_coo.rows, 3)
+  assert_eq(trailing_coo.cols, 2)
+  assert_eq(trailing_coo.values, [2.0])
+  assert_eq(trailing_coo.row_indices, [1])
+  assert_eq(trailing_coo.col_indices, [1])
+}
+
+///|
+test "contracts: C2 transpose handles zero nnz and trailing empty rows" {
+  let zero_nnz = @core.SparseMatrix::{
+    values: [],
+    col_indices: [],
+    row_ptr: [0, 0, 0, 0],
+  }
+  let zero_transposed = @contracts.transpose(zero_nnz)
+  assert_eq(zero_transposed.row_ptr, [0])
+  assert_eq(zero_transposed.values.length(), 0)
+  assert_eq(zero_transposed.col_indices.length(), 0)
+
+  let trailing_empty_rows = @core.SparseMatrix::{
+    values: [1.0],
+    col_indices: [0],
+    row_ptr: [0, 1, 1, 1],
+  }
+  let transposed = @contracts.transpose(trailing_empty_rows)
+  assert_eq(transposed.row_ptr, [0, 1])
+  assert_eq(transposed.values, [1.0])
+  assert_eq(transposed.col_indices, [0])
+}

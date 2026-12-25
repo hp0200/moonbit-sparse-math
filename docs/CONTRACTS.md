@@ -7,8 +7,8 @@
 
 | 项目 | 状态 | 模型边界 / 实际实现 |
 | --- | --- | --- |
-| C1 `csr_to_coo` | `unknown / runtime-only` | `contract_assert` 运行时断言；证明后端不支持 `Array<T>`；零非零元矩阵存在列数推断冲突 |
-| C2 `transpose` | `unknown / runtime-only` | `contract_assert` 运行时断言；证明后端不支持 `Array<T>`；零非零元或尾部空行矩阵存在形状推断冲突 |
+| C1 `csr_to_coo` | `unknown / runtime-only` | `contract_assert` 运行时断言；已对齐 `@core.to_coo` 存储推断口径（无存储列时 `cols = 0`；零 nnz 不再 panic；尾部空列不保留）；证明后端不支持 `Array<T>` |
+| C2 `transpose` | `unknown / runtime-only` | `contract_assert` 运行时断言；已对齐 `@core.transpose` 存储推断口径（零 nnz/尾部空行不再 panic；尾部空行与逻辑空列不保留）；证明后端不支持 `Array<T>` |
 | C3 `permute` | `unknown / runtime-only` | `contract_assert` 运行时断言；已对齐 `@core.apply_ordering` 归一化语义（归一化后 nnz <= 输入 nnz；去重/去零/合并抵消不再触发 panic） |
 | C4 `rcm` | `unknown / runtime-only` | 运行时断言覆盖完整后置条件；内部调用 `permute`，继承 C3 归一化 nnz 语义；仍为 `runtime-only` |
 | C5 `is_symmetric` | `unknown / runtime-only` | 返回 `true` 后逐项运行时复核；全局/局部容差口径差异；未对生产存储或浮点容差自动证明 |
@@ -20,7 +20,8 @@
 CSR 实现已被机器证明；`src/contracts.mbt` 中 C1–C6 的 `contract_assert` 失败会打印
 `contract violation: ...` 并 `panic()`。
 
-> C3/C4 的归一化 nnz 语义对齐已记录在 [`docsCONTRACTS.md`](../docsCONTRACTS.md)；
-> C1/C2/C5 等其余合约边界仍按既有记录，C1–C6 仍为 `runtime-only`，4 条 `proven`
-> 仅基于 `FixedArray<Int32>` 独立模型证书，不代表生产 CSR 已证明；本次未修改
-> `apply_ordering` / `rcm_ordering` 的归一化行为与公开签名。
+> C1/C2 的存储推断形状语义对齐与 C3/C4 的归一化 nnz 语义对齐已记录在
+> [`docsCONTRACTS.md`](../docsCONTRACTS.md)；C5 容差口径等其余合约边界仍按既有
+> 记录，C1–C6 仍为 `runtime-only`，4 条 `proven` 仅基于 `FixedArray<Int32>`
+> 独立模型证书，不代表生产 CSR 已证明；本次未修改 `to_coo` / `transpose` 形状
+> 推断、`apply_ordering` / `rcm_ordering` 归一化行为与公开签名。

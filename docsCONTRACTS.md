@@ -37,8 +37,8 @@
 
 | 合约 | 函数 / 证书 | 前置条件 | 后置条件 | 验证状态 | 实际实现与模型边界 |
 | --- | --- | --- | --- | --- | --- |
-| C1 格式转换保真 | `src/contracts.mbt::csr_to_coo` | 输入为合法 CSR | `result.rows == contract_rows(m)`、`result.cols == contract_cols(m)`、`nnz` 与坐标数组长度一致 | `unknown / runtime-only` | 调用 `@core.to_coo` 后用 4 条 `contract_assert` 检查；证明后端不支持 `Array<T>`；零非零元矩阵存在列数推断冲突（见“已知断言与生产实现不一致”） |
-| C2 转置维度对偶 | `src/contracts.mbt::transpose` | 输入为合法 CSR | `contract_rows(result) == cols`、`contract_cols(result) == rows`、`contract_nnz(result) == nnz` | `unknown / runtime-only` | 调用 `@core.transpose` 后用 3 条 `contract_assert` 检查；证明后端不支持 `Array<T>`；零非零元或尾部空行矩阵存在形状推断冲突（见下） |
+| C1 格式转换保真 | `src/contracts.mbt::csr_to_coo` | 输入为合法 CSR | `result.rows == contract_rows(m)`、`result.cols == 存储推断列跨度（max(col_indices)+1，无存储列时为 0）`、`nnz` 与坐标数组长度一致 | `unknown / runtime-only` | 调用 `@core.to_coo` 后用 4 条 `contract_assert` 检查；已对齐 `@core.to_coo` 存储推断口径（零 nnz 不再 panic，尾部空列不保留）；证明后端不支持 `Array<T>` |
+| C2 转置维度对偶 | `src/contracts.mbt::transpose` | 输入为合法 CSR | `contract_rows(result) == 存储推断列跨度(m)`、`contract_cols(result) == 存储推断行跨度(m)`、`contract_nnz(result) == nnz` | `unknown / runtime-only` | 调用 `@core.transpose` 后用 3 条 `contract_assert` 检查；已对齐存储坐标形状推断（零 nnz / 尾部空行不再 panic，尾部空行与逻辑空列不保留）；证明后端不支持 `Array<T>` |
 | C3 重排序置换正确性 | `src/contracts.mbt::permute` | `perm.length() == rows` 且 `is_permutation(perm)` | 行数、列数保持；归一化后 `contract_nnz(result) <= nnz`（去重/合并/去零可使 nnz 减少） | `unknown / runtime-only` | 前置条件与后置条件均为 `contract_assert`；已对齐 `@core.apply_ordering` 归一化 nnz 语义（见下）；图排列不变量未自动证明 |
 | C4 RCM 带宽不增 | `src/contracts.mbt::rcm` | 输入矩阵对称（`@algebra.is_symmetric`，失败时 panic） | 返回值为排列，且 `bandwidth(permute(m, result)) <= bandwidth(m)` | `unknown / runtime-only` | 运行时断言覆盖完整后置条件；内部调用 `permute`，继承 C3 归一化 nnz 语义（`<= 输入 nnz`）；需 `Array` 级图不变量证明 |
 | C5 对称诊断无假阳性 | `src/contracts.mbt::is_symmetric` | 无 | 返回 `true` 时对 `0 <= row < rows`、`0 <= col < cols` 均满足 `contract_close(value_at(row, col), value_at(col, row))`（`1e-12` 相对容差） | `unknown / runtime-only` | 返回 `true` 后逐项运行时复核；全局与逐对局部容差口径存在差异（见下）；尚未对生产存储或浮点容差语义自动证明 |
@@ -86,9 +86,9 @@ Z3PATH=/usr/bin/z3 moon prove src/contracts_proof
    假设动态数组长度、可变性与别名语义一致，当前没有数组长度或可变性模型，属于
    不真实假设。
 2. **固定维度 / 固定 nnz 不能覆盖实际布局**：`SparseMatrix` 不显式保存列数，
-   `to_coo` / `transpose` 从 `col_indices` 最大值推断列数，`contract_cols` 则在无列
-   时退回 `rows`；这种形状推断差异已导致 C1 / C2 在零非零元、尾部空行等边界上
-   失败（见下节），无法用固定维度模型消除。
+   `to_coo` / `transpose` 从 `col_indices` 最大值与存储行跨度推断形状；C1 / C2
+   运行时合约已按存储推断口径对齐并记录（不再因零 nnz / 尾部空行 panic），但
+   证明模型仍无法表达依赖存储坐标的动态形状推断过程。
 3. **规范化语义已对齐但超出证明模型**：`apply_ordering` 会排序、合并重复列坐标并丢弃
    精确零；C3 / C4 运行时合约已按归一化后 `nnz <= 输入 nnz` 语义对齐并记录（不再断言
    `nnz` 不变），但证明模型侧仍无法表达动态数组与归一化过程，不能把运行时断言当作
@@ -122,25 +122,28 @@ Z3PATH=/usr/bin/z3 moon prove src/contracts_proof
    - 该对齐仅为运行时断言与文档/测试同步，C3/C4 仍为 `unknown / runtime-only`，不代表
      生产 CSR 已被机器证明。
 
-2. **C1 `csr_to_coo` 对零非零元矩阵的列数推断冲突**
+2. **C1 `csr_to_coo` 对零非零元矩阵的列数推断语义（已对齐）**
    - `@core.to_coo`（`src/core/coo.mbt`）以 `max(col_indices) + 1` 推断列数；
      `col_indices` 为空时 `cols = 0`。
-   - `contract_cols`（`src/contracts.mbt`）在没有任何列时返回 `rows`。
-   - 对 `n × n`（`n > 0`）且无存储条目的矩阵，`contract_cols` 返回 `n`，而
-     `@core.to_coo` 返回 `cols = 0`，C1 断言 `result.cols == cols` 失败
-     （`0 != n`）并 `panic()`。已有 `test/csr_spmv_validation_test.mbt` 断言
-     `@core.cols(zero) == 0`，印证 core 与合约辅助函数的口径不同。
+   - 早期 C1 使用 `contract_cols` 在无列时返回 `rows` 的口径，导致 `n × n`
+     （`n > 0`）零非零元矩阵上 `contract_cols = n` 与 `@core.to_coo` 的 `cols = 0`
+     冲突并 panic。现已按 `@core.to_coo` 的存储推断口径对齐：无存储列时合约
+     期望列数为 `0`；尾部逻辑空列不保留；`n × n` 零非零元矩阵、空矩阵与尾部
+     空列矩阵均不再 panic。
+   - `test/contracts_test.mbt` 已补充零 nnz 方阵、空矩阵、尾部空列矩阵回归测试；
+     `@core.to_coo` 的公开签名与形状推断行为未改变。
 
-3. **C2 `transpose` 的形状推断冲突**
-   - `@core.transpose`（`src/core/csr.mbt`）同样以 `max(col_indices) + 1` 计算新
+3. **C2 `transpose` 的形状推断语义（已对齐）**
+   - `@core.transpose`（`src/core/csr.mbt`）以 `max(col_indices) + 1` 计算新
      行数（无列时为 0），只按存储坐标构造 `t_row_ptr` / `t_col_indices`，不保留
-     尾部空行或逻辑列数。
-   - 对零非零元方阵，`contract_rows(result) = 0`，而
-     `contract_cols(matrix) = n`，C2 第一条断言失败；对尾部空行矩阵（最后一个非空
-     原始行号小于 `rows - 1`），`contract_cols(result) < rows`，C2 的列数断言失败。
-     本质上只要存储推断形状与逻辑维度不同，C2 断言即可能 panic。
-   - 后续若需修复，可考虑为 CSR 显式携带维度，或统一 `contract_cols` 与 core 的
-     推断规则（不在本次 PR 修改）。
+     尾部空行或逻辑列数；转置结果列跨度由原矩阵最后一个非空行号 + 1 决定
+     （无存储项时为 0）。
+   - 早期 C2 按逻辑 `rows`/`cols` 断言，零非零元方阵与尾部空行矩阵会触发
+     行/列数断言 panic。现已按存储坐标推断语义对齐：转置结果行数等于输入存储
+     列跨度，结果列数等于输入存储行跨度；零 nnz 方阵与尾部空行矩阵均不再 panic。
+   - `test/contracts_test.mbt` 已补充零 nnz 方阵与尾部空行矩阵回归测试；未引入
+     显式列数字段，`@core.transpose` 的公开签名与形状推断行为未改变。后续若需
+     保留逻辑维度，仍属于显式列数模型的独立设计项。
 
 4. **`contract_assert` 的 panic 语义与混合错误路径**
    - `contract_assert`（`src/contracts.mbt`）失败时打印 `contract violation: <message>`
@@ -183,6 +186,6 @@ job 在 Linux/Z3 环境持续校验；本次文档与状态同步不减少证明
 
 ## 范围声明
 
-本次变更对齐 C3/C4 合约的归一化 nnz 断言并同步合约文档与回归测试；不修改
-`@core.apply_ordering` / `@core.rcm_ordering` 归一化行为、证明目标、CI 门槛、
-性能报告或工具链。
+本次变更对齐 C1/C2 合约的存储推断形状语义并同步合约文档与回归测试；不修改
+`@core.to_coo` / `@core.transpose` 形状推断、`@core.apply_ordering` /
+`@core.rcm_ordering` 归一化行为、证明目标、CI 门槛、性能报告或工具链。
