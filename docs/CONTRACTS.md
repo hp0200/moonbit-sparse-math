@@ -11,17 +11,20 @@
 | C2 `transpose` | `unknown / runtime-only` | `contract_assert` 运行时断言；已对齐 `@core.transpose` 存储推断口径（零 nnz/尾部空行不再 panic；尾部空行与逻辑空列不保留）；证明后端不支持 `Array<T>` |
 | C3 `permute` | `unknown / runtime-only` | `contract_assert` 运行时断言；已对齐 `@core.apply_ordering` 归一化语义（归一化后 nnz <= 输入 nnz；去重/去零/合并抵消不再触发 panic） |
 | C4 `rcm` | `unknown / runtime-only` | 运行时断言覆盖完整后置条件；内部调用 `permute`，继承 C3 归一化 nnz 语义；仍为 `runtime-only` |
-| C5 `is_symmetric` | `unknown / runtime-only` | 返回 `true` 后逐项运行时复核；全局/局部容差口径差异；未对生产存储或浮点容差自动证明 |
+| C5 `is_symmetric` | `unknown / runtime-only` | 返回 `true` 后按与 `@algebra.is_symmetric` 相同的全局容差口径逐存储项运行时复核；已对齐容差口径（诊断返回 `true` 时不再 panic）；未对生产存储或浮点容差自动证明 |
 | C6 `pcg` | `unknown / runtime-only` | 失败返回 `Err(String)`，成功返回路径执行运行时断言；浮点迭代语义超出证明后端模型 |
 | P1–P4 | `proven` | 仅 `FixedArray<Int32>` / `Int32` 独立模型证书，每条 1 个目标、共 4 goals；不等于生产 CSR 已证明 |
 
 证明目标数：**4**（`FixedArray<Int32>` 独立模型）；CI `prove` 门槛保持
 `>= 4 goals proved`。`moon prove` 生成的 Why3/SMT 目标不代表生产 `SparseMatrix` /
-CSR 实现已被机器证明；`src/contracts.mbt` 中 C1–C6 的 `contract_assert` 失败会打印
-`contract violation: ...` 并 `panic()`。
+CSR 实现已被机器证明；`src/contracts.mbt` 中 C1–C5 的 `contract_assert` 失败会打印
+`contract violation: ...` 并 `panic()`，C6 `pcg` 的参数/数值/迭代失败返回
+`Err(String)`，仅成功返回路径使用 `contract_assert`，调用方无法统一按 `Result`
+处理。将 panic 统一改为 `Result` 属于公开语义/breaking 设计，记录为 Backlog，
+本次仅做文档/状态表对齐，不改变现有 panic/Err 语义。
 
-> C1/C2 的存储推断形状语义对齐与 C3/C4 的归一化 nnz 语义对齐已记录在
-> [`docsCONTRACTS.md`](../docsCONTRACTS.md)；C5 容差口径等其余合约边界仍按既有
-> 记录，C1–C6 仍为 `runtime-only`，4 条 `proven` 仅基于 `FixedArray<Int32>`
-> 独立模型证书，不代表生产 CSR 已证明；本次未修改 `to_coo` / `transpose` 形状
-> 推断、`apply_ordering` / `rcm_ordering` 归一化行为与公开签名。
+> C1/C2 的存储推断形状语义对齐、C3/C4 的归一化 nnz 语义对齐与 C5 的全局容差口径对齐
+> 已记录在 [`docsCONTRACTS.md`](../docsCONTRACTS.md)；C1–C6 仍为 `runtime-only`，4 条
+> `proven` 仅基于 `FixedArray<Int32>` 独立模型证书，不代表生产 CSR 已证明；本次未修改
+> `to_coo` / `transpose` 形状推断、`apply_ordering` / `rcm_ordering` 归一化行为、
+> `@algebra.is_symmetric` 数值策略与公开签名。

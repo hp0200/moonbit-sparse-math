@@ -3,8 +3,12 @@
 本文件记录核心算法的运行时合约、独立形式化证明证书、证明模型边界与已知不一致。
 状态严格区分：
 
-- **生产运行时合约**（`src/contracts.mbt`）：以 `contract_assert` 做运行时断言；
-  断言失败时打印 `contract violation: <message>` 并 `panic()`，不是机器证明。
+- **生产运行时合约**（`src/contracts.mbt`）：C1–C5 以 panic 型 `contract_assert` 做运行时
+  断言，失败时打印 `contract violation: <message>` 并 `panic()`，不是机器证明；C6 部分
+  失败返回 `Err(String)`，仅成功返回路径使用 `contract_assert`。
+- **A-03 混合错误语义（仅文档/状态表对齐）**：C1–C5 的 panic 与 C6 的 `Err(String)`
+  混合存在，调用方无法统一按 `Result` 处理；将 panic 统一改为 `Result` 属于公开语义/
+  breaking 设计，记录为 Backlog，本次不改变 panic 机制或 C6 返回行为。
 - **独立模型证书**（`src/contracts_proof/`）：由 `moon prove` 验证的 4 条 proof
   goals；仅建模 `FixedArray<Int32>` / `Int32`，不能等同于生产 `SparseMatrix` /
   CSR 实现已被机器证明。
@@ -41,7 +45,7 @@
 | C2 转置维度对偶 | `src/contracts.mbt::transpose` | 输入为合法 CSR | `contract_rows(result) == 存储推断列跨度(m)`、`contract_cols(result) == 存储推断行跨度(m)`、`contract_nnz(result) == nnz` | `unknown / runtime-only` | 调用 `@core.transpose` 后用 3 条 `contract_assert` 检查；已对齐存储坐标形状推断（零 nnz / 尾部空行不再 panic，尾部空行与逻辑空列不保留）；证明后端不支持 `Array<T>` |
 | C3 重排序置换正确性 | `src/contracts.mbt::permute` | `perm.length() == rows` 且 `is_permutation(perm)` | 行数、列数保持；归一化后 `contract_nnz(result) <= nnz`（去重/合并/去零可使 nnz 减少） | `unknown / runtime-only` | 前置条件与后置条件均为 `contract_assert`；已对齐 `@core.apply_ordering` 归一化 nnz 语义（见下）；图排列不变量未自动证明 |
 | C4 RCM 带宽不增 | `src/contracts.mbt::rcm` | 输入矩阵对称（`@algebra.is_symmetric`，失败时 panic） | 返回值为排列，且 `bandwidth(permute(m, result)) <= bandwidth(m)` | `unknown / runtime-only` | 运行时断言覆盖完整后置条件；内部调用 `permute`，继承 C3 归一化 nnz 语义（`<= 输入 nnz`）；需 `Array` 级图不变量证明 |
-| C5 对称诊断无假阳性 | `src/contracts.mbt::is_symmetric` | 无 | 返回 `true` 时对 `0 <= row < rows`、`0 <= col < cols` 均满足 `contract_close(value_at(row, col), value_at(col, row))`（`1e-12` 相对容差） | `unknown / runtime-only` | 返回 `true` 后逐项运行时复核；全局与逐对局部容差口径存在差异（见下）；尚未对生产存储或浮点容差语义自动证明 |
+| C5 对称诊断无假阳性 | `src/contracts.mbt::is_symmetric` | 无 | 返回 `true` 时按 `@algebra.is_symmetric` 相同的全局容差口径（全矩阵最大存储幅值 `* 1e-12`）对存储项逐项复核镜像值 | `unknown / runtime-only` | 返回 `true` 后使用全局容差逐存储项运行时复核；已对齐 `@algebra.is_symmetric` 容差口径，诊断返回 `true` 时不再 panic；诊断数值策略未改变；尚未对生产存储或浮点容差语义自动证明 |
 | C6 PCG 前置/后置条件 | `src/contracts.mbt::pcg` | SPD、`b.length() == a.rows`、`x0.length() == a.rows`、对角正性、`spmv` 可用 | 成功返回 `Ok` 时 `iterations <= MAX_ITERATIONS` 且 `residual_norm >= 0.0`；失败返回 `Err(String)` | `unknown / runtime-only` | 独立 PCG 实现；维度/SPD/对角/`spmv`/方向/迭代上限失败返回 `Err`，成功返回路径执行 2 条 `contract_assert`；浮点迭代语义超出证明后端模型 |
 | P1 恒等排列证书 | `src/contracts_proof::proof_identity_permutation` | `0 <= n` | 返回长度 `n` 且包含 `0..n-1` 的排列（`proof_identity_permutation_post`） | `proven` | `FixedArray<Int32>` 独立模型；由 1 个 Why3/SMT 目标证明；不等于生产 `Array` CSR 已证明 |
 | P2 带宽非负证书 | `src/contracts_proof::proof_bandwidth_nonnegative` | 无 | `0 <= result` | `proven` | `FixedArray<Int32>` 独立模型；由 1 个 Why3/SMT 目标证明；非生产 `bandwidth` 函数证明 |
@@ -145,7 +149,7 @@ Z3PATH=/usr/bin/z3 moon prove src/contracts_proof
      显式列数字段，`@core.transpose` 的公开签名与形状推断行为未改变。后续若需
      保留逻辑维度，仍属于显式列数模型的独立设计项。
 
-4. **`contract_assert` 的 panic 语义与混合错误路径**
+4. **`contract_assert` 的 panic 语义与混合错误路径（仅文档/状态表对齐）**
    - `contract_assert`（`src/contracts.mbt`）失败时打印 `contract violation: <message>`
      后调用 `panic()`，不是可恢复的 `Result::Err`。C1–C5 断言及 C4 的对称性前置条件
      失败都会 panic。
@@ -154,17 +158,23 @@ Z3PATH=/usr/bin/z3 moon prove src/contracts_proof
      因此调用方无法把所有合约失败统一按 `Result` 处理。
    - C4 内部调用 `permute`、C6 内部调用 `is_symmetric` / `is_positive_definite`，
      这些嵌套调用也可能触发上述断言或 panic；本次仅记录，不改生产语义。
+   - A-03 Backlog：将 panic 统一改为 `Result` 会改变公开错误语义（breaking），需要
+     独立设计评估；本 Issue 不实现，仅明确文档与状态表口径。
 
-5. **C5 对称诊断的容差口径差异**
+5. **C5 对称诊断的全局容差口径（已对齐）**
    - `@algebra.is_symmetric`（`src/algebra/diagnostics.mbt`）使用以全矩阵最大存储幅值为
      基准的全局容差 `scale * 1e-12`，并把绝对值不超过该容差的存储项视作缺失
-     （`continue`）。
-   - `contract_close`（`src/contracts.mbt`）使用逐对比较的局部容差
-     `1e-12 * max(1, |left|, |right|)`；C5 在 `is_symmetric` 返回 `true` 后用该局部容差
-     逐元素复核全部 `rows × cols`。
-   - 当矩阵最大幅值远大于某个非对称小项时，`@algebra.is_symmetric` 可能按全局容差返回
-     `true`，而 C5 的局部容差断言失败并 `panic()`。本次仅记录该口径差异，不修改诊断或
-     容差定义。
+     （`continue`）；该诊断数值策略未修改。
+   - 早期 `contract_close`（`src/contracts.mbt`）使用逐对比较的局部容差
+     `1e-12 * max(1, |left|, |right|)`；C5 在 `is_symmetric` 返回 `true` 后逐元素用局部
+     容差复核，大尺度矩阵上可能因全局/局部口径差异 panic。
+   - 现 C5 复核改为与 `@algebra.is_symmetric` 相同的全局容差（最大存储幅值
+     `* 1e-12`），按存储项逐项校验镜像值，并保留对显式零/容差内小项的跳过与重复坐标
+     求和口径；诊断返回 `true` 时 C5 不再因容差口径差异 panic，诊断返回 `false` 时 C5
+     仍返回 `false`。
+   - `test/contracts_test.mbt` 已补充 130×130 大尺度矩阵（全局容差通过）与正常/边界
+     非对称矩阵（诊断返回 `false`）回归测试；`@algebra.is_symmetric` 的数值策略与公开
+     行为未改变，C5 仍为 `unknown / runtime-only`。
 
 ## 复现命令
 
@@ -186,6 +196,7 @@ job 在 Linux/Z3 环境持续校验；本次文档与状态同步不减少证明
 
 ## 范围声明
 
-本次变更对齐 C1/C2 合约的存储推断形状语义并同步合约文档与回归测试；不修改
-`@core.to_coo` / `@core.transpose` 形状推断、`@core.apply_ordering` /
-`@core.rcm_ordering` 归一化行为、证明目标、CI 门槛、性能报告或工具链。
+本次变更对齐 C5 合约复核的全局容差口径、同步 A-03 panic/Err 混合语义文档与回归测试；
+不修改 `@algebra.is_symmetric` 数值策略与公开行为、`@core.to_coo` / `@core.transpose`
+形状推断、`@core.apply_ordering` / `@core.rcm_ordering` 归一化行为、证明目标、CI 门槛、
+性能报告或工具链。

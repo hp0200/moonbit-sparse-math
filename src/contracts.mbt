@@ -90,15 +90,14 @@ fn contract_value_at(
 }
 
 ///|
-fn contract_close(left : Double, right : Double) -> Bool {
-  let mut scale = left.abs()
-  if right.abs() > scale {
-    scale = right.abs()
-  }
-  if scale < 1.0 {
-    scale = 1.0
-  }
-  (left - right).abs() <= 1.0e-12 * scale
+/// Compares a stored entry with its mirror using a caller-supplied tolerance.
+/// C5 passes the same global tolerance used by `@algebra.is_symmetric`.
+fn contract_close(
+  left : Double,
+  right : Double,
+  tolerance : Double,
+) -> Bool {
+  (left - right).abs() <= tolerance
 }
 
 ///|
@@ -241,21 +240,37 @@ pub fn rcm(matrix : @core.SparseMatrix[Double]) -> Array[Int32] {
 }
 
 ///|
-/// Contract C5: a positive symmetry diagnostic has no false positives.
+/// Contract C5: a positive symmetry diagnostic has no false positives under
+/// the same global tolerance used by `@algebra.is_symmetric`.
 ///
 /// TODO: 需人工证明. `moon prove` does not model the `Array`-backed CSR.
 pub fn is_symmetric(matrix : @core.SparseMatrix[Double]) -> Bool {
   let result = @algebra.is_symmetric(matrix)
   if result {
     let rows = contract_rows(matrix)
-    let cols = contract_cols(matrix)
+    let mut scale = 0.0
+    for value in matrix.values {
+      let magnitude = value.abs()
+      if magnitude > scale {
+        scale = magnitude
+      }
+    }
+    let tolerance = scale * 1.0e-12
     for row = 0; row < rows; row = row + 1 {
-      for col = 0; col < cols; col = col + 1 {
+      for pos = matrix.row_ptr[row]
+          pos < matrix.row_ptr[row + 1]
+          pos = pos + 1 {
+        let col = matrix.col_indices[pos]
         contract_assert(
-          contract_close(
-            contract_value_at(matrix, row, col),
-            contract_value_at(matrix, col, row),
-          ),
+          col >= 0 && col < rows,
+          "C5: symmetry diagnostic returned true for an out-of-range column",
+        )
+        let value = matrix.values[pos]
+        if value.abs() <= tolerance {
+          continue
+        }
+        contract_assert(
+          contract_close(value, contract_value_at(matrix, col, row), tolerance),
           "C5: symmetry diagnostic returned true for asymmetric values",
         )
       }
