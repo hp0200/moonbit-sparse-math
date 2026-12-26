@@ -200,3 +200,33 @@ test "contracts: C2 transpose handles zero nnz and trailing empty rows" {
   assert_eq(transposed.values, [1.0])
   assert_eq(transposed.col_indices, [0])
 }
+
+///|
+test "contracts: C5 recheck uses global symmetry tolerance on large matrices" {
+  let size = 130
+  let dense : Array[Array[Double]] = []
+  for row = 0; row < size; row = row + 1 {
+    let entries = Array::make(size, 0.0)
+    entries[row] = 1.0e12
+    dense.push(entries)
+  }
+  dense[0][1] = 2.0
+  dense[1][0] = 1.0
+  let matrix = @core.from_dense(dense, 0.0)
+  assert_true(@algebra.is_symmetric(matrix))
+  assert_true(@contracts.is_symmetric(matrix))
+}
+
+///|
+test "contracts: C5 preserves false symmetry diagnostics for asymmetric matrices" {
+  let small_asymmetric = @core.from_dense([[2.0, 1.0], [0.0, 2.0]], 0.0)
+  assert_false(@algebra.is_symmetric(small_asymmetric))
+  assert_false(@contracts.is_symmetric(small_asymmetric))
+
+  let tolerance_asymmetric = @core.from_dense(
+    [[1.0e12, 2.0], [0.0, 1.0e12]],
+    0.0,
+  )
+  assert_false(@algebra.is_symmetric(tolerance_asymmetric))
+  assert_false(@contracts.is_symmetric(tolerance_asymmetric))
+}
