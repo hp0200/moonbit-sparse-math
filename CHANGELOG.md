@@ -8,7 +8,7 @@
 - Added CSV matrix I/O (`read_csv_matrix` / `write_csv_matrix`) with comma, semicolon and whitespace delimiter detection, comment/blank-line handling, dimension checks and non-finite value rejection.
 - Added a Python/NumPy FFI package under `tools/numpy_ffi/` that exports CSR SpMV and PCG over a flat C ABI for both Native `ctypes` and Wasm `wasmtime` callers, verified locally on both paths.
 - Added SuiteSparse real-matrix benchmarks covering SPD, symmetric indefinite, non-symmetric and rectangular matrices, with SciPy cross-checks and `docs/PERFORMANCE_REPORT.md`; added `test_data/native_baseline.json` on the four real matrices and extended the report with same-machine SciPy / Wasm release / Native release comparisons.
-- Added a Native build/test CI job and verified `moon check --target native` and `moon test --target native` (166/166) locally with Clang 22.1.8 / LLD.
+- Added a Native build/test CI job and verified `moon check --target native` and `moon test --target native` (250/250) locally with Clang 22.1.8 / LLD.
 - Added `.gitattributes` rules that keep external benchmark, oracle and report tooling in the repository for reproducibility while excluding it from GitHub's primary language statistics.
 
 ### Changed
@@ -16,7 +16,7 @@
 - Updated README and FFI documentation with reproducible Native and Wasm FFI commands and local verification results.
 
 ### Verification
-- `moon test` passes 166/166 on the default and Native targets, and `moon check --deny-warn --target all` passes.
+- `moon test` passes 250/250 on the default and Native targets, `moon test test` passes 246/246, the deterministic mutation suite is at 70/70 killed, and `moon check --deny-warn --target all` passes.
 
 ## [0.9.0] - 2026-12-12
 ### Added
