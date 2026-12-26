@@ -618,8 +618,22 @@ def build_environment_section(
         )
     else:
         lines.append(f"- MoonBit Native 基线：**{PENDING}**")
-    lines.append(
-        "- SciPy、MoonBit Wasm 与 MoonBit Native 使用同一确定性向量 `x[i] = (i % 5) - 2` 与相同真实矩阵；基线均排除矩阵文件读取/解析时间，只测计算内核。"
+    platform_text = "未记录"
+    if scipy:
+        platform_text = str(scipy.get("environment", {}).get("platform", "unknown"))
+    compiler_text = "本机 C 工具链（未记录于 native_baseline.json）"
+    if native and native.get("compiler"):
+        compiler_text = str(native.get("compiler"))
+    lines.extend(
+        [
+            "- SciPy、MoonBit Wasm 与 MoonBit Native 使用同一确定性向量 `x[i] = (i % 5) - 2` 与相同真实矩阵；基线均排除矩阵文件读取/解析时间，只测计算内核。",
+            (
+                f"- 环境边界：本报告性能数字来自本机实测环境（平台：`{platform_text}`，"
+                f"Native 编译工具链：`{compiler_text}`）；Linux CI 仅执行轻量脚本校验"
+                "（Python 语法、清单结构、报告与基线一致性检查）与 Native 构建/测试，"
+                "不重跑真实大矩阵基准；跨平台性能可比性未验证。"
+            ),
+        ]
     )
     lines.append("")
     return lines
@@ -986,7 +1000,7 @@ def build_native_section(
     n_by_id = {entry["id"]: entry for entry in native.get("matrices", [])}
     wasm_build = str((moonbit or {}).get("build", "release"))
     native_build = str(native.get("build", "release"))
-    compiler = str(native.get("compiler", "Zig 0.17.1 bundled Clang 22.1.8 / LLD"))
+    compiler = str(native.get("compiler", "本机 C 工具链（未记录于 native_baseline.json）"))
     runner = str(
         native.get(
             "runner",
@@ -998,7 +1012,7 @@ def build_native_section(
         [
             f"- **Native 编译与运行**：`{compiler}`；运行命令 `{runner} -- --output=test_data/native_baseline.json`（{native_build} 构建）。",
             f"- **Wasm 对照**：`moon run harness/real_bench_runner --target wasm --release -- --output=test_data/moonbit_baseline.json`（{wasm_build} 构建）。",
-            "- **本地验证状态**：`moon check --target native`、`moon test --target native`（166/166）与上述真实矩阵 Native 基准均已在本机实际执行；CI 的 Linux `native` job 继续用于回归覆盖。",
+            "- **本地验证状态**：当前本地测试基线为 `moon test`（250/250）与 `moon test test`（246/246）；`moon check --target native`、`moon test --target native`（250/250）与上述真实矩阵 Native 基准均已在本机实际执行；CI 的 Linux `native` job 继续用于回归覆盖。",
             "",
             "### SpMV：SciPy / Wasm / Native",
             "",
@@ -1137,9 +1151,25 @@ def build_native_section(
 def build_repro_section(
     baselines_ready: bool = True,
     native_ready: bool = False,
+    scipy: dict[str, Any] | None = None,
+    native: dict[str, Any] | None = None,
 ) -> list[str]:
     baseline_mark = "x" if baselines_ready else " "
     native_mark = "x" if native_ready else " "
+    platform_text = "未记录"
+    if scipy:
+        platform_text = str(scipy.get("environment", {}).get("platform", "unknown"))
+    compiler_text = "本机 C 工具链（未记录于 native_baseline.json）"
+    if native and native.get("compiler"):
+        compiler_text = str(native.get("compiler"))
+    if native_ready:
+        native_validation_text = (
+            f"本次报告中的 Native 数据来自本地实测环境（平台：`{platform_text}`，"
+            f"Native 编译工具链：`{compiler_text}`），`moon check --target native`、"
+            "`moon test --target native`（250/250）与真实矩阵基准均已通过。"
+        )
+    else:
+        native_validation_text = "本次报告中的 Native 数据待本地运行，复现命令见上。"
     return [
         "## 复现方式与 CI 策略",
         "",
@@ -1153,8 +1183,8 @@ def build_repro_section(
         "",
         "- `test_data/real/` 已加入 `.gitignore`，真实矩阵不入仓；清单固定在 `test_data/manifest_real.json`，下载脚本校验归档与 `.mtx` 的 SHA256。",
         "- 默认 `moon test` 不会下载大矩阵：缺少 `test_data/real/*.mtx` 时集成测试打印 skip 并通过；仓库内 `test_data/bcsstk01.mtx` 的小矩阵冒烟测试始终运行。",
-        "- Native 复现需要本机具备可用的 C 编译器（`clang` / `gcc` / `cl`）；本次报告中的 Native 数据来自 Windows 11 本地实测，MoonBit 通过 `MOON_CC` 使用 Zig 0.17.1 内置 Clang 22.1.8 / LLD 的 MSVC 兼容 wrapper 编译，`moon check --target native`、`moon test --target native`（166/166）与真实矩阵基准均已通过。",
-        "- CI 除轻量校验（Python 脚本语法、清单结构、报告与基线一致性检查）外，还包含 `native` job：在具备 `clang` / `gcc` 的 Linux runner 上运行 `moon check --target native` 与 `moon test --target native`；真实大矩阵基准由开发者显式触发后更新基线 JSON 与本报告。",
+        f"- Native 复现需要本机具备可用的 C 编译器（`clang` / `gcc` / `cl`）；{native_validation_text}",
+        "- CI 除轻量校验（Python 脚本语法、清单结构、报告与基线一致性检查）外，还包含 `native` job：在具备 `clang` / `gcc` 的 Linux runner 上运行 `moon check --target native` 与 `moon test --target native`；Linux CI 不重跑真实大矩阵基准，跨平台性能可比性未验证，真实大矩阵基准由开发者显式触发后更新基线 JSON 与本报告。",
         "",
         "## 验收状态",
         "",
@@ -1343,7 +1373,7 @@ def build_report(
     lines.extend(build_memory_section(manifest, scipy, moonbit))
     lines.extend(build_native_section(manifest, scipy, moonbit, native))
     lines.extend(build_analysis_section(manifest, scipy, moonbit, native))
-    lines.extend(build_repro_section(bool(scipy and moonbit), bool(native)))
+    lines.extend(build_repro_section(bool(scipy and moonbit), bool(native), scipy, native))
     return "\n".join(lines).rstrip() + "\n"
 
 
