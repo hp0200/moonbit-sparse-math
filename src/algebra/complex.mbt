@@ -28,13 +28,13 @@ pub extend Complex with Mul::{mul}
 pub extend Complex with Div::{div}
 
 ///|
-pub extend Complex with @luna_generic.Inverse::{inv}
+pub extend Complex with @core.Inverse::{inv}
 
 ///|
-pub extend Complex with @luna_generic.Zero::{zero}
+pub extend Complex with @core.Zero::{zero}
 
 ///|
-pub extend Complex with @luna_generic.One::{one}
+pub extend Complex with @core.One::{one}
 
 ///|
 pub fn Complex::new(real : Double, imag : Double) -> Complex {
@@ -67,7 +67,7 @@ pub impl Mul for Complex with fn mul(self, other) -> Complex {
 ///|
 pub impl Div for Complex with fn div(self, other) -> Complex {
   let denominator = other.real * other.real + other.imag * other.imag
-  let inverse = @luna_generic.Inverse::inv(denominator)
+  let inverse = @core.Inverse::inv(denominator)
   Complex::new(
     (self.real * other.real + self.imag * other.imag) * inverse,
     (self.imag * other.real - self.real * other.imag) * inverse,
@@ -75,36 +75,27 @@ pub impl Div for Complex with fn div(self, other) -> Complex {
 }
 
 ///|
-pub impl @luna_generic.Inverse for Complex with fn inv(self) -> Complex {
+pub impl @core.Inverse for Complex with fn inv(self) -> Complex {
   let denominator = self.real * self.real + self.imag * self.imag
-  let inverse = @luna_generic.Inverse::inv(denominator)
+  let inverse = @core.Inverse::inv(denominator)
   Complex::new(self.real * inverse, -self.imag * inverse)
 }
 
 ///|
-pub impl @luna_generic.Zero for Complex with fn zero() -> Complex {
+pub impl @core.Zero for Complex with fn zero() -> Complex {
   Complex::new(0.0, 0.0)
 }
 
 ///|
-pub impl @luna_generic.One for Complex with fn one() -> Complex {
+pub impl @core.One for Complex with fn one() -> Complex {
   Complex::new(1.0, 0.0)
 }
 
 ///|
-pub impl @luna_generic.AddMonoid for Complex
+pub impl @core.SparseSemiring for Complex
 
 ///|
-pub impl @luna_generic.AddGroup for Complex
+pub impl @core.SparseRing for Complex
 
 ///|
-pub impl @luna_generic.MulMonoid for Complex
-
-///|
-pub impl @luna_generic.Semiring for Complex
-
-///|
-pub impl @luna_generic.Ring for Complex
-
-///|
-pub impl @luna_generic.Field for Complex
+pub impl @core.SparseField for Complex

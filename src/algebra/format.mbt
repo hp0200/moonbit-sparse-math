@@ -1,5 +1,5 @@
 ///|
-pub fn[T : @luna_generic.Ring] to_csc(
+pub fn[T : @core.SparseRing] to_csc(
   csr : @core.SparseMatrix[T],
 ) -> @core.SparseMatrix[T] {
   let rows = csr.row_ptr.length() - 1
@@ -25,7 +25,7 @@ pub fn[T : @luna_generic.Ring] to_csc(
   }
 
   let next = Array::make(cols, 0)
-  let csc_values = Array::make(csr.values.length(), @luna_generic.Zero::zero())
+  let csc_values = Array::make(csr.values.length(), @core.Zero::zero())
   let csc_row_indices = Array::make(csr.values.length(), 0)
 
   // 遍历原矩阵，把行号和值填入对应位置

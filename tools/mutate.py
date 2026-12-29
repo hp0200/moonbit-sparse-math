@@ -82,8 +82,8 @@ CATALOG: list[dict[str, Any]] = [
         "mutation": "!= -> ==",
         "file": "src/ops/spgemm.mbt",
         "line": 53,
-        "original": "if value != @luna_generic.Zero::zero() {",
-        "mutated": "if value == @luna_generic.Zero::zero() {",
+        "original": "if value != @core.Zero::zero() {",
+        "mutated": "if value == @core.Zero::zero() {",
     },
     {
         "id": "rel-02",

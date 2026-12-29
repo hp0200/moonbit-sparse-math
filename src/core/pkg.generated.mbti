@@ -2,7 +2,6 @@
 package "hp0200/moonbit-sparse-math/src/core"
 
 import {
-  "Luna-Flow/luna-generic",
   "moonbitlang/core/bigint",
   "moonbitlang/core/debug",
 }
@@ -14,7 +13,7 @@ pub fn bsr_to_csr(BSRMatrix) -> SparseMatrix[Double]
 
 pub fn[T] cols(SparseMatrix[T]) -> Int32
 
-pub fn[T : @luna-generic.Ring] coo_to_csc(CooMatrix[T]) -> CscMatrix[T]
+pub fn[T : SparseRing] coo_to_csc(CooMatrix[T]) -> CscMatrix[T]
 
 pub fn[T] csc_to_coo(CscMatrix[T]) -> CooMatrix[T]
 
@@ -28,9 +27,9 @@ pub fn csr_to_sell(SparseMatrix[Double], Int32) -> SellMatrix
 
 pub fn from_adjacency_list(Array[Array[Int32]]) -> Result[SparseMatrix[Double], String]
 
-pub fn[T : @luna-generic.Ring] from_coo(CooMatrix[T]) -> SparseMatrix[T]
+pub fn[T : SparseRing] from_coo(CooMatrix[T]) -> SparseMatrix[T]
 
-pub fn[T : @luna-generic.Ring] from_coo_checked(CooMatrix[T]) -> Result[SparseMatrix[T], SparseError]
+pub fn[T : SparseRing] from_coo_checked(CooMatrix[T]) -> Result[SparseMatrix[T], SparseError]
 
 pub fn[T : Eq] from_dense(Array[Array[T]], T) -> SparseMatrix[T]
 
@@ -42,7 +41,7 @@ pub fn read_csv_matrix(String) -> Result[SparseMatrix[Double], SparseError]
 
 pub fn read_mtx(String) -> Result[SparseMatrix[Double], String]
 
-pub fn[T : @luna-generic.Ring] spmv(SparseMatrix[T], Array[T]) -> Result[Array[T], SparseError]
+pub fn[T : SparseRing] spmv(SparseMatrix[T], Array[T]) -> Result[Array[T], SparseError]
 
 pub fn spmv_sell_scalar(SellMatrix, Array[Double]) -> Array[Double]
 
@@ -56,7 +55,7 @@ pub fn[T] to_coo(SparseMatrix[T]) -> CooMatrix[T]
 
 pub fn[T] to_dense(SparseMatrix[T], T) -> Array[Array[T]]
 
-pub fn[T : @luna-generic.Ring] transpose(SparseMatrix[T]) -> SparseMatrix[T]
+pub fn[T : SparseRing] transpose(SparseMatrix[T]) -> SparseMatrix[T]
 
 pub fn write_csv_matrix(SparseMatrix[Double], String) -> Result[Unit, SparseError]
 

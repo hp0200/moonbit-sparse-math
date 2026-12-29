@@ -1,8 +1,7 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "hp0200/moonbit-sparse-math/src/algebra"
 
 import {
-  "Luna-Flow/luna-generic",
   "hp0200/moonbit-sparse-math/src/core",
   "moonbitlang/core/debug",
 }
@@ -20,7 +19,7 @@ pub fn is_positive_definite(@core.SparseMatrix[Double]) -> Bool
 
 pub fn is_symmetric(@core.SparseMatrix[Double]) -> Bool
 
-pub fn[T : @luna-generic.Ring] to_csc(@core.SparseMatrix[T]) -> @core.SparseMatrix[T]
+pub fn[T : @core.SparseRing] to_csc(@core.SparseMatrix[T]) -> @core.SparseMatrix[T]
 
 // Errors
 
@@ -42,15 +41,12 @@ pub fn Complex::one() -> Self
 pub fn Complex::sub(Self, Self) -> Self
 pub fn Complex::to_repr(Self) -> @debug.Repr
 pub fn Complex::zero() -> Self
-pub impl @luna-generic.AddGroup for Complex
-pub impl @luna-generic.AddMonoid for Complex
-pub impl @luna-generic.Field for Complex
-pub impl @luna-generic.Inverse for Complex
-pub impl @luna-generic.MulMonoid for Complex
-pub impl @luna-generic.One for Complex
-pub impl @luna-generic.Ring for Complex
-pub impl @luna-generic.Semiring for Complex
-pub impl @luna-generic.Zero for Complex
+pub impl @core.Inverse for Complex
+pub impl @core.One for Complex
+pub impl @core.SparseField for Complex
+pub impl @core.SparseRing for Complex
+pub impl @core.SparseSemiring for Complex
+pub impl @core.Zero for Complex
 pub impl Add for Complex
 pub impl Div for Complex
 pub impl Mul for Complex

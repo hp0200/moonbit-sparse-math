@@ -1,5 +1,5 @@
 ///|
-pub fn[T : @luna_generic.Ring + Eq] matmul(
+pub fn[T : @core.SparseRing + Eq] matmul(
   a : @core.SparseMatrix[T],
   b : @core.SparseMatrix[T],
 ) -> Result[@core.SparseMatrix[T], @core.SparseError] {
@@ -26,7 +26,7 @@ pub fn[T : @luna_generic.Ring + Eq] matmul(
   let result_col_indices : Array[Int32] = []
   let result_row_ptr : Array[Int32] = [0]
 
-  let acc : Array[T] = Array::make(b_col_count, @luna_generic.Zero::zero())
+  let acc : Array[T] = Array::make(b_col_count, @core.Zero::zero())
   let touched : Array[Bool] = Array::make(b_col_count, false)
 
   let a_row_count = a.row_ptr.length() - 1
@@ -50,11 +50,11 @@ pub fn[T : @luna_generic.Ring + Eq] matmul(
     for b_col = 0; b_col < b_col_count; b_col = b_col + 1 {
       if touched[b_col] {
         let value = acc[b_col]
-        if value != @luna_generic.Zero::zero() {
+        if value != @core.Zero::zero() {
           result_values.push(value)
           result_col_indices.push(b_col)
         }
-        acc[b_col] = @luna_generic.Zero::zero()
+        acc[b_col] = @core.Zero::zero()
         touched[b_col] = false
       }
     }
