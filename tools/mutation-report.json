@@ -1,12 +1,12 @@
 {
   "label": "final",
-  "generated_at": "2026-12-29T12:06:44.963094+00:00",
-  "started_at": "2026-12-29T11:31:54.058442+00:00",
+  "generated_at": "2026-12-29T13:30:37.995654+00:00",
+  "started_at": "2026-12-29T12:58:57.053015+00:00",
   "command": "moon test",
   "baseline": {
     "skipped": false,
     "exit_code": 0,
-    "duration": "7156ms",
+    "duration": "6468ms",
     "passed": true,
     "output_tail": "=== 医院病区 SIR 传播模拟 ===\n初始感染分布: [1, 0, 0, 0]\n第 1 天模拟完成\n第 2 天模拟完成\n第 3 天模拟完成\n第 4 天模拟完成\n第 5 天模拟完成\nFinal PageRank after 20 iterations: [0.38777626659975784, 0.21479839439841172, 0.3973865794707458]\nILU(0) PCG: iterations=1, residual=7.108895957933346e-15; Jacobi PCG: iterations=8, residual=1.5209650241082524e-14\n=== 医疗病区患者流转稀疏矩阵示例 ===\n本次模拟包含 4 个病区。\n矩阵健康度诊断结果：健康：矩阵对角占优，病区流转网络具有稳定收敛趋势。\n当前患者分布：\n心内科：120 人\n呼吸科：80 人\n康复科：60 人\n急诊观察区：40 人\n下一轮病区患者预测：\n心内科：109 人\n呼吸科：80 人\n康复科：64 人\n急诊观察区：52 人\nPCG 线性方程组求解成功，解向量如下：\nx[0] = 0.2222222222222222\nx[1] = 0.11111111111111113\nx[2] = 1.4444444444444444\n=== 示例执行结束 ===\n=========== 医疗稀疏矩阵演示 ===========\n1. 原始数据已输入 (4x4矩阵)\n2. 数据已极限压缩为 CSR 格式！\n提取出的非零数值: [5, 1, 1, 6, 2, 2, 7, 1, 1, 8]\n对应的列索引: [0, 1, 0, 1, 2, 1, 2, 3, 2, 3]\n3. 智能诊断结果: Good\n4. 今天的各病区人数: [10, 20, 30, 40]\n   第二天的预测人数: [70, 190, 290, 350]\n========================================\nTotal tests: 260, passed: 260, failed: 0.\n"
   },
@@ -132,7 +132,7 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "23297ms",
+      "duration": "24250ms",
       "output_tail": " harness small corpus has no failures\") failed: test/property_harness_test.mbt:8:3-8:30@hp0200/moonbit-sparse-math FAILED: `22 != 0`\ndiff:\n-22 +0\n[hp0200/moonbit-sparse-math] test test/fuzzing_test.mbt:28 (\"fuzzing sparse matmul against brute force\") failed: test/fuzzing_test.mbt:78:5-78:53@hp0200/moonbit-sparse-math FAILED: `[[2]] != [[-2]]`\ndiff:\n-[[2]] +[[-2]]\n[hp0200/moonbit-sparse-math] test test/core_test.mbt:175 (\"spgemm matmul basic\") failed: test/core_test.mbt:184:3-184:56@hp0200/moonbit-sparse-math FAILED: `[[-14, -12], [-15, -18]] != [[14, 12], [15, 18]]`\ndiff:\n-[[-14, -12], [-15, -18]] +[[14, 12], [15, 18]]\n[hp0200/moonbit-sparse-math] test test/core_test.mbt:188 (\"spgemm cancellation to zero\") failed: test/core_test.mbt:196:3-196:42@hp0200/moonbit-sparse-math FAILED: `[-1, 1, -1] != [1, -1, 1]`\ndiff:\n-[-1, 1, -1] +[1, -1, 1]\n[hp0200/moonbit-sparse-math] test test/arithmetic_test.mbt:201 (\"SpGEMM behavior unchanged with local arithmetic layer\") failed: test/arithmetic_test.mbt:209:3-209:49@hp0200/moonbit-sparse-math FAILED: `[[-14, -12], [-15, -18]] != [[14, 12], [15, 18]]`\ndiff:\n-[[-14, -12], [-15, -18]] +[[14, 12], [15, 18]]\nTotal tests: 260, passed: 250, failed: 10.\n"
     },
     {
@@ -147,7 +147,7 @@
       "status": "killed",
       "failure_kind": "build_failure",
       "exit_code": 1,
-      "duration": "266ms",
+      "duration": "203ms",
       "output_tail": "Error: [4018]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\src\\ops\\spgemm.mbt:46:43 ]\n    │\n 46 │         acc[b_col] = acc[b_col] + a_value / b.values[b_pos]\n    │                                           ┬  \n    │                                           ╰── Type T does not implement trait Div: Div is missing from its declaration\n────╯\n"
     },
     {
@@ -156,13 +156,13 @@
       "operator": "arithmetic",
       "operator_label": "算术",
       "mutation": "+ -> -",
-      "line": 172,
+      "line": 178,
       "original": "sum = sum + csr.values[k] * x[col]",
       "mutated": "sum = sum - csr.values[k] * x[col]",
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "22375ms",
+      "duration": "22234ms",
       "output_tail": "failed: test/cholesky_ordering_test.mbt:53:3-53:72@hp0200/moonbit-sparse-math FAILED: `false` is not true\n[hp0200/moonbit-sparse-math] test test/cholesky_ordering_test.mbt:57 (\"cholesky solve returns result or breakdown on near-singular SPD input\") failed: test/cholesky_ordering_test.mbt:75:7-75:76@hp0200/moonbit-sparse-math FAILED: `false` is not true\n[hp0200/moonbit-sparse-math] test test/arithmetic_test.mbt:172 (\"Double SpMV uses local arithmetic path\") failed: test/arithmetic_test.mbt:178:3-178:28@hp0200/moonbit-sparse-math FAILED: `[-8, -10] != [8, 10]`\ndiff:\n-[-8, -10] +[8, 10]\n[hp0200/moonbit-sparse-math] test test/arithmetic_test.mbt:182 (\"Complex SpMV uses existing Complex operations\") failed: test/arithmetic_test.mbt:196:3-196:74@hp0200/moonbit-sparse-math FAILED: `false` is not true\nTotal tests: 260, passed: 214, failed: 46.\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\n"
     },
     {
@@ -171,13 +171,13 @@
       "operator": "arithmetic",
       "operator_label": "算术",
       "mutation": "* -> /",
-      "line": 221,
+      "line": 227,
       "original": "sum = sum + csr.values[k] * x[csr.col_indices[k]]",
       "mutated": "sum = sum + csr.values[k] / x[csr.col_indices[k]]",
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "24125ms",
+      "duration": "24797ms",
       "output_tail": "46e-15; Jacobi PCG: iterations=8, residual=1.5209650241082524e-14\n=== 医疗病区患者流转稀疏矩阵示例 ===\n本次模拟包含 4 个病区。\n矩阵健康度诊断结果：健康：矩阵对角占优，病区流转网络具有稳定收敛趋势。\n当前患者分布：\n心内科：120 人\n呼吸科：80 人\n康复科：60 人\n急诊观察区：40 人\n下一轮病区患者预测：\n心内科：109 人\n呼吸科：80 人\n康复科：64 人\n急诊观察区：52 人\nPCG 线性方程组求解成功，解向量如下：\nx[0] = 0.2222222222222222\nx[1] = 0.11111111111111113\nx[2] = 1.4444444444444444\n=== 示例执行结束 ===\n=========== 医疗稀疏矩阵演示 ===========\n1. 原始数据已输入 (4x4矩阵)\n2. 数据已极限压缩为 CSR 格式！\n提取出的非零数值: [5, 1, 1, 6, 2, 2, 7, 1, 1, 8]\n对应的列索引: [0, 1, 0, 1, 2, 1, 2, 3, 2, 3]\n3. 智能诊断结果: Good\n4. 今天的各病区人数: [10, 20, 30, 40]\n   第二天的预测人数: [70, 190, 290, 350]\n========================================\n[hp0200/moonbit-sparse-math] test test/rectangular_spmv_test.mbt:2 (\"spmv supports rectangular matrices and rejects invalid input lengths\") failed: test/rectangular_spmv_test.mbt:7:3-7:55@hp0200/moonbit-sparse-math FAILED: `[2, 2.833333333333333] != [5, 18]`\ndiff:\n-[2, 2.833333333333333] +[5, 18]\n[hp0200/moonbit-sparse-math] test test/core_test.mbt:333 (\"spmv simd matches scalar\") failed: test/core_test.mbt:345:3-345:47@hp0200/moonbit-sparse-math FAILED: `[0, 2, 3, 30, 31] != [0, 2, 14, 30, 55]`\ndiff:\n[0, 2, -3 +14, 30, -31 +55]\nTotal tests: 260, passed: 258, failed: 2.\n"
     },
     {
@@ -192,7 +192,7 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "19515ms",
+      "duration": "23312ms",
       "output_tail": "839439841172, 0.3973865794707458]\nILU(0) PCG: iterations=1, residual=7.108895957933346e-15; Jacobi PCG: iterations=8, residual=1.5209650241082524e-14\n=== 医疗病区患者流转稀疏矩阵示例 ===\n本次模拟包含 4 个病区。\n矩阵健康度诊断结果：健康：矩阵对角占优，病区流转网络具有稳定收敛趋势。\n当前患者分布：\n心内科：120 人\n呼吸科：80 人\n康复科：60 人\n急诊观察区：40 人\n下一轮病区患者预测：\n心内科：109 人\n呼吸科：80 人\n康复科：64 人\n急诊观察区：52 人\nPCG 线性方程组求解成功，解向量如下：\nx[0] = 0.2222222222222222\nx[1] = 0.11111111111111113\nx[2] = 1.4444444444444444\n=== 示例执行结束 ===\n=========== 医疗稀疏矩阵演示 ===========\n1. 原始数据已输入 (4x4矩阵)\n2. 数据已极限压缩为 CSR 格式！\n提取出的非零数值: [5, 1, 1, 6, 2, 2, 7, 1, 1, 8]\n对应的列索引: [0, 1, 0, 1, 2, 1, 2, 3, 2, 3]\n3. 智能诊断结果: Good\n4. 今天的各病区人数: [10, 20, 30, 40]\n   第二天的预测人数: [70, 190, 290, 350]\n========================================\n[hp0200/moonbit-sparse-math] test test/ordering_test.mbt:161 (\"apply_ordering merges duplicate CSR coordinates\") failed: test/ordering_test.mbt:172:3-172:59@hp0200/moonbit-sparse-math FAILED: `false` is not true\n[hp0200/moonbit-sparse-math] test test/contracts_test.mbt:114 (\"contracts: C3 permute accepts duplicate coordinates that cancel to zero\") failed: test/contracts_test.mbt:119:3-119:41@hp0200/moonbit-sparse-math FAILED: `4 != 3`\ndiff:\n-4 +3\nTotal tests: 260, passed: 258, failed: 2.\n"
     },
     {
@@ -207,7 +207,7 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "25734ms",
+      "duration": "10234ms",
       "output_tail": "=== 医院病区 SIR 传播模拟 ===\n初始感染分布: [1, 0, 0, 0]\n第 1 天模拟完成\n第 2 天模拟完成\n第 3 天模拟完成\n第 4 天模拟完成\n第 5 天模拟完成\nFinal PageRank after 20 iterations: [0.38777626659975784, 0.21479839439841172, 0.3973865794707458]\nILU(0) PCG: iterations=1, residual=7.108895957933346e-15; Jacobi PCG: iterations=8, residual=1.5209650241082524e-14\n=== 医疗病区患者流转稀疏矩阵示例 ===\n本次模拟包含 4 个病区。\n矩阵健康度诊断结果：健康：矩阵对角占优，病区流转网络具有稳定收敛趋势。\n当前患者分布：\n心内科：120 人\n呼吸科：80 人\n康复科：60 人\n急诊观察区：40 人\n下一轮病区患者预测：\n心内科：109 人\n呼吸科：80 人\n康复科：64 人\n急诊观察区：52 人\nPCG 线性方程组求解成功，解向量如下：\nx[0] = 0.2222222222222222\nx[1] = 0.11111111111111113\nx[2] = 1.4444444444444444\n=== 示例执行结束 ===\n=========== 医疗稀疏矩阵演示 ===========\n1. 原始数据已输入 (4x4矩阵)\n2. 数据已极限压缩为 CSR 格式！\n提取出的非零数值: [5, 1, 1, 6, 2, 2, 7, 1, 1, 8]\n对应的列索引: [0, 1, 0, 1, 2, 1, 2, 3, 2, 3]\n3. 智能诊断结果: Good\n4. 今天的各病区人数: [10, 20, 30, 40]\n   第二天的预测人数: [70, 190, 290, 350]\n========================================\n[hp0200/moonbit-sparse-math] test test/basic_ops_test.mbt:58 (\"scale handles nonzero, zero, and malformed stored rows\") failed: test/basic_ops_test.mbt:61:3-61:46@hp0200/moonbit-sparse-math FAILED: `[-0.5, 1, -1.5] != [-2, 4, -6]`\ndiff:\n-[-0.5, 1, -1.5] +[-2, 4, -6]\nTotal tests: 260, passed: 259, failed: 1.\n"
     },
     {
@@ -222,7 +222,7 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "24360ms",
+      "duration": "4344ms",
       "output_tail": "8]\n[hp0200/moonbit-sparse-math] test test/property_harness_test.mbt:2 (\"property harness small corpus has no failures\") failed: test/property_harness_test.mbt:8:3-8:30@hp0200/moonbit-sparse-math FAILED: `22 != 0`\ndiff:\n-22 +0\n[hp0200/moonbit-sparse-math] test test/fuzzing_test.mbt:28 (\"fuzzing sparse matmul against brute force\") failed: test/fuzzing_test.mbt:78:5-78:53@hp0200/moonbit-sparse-math FAILED: `[[0]] != [[-2]]`\ndiff:\n-[[0]] +[[-2]]\n[hp0200/moonbit-sparse-math] test test/core_test.mbt:175 (\"spgemm matmul basic\") failed: test/core_test.mbt:184:3-184:56@hp0200/moonbit-sparse-math FAILED: `[[], []] != [[14, 12], [15, 18]]`\ndiff:\n-[[], []] +[[14, 12], [15, 18]]\n[hp0200/moonbit-sparse-math] test test/core_test.mbt:188 (\"spgemm cancellation to zero\") failed: test/core_test.mbt:196:3-196:42@hp0200/moonbit-sparse-math FAILED: `[0] != [1, -1, 1]`\ndiff:\n-[0] +[1, -1, 1]\n[hp0200/moonbit-sparse-math] test test/arithmetic_test.mbt:201 (\"SpGEMM behavior unchanged with local arithmetic layer\") failed: test/arithmetic_test.mbt:209:3-209:49@hp0200/moonbit-sparse-math FAILED: `[[], []] != [[14, 12], [15, 18]]`\ndiff:\n-[[], []] +[[14, 12], [15, 18]]\nTotal tests: 260, passed: 249, failed: 11.\n"
     },
     {
@@ -231,13 +231,13 @@
       "operator": "relational",
       "operator_label": "关系",
       "mutation": "SpMV input validation inverted",
-      "line": 163,
+      "line": 169,
       "original": "if !spmv_input_valid(csr, x.length()) {",
       "mutated": "if spmv_input_valid(csr, x.length()) {",
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "9703ms",
+      "duration": "9578ms",
       "output_tail": "`Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\n"
     },
     {
@@ -252,7 +252,7 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "24860ms",
+      "duration": "24421ms",
       "output_tail": "=== 医院病区 SIR 传播模拟 ===\n初始感染分布: [1, 0, 0, 0]\n第 1 天模拟完成\n第 2 天模拟完成\n第 3 天模拟完成\n第 4 天模拟完成\n第 5 天模拟完成\nFinal PageRank after 20 iterations: [0.38777626659975784, 0.21479839439841172, 0.3973865794707458]\nILU(0) PCG: iterations=1, residual=7.108895957933346e-15; Jacobi PCG: iterations=8, residual=1.5209650241082524e-14\n=== 医疗病区患者流转稀疏矩阵示例 ===\n本次模拟包含 4 个病区。\n矩阵健康度诊断结果：健康：矩阵对角占优，病区流转网络具有稳定收敛趋势。\n当前患者分布：\n心内科：120 人\n呼吸科：80 人\n康复科：60 人\n急诊观察区：40 人\n下一轮病区患者预测：\n心内科：109 人\n呼吸科：80 人\n康复科：64 人\n急诊观察区：52 人\nPCG 线性方程组求解成功，解向量如下：\nx[0] = 0.2222222222222222\nx[1] = 0.11111111111111113\nx[2] = 1.4444444444444444\n=== 示例执行结束 ===\n=========== 医疗稀疏矩阵演示 ===========\n1. 原始数据已输入 (4x4矩阵)\n2. 数据已极限压缩为 CSR 格式！\n提取出的非零数值: [5, 1, 1, 6, 2, 2, 7, 1, 1, 8]\n对应的列索引: [0, 1, 0, 1, 2, 1, 2, 3, 2, 3]\n3. 智能诊断结果: Good\n4. 今天的各病区人数: [10, 20, 30, 40]\n   第二天的预测人数: [70, 190, 290, 350]\n========================================\n[hp0200/moonbit-sparse-math] test test/ordering_test.mbt:176 (\"rcm_ordering orders neighbors by degree then index\") failed: test/ordering_test.mbt:187:3-187:54@hp0200/moonbit-sparse-math FAILED: `[3, 4, 1, 0, 2] != [3, 1, 4, 0, 2]`\ndiff:\n[3, -4 +1, -1 +4, 0, 2]\nTotal tests: 260, passed: 259, failed: 1.\n"
     },
     {
@@ -267,7 +267,7 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "24703ms",
+      "duration": "24688ms",
       "output_tail": "0) PCG: iterations=1, residual=7.108895957933346e-15; Jacobi PCG: iterations=8, residual=1.5209650241082524e-14\n=== 医疗病区患者流转稀疏矩阵示例 ===\n本次模拟包含 4 个病区。\n矩阵健康度诊断结果：健康：矩阵对角占优，病区流转网络具有稳定收敛趋势。\n当前患者分布：\n心内科：120 人\n呼吸科：80 人\n康复科：60 人\n急诊观察区：40 人\n下一轮病区患者预测：\n心内科：109 人\n呼吸科：80 人\n康复科：64 人\n急诊观察区：52 人\nPCG 线性方程组求解成功，解向量如下：\nx[0] = 0.2222222222222222\nx[1] = 0.11111111111111113\nx[2] = 1.4444444444444444\n=== 示例执行结束 ===\n=========== 医疗稀疏矩阵演示 ===========\n1. 原始数据已输入 (4x4矩阵)\n2. 数据已极限压缩为 CSR 格式！\n提取出的非零数值: [5, 1, 1, 6, 2, 2, 7, 1, 1, 8]\n对应的列索引: [0, 1, 0, 1, 2, 1, 2, 3, 2, 3]\n3. 智能诊断结果: Good\n4. 今天的各病区人数: [10, 20, 30, 40]\n   第二天的预测人数: [70, 190, 290, 350]\n========================================\n[hp0200/moonbit-sparse-math] test test/basic_ops_test.mbt:84 (\"elementwise_mul keeps only common nonzero structure\") failed: test/basic_ops_test.mbt:89:3-89:45@hp0200/moonbit-sparse-math FAILED: `[5, 18] != [4, 2, 21]`\ndiff:\n-[5, 18] +[4, 2, 21]\n[hp0200/moonbit-sparse-math] test test/basic_ops_test.mbt:99 (\"add and elementwise_mul normalize duplicate and zero storage\") failed: test/basic_ops_test.mbt:114:3-114:42@hp0200/moonbit-sparse-math FAILED: `[] != [15, 24]`\ndiff:\n-[] +[15, 24]\nTotal tests: 260, passed: 258, failed: 2.\n"
     },
     {
@@ -282,7 +282,7 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "24141ms",
+      "duration": "24281ms",
       "output_tail": "]\nILU(0) PCG: iterations=1, residual=7.108895957933346e-15; Jacobi PCG: iterations=8, residual=1.5209650241082524e-14\n=== 医疗病区患者流转稀疏矩阵示例 ===\n本次模拟包含 4 个病区。\n矩阵健康度诊断结果：健康：矩阵对角占优，病区流转网络具有稳定收敛趋势。\n当前患者分布：\n心内科：120 人\n呼吸科：80 人\n康复科：60 人\n急诊观察区：40 人\n下一轮病区患者预测：\n心内科：109 人\n呼吸科：80 人\n康复科：64 人\n急诊观察区：52 人\nPCG 线性方程组求解成功，解向量如下：\nx[0] = 0.2222222222222222\nx[1] = 0.11111111111111113\nx[2] = 1.4444444444444444\n=== 示例执行结束 ===\n=========== 医疗稀疏矩阵演示 ===========\n1. 原始数据已输入 (4x4矩阵)\n2. 数据已极限压缩为 CSR 格式！\n提取出的非零数值: [5, 1, 1, 6, 2, 2, 7, 1, 1, 8]\n对应的列索引: [0, 1, 0, 1, 2, 1, 2, 3, 2, 3]\n3. 智能诊断结果: Good\n4. 今天的各病区人数: [10, 20, 30, 40]\n   第二天的预测人数: [70, 190, 290, 350]\n========================================\n[hp0200/moonbit-sparse-math] test test/diagnostics_test.mbt:49 (\"is_symmetric accepts a difference exactly at relative tolerance\") failed: test/diagnostics_test.mbt:51:3-51:46@hp0200/moonbit-sparse-math FAILED: `false != true`\ndiff:\n-false +true\n[hp0200/moonbit-sparse-math] test test/contracts_test.mbt:205 (\"contracts: C5 recheck uses global symmetry tolerance on large matrices\") failed: test/contracts_test.mbt:216:3-216:45@hp0200/moonbit-sparse-math FAILED: `false` is not true\nTotal tests: 260, passed: 258, failed: 2.\n"
     },
     {
@@ -297,7 +297,7 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "19984ms",
+      "duration": "24515ms",
       "output_tail": "109 人\n呼吸科：80 人\n康复科：64 人\n急诊观察区：52 人\nPCG 线性方程组求解成功，解向量如下：\nx[0] = 0.2222222222222222\nx[1] = 0.11111111111111113\nx[2] = 1.4444444444444444\n=== 示例执行结束 ===\n=========== 医疗稀疏矩阵演示 ===========\n1. 原始数据已输入 (4x4矩阵)\n2. 数据已极限压缩为 CSR 格式！\n提取出的非零数值: [5, 1, 1, 6, 2, 2, 7, 1, 1, 8]\n对应的列索引: [0, 1, 0, 1, 2, 1, 2, 3, 2, 3]\n3. 智能诊断结果: Good\n4. 今天的各病区人数: [10, 20, 30, 40]\n   第二天的预测人数: [70, 190, 290, 350]\n========================================\n[hp0200/moonbit-sparse-math] test test/ordering_test.mbt:176 (\"rcm_ordering orders neighbors by degree then index\") failed: test/ordering_test.mbt:187:3-187:54@hp0200/moonbit-sparse-math FAILED: `[3, 1, 2, 0, 4] != [3, 1, 4, 0, 2]`\ndiff:\n[3, 1, -2 +4, 0, -4 +2]\n[hp0200/moonbit-sparse-math] test test/ordering_test.mbt:191 (\"rcm_ordering starts tied components at the lowest index\") failed: test/ordering_test.mbt:193:3-193:45@hp0200/moonbit-sparse-math FAILED: `[0, 1] != [1, 0]`\ndiff:\n-[0, 1] +[1, 0]\n[hp0200/moonbit-sparse-math] test test/ordering_test.mbt:197 (\"rcm_ordering symmetrizes directed edges\") failed: test/ordering_test.mbt:202:3-202:48@hp0200/moonbit-sparse-math FAILED: `[0, 1, 2] != [1, 0, 2]`\ndiff:\n[-0 +1, -1 +0, 2]\nTotal tests: 260, passed: 257, failed: 3.\n"
     },
     {
@@ -312,8 +312,8 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "5594ms",
-      "output_tail": "rse-math/src/ops.matmul[Double] (wasm://wasm/00526d3e:wasm-function[1985]:0x7ca92)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.__test_61726974686d657469635f746573742e6d6274_7 (wasm://wasm/00526d3e:wasm-function[2487]:0x82609)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.__test_61726974686d657469635f746573742e6d6274_7.dyncall (wasm://wasm/00526d3e:wasm-function[2432]:0x815a0)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_catch_error (wasm://wasm/00526d3e:wasm-function[2474]:0x81f7b)\n    at impl @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver for @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver_Internal_No_Args with run_test (wasm://wasm/00526d3e:wasm-function[2472]:0x81f2c)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_do_execute (wasm://wasm/00526d3e:wasm-function[2464]:0x817f4)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_execute (wasm://wasm/00526d3e:wasm-function[2463]:0x816e1)\n    at moonbit_test_driver_internal_execute (wasm://wasm/00526d3e:wasm-function[2462]:0x816c1)\nTotal tests: 260, passed: 246, failed: 14.\n"
+      "duration": "25079ms",
+      "output_tail": "rse-math/src/ops.matmul[Double] (wasm://wasm/00527956:wasm-function[1985]:0x7cacb)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.__test_61726974686d657469635f746573742e6d6274_7 (wasm://wasm/00527956:wasm-function[2487]:0x82642)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.__test_61726974686d657469635f746573742e6d6274_7.dyncall (wasm://wasm/00527956:wasm-function[2432]:0x815d9)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_catch_error (wasm://wasm/00527956:wasm-function[2474]:0x81fb4)\n    at impl @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver for @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver_Internal_No_Args with run_test (wasm://wasm/00527956:wasm-function[2472]:0x81f65)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_do_execute (wasm://wasm/00527956:wasm-function[2464]:0x8182d)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_execute (wasm://wasm/00527956:wasm-function[2463]:0x8171a)\n    at moonbit_test_driver_internal_execute (wasm://wasm/00527956:wasm-function[2462]:0x816fa)\nTotal tests: 260, passed: 246, failed: 14.\n"
     },
     {
       "id": "bound-02",
@@ -327,7 +327,7 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "7219ms",
+      "duration": "24500ms",
       "output_tail": "bit-sparse-math] test test/coo_test.mbt:23 (\"coo from_coo sorts and merges duplicate coordinates\") failed: test/coo_test.mbt:36:3-40:5@hp0200/moonbit-sparse-math FAILED: `[[3, 1, 0], [0, 0, 6], [0, 0, 0], [0, 0, 0]] != [[3, 1, 0], [0, 0, 6], [0, 0, 0]]`\ndiff:\n[[3, 1, 0], [0, 0, 6], [0, 0, 0], -[0, 0, 0]]\n[hp0200/moonbit-sparse-math] test test/coo_test.mbt:44 (\"coo int round trip\") failed: test/coo_test.mbt:48:3-48:48@hp0200/moonbit-sparse-math FAILED: `[[1, 0, 2], [0, 3, 0], [0, 0, 0]] != [[1, 0, 2], [0, 3, 0]]`\ndiff:\n[[1, 0, 2], [0, 3, 0], -[0, 0, 0]]\n[hp0200/moonbit-sparse-math] test test/basic_ops_test.mbt:133 (\"get_row_slice extracts head, middle, and tail intervals\") failed: test/basic_ops_test.mbt:140:3-140:77@hp0200/moonbit-sparse-math FAILED: `[[0, 3, 0], [4, 0, 5], [0, 0, 0]] != [[0, 3, 0], [4, 0, 5]]`\ndiff:\n[[0, 3, 0], [4, 0, 5], -[0, 0, 0]]\n[hp0200/moonbit-sparse-math] test test/arithmetic_test.mbt:201 (\"SpGEMM behavior unchanged with local arithmetic layer\") failed: test/arithmetic_test.mbt:209:3-209:49@hp0200/moonbit-sparse-math FAILED: `[[14, 12], [15, 18], [0, 0]] != [[14, 12], [15, 18]]`\ndiff:\n[[14, 12], [15, 18], -[0, 0]]\nTotal tests: 260, passed: 246, failed: 14.\n"
     },
     {
@@ -342,8 +342,8 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "16203ms",
-      "output_tail": "moonbit-sparse-math/src.csr_to_coo (wasm://wasm/00526d3e:wasm-function[2020]:0x7ede0)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.__test_636f6e7472616374735f746573742e6d6274_10 (wasm://wasm/00526d3e:wasm-function[2527]:0x8aa18)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.__test_636f6e7472616374735f746573742e6d6274_10.dyncall (wasm://wasm/00526d3e:wasm-function[2242]:0x80eea)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_catch_error (wasm://wasm/00526d3e:wasm-function[2474]:0x81f7b)\n    at impl @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver for @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver_Internal_No_Args with run_test (wasm://wasm/00526d3e:wasm-function[2472]:0x81f2c)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_do_execute (wasm://wasm/00526d3e:wasm-function[2464]:0x817f4)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_execute (wasm://wasm/00526d3e:wasm-function[2463]:0x816e1)\n    at moonbit_test_driver_internal_execute (wasm://wasm/00526d3e:wasm-function[2462]:0x816c1)\nTotal tests: 260, passed: 252, failed: 8.\n"
+      "duration": "15391ms",
+      "output_tail": "moonbit-sparse-math/src.csr_to_coo (wasm://wasm/00527956:wasm-function[2020]:0x7ee19)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.__test_636f6e7472616374735f746573742e6d6274_10 (wasm://wasm/00527956:wasm-function[2527]:0x8aa51)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.__test_636f6e7472616374735f746573742e6d6274_10.dyncall (wasm://wasm/00527956:wasm-function[2242]:0x80f23)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_catch_error (wasm://wasm/00527956:wasm-function[2474]:0x81fb4)\n    at impl @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver for @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver_Internal_No_Args with run_test (wasm://wasm/00527956:wasm-function[2472]:0x81f65)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_do_execute (wasm://wasm/00527956:wasm-function[2464]:0x8182d)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_execute (wasm://wasm/00527956:wasm-function[2463]:0x8171a)\n    at moonbit_test_driver_internal_execute (wasm://wasm/00527956:wasm-function[2462]:0x816fa)\nTotal tests: 260, passed: 252, failed: 8.\n"
     },
     {
       "id": "bound-04",
@@ -357,8 +357,8 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "18344ms",
-      "output_tail": "@hp0200/moonbit-sparse-math/src.rcm (wasm://wasm/00526d3e:wasm-function[2017]:0x7ec08)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.__test_636f6e7472616374735f746573742e6d6274_8 (wasm://wasm/00526d3e:wasm-function[2529]:0x8b606)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.__test_636f6e7472616374735f746573742e6d6274_8.dyncall (wasm://wasm/00526d3e:wasm-function[2458]:0x8168c)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_catch_error (wasm://wasm/00526d3e:wasm-function[2474]:0x81f7b)\n    at impl @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver for @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver_Internal_No_Args with run_test (wasm://wasm/00526d3e:wasm-function[2472]:0x81f2c)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_do_execute (wasm://wasm/00526d3e:wasm-function[2464]:0x817f4)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_execute (wasm://wasm/00526d3e:wasm-function[2463]:0x816e1)\n    at moonbit_test_driver_internal_execute (wasm://wasm/00526d3e:wasm-function[2462]:0x816c1)\nTotal tests: 260, passed: 248, failed: 12.\n"
+      "duration": "17219ms",
+      "output_tail": "@hp0200/moonbit-sparse-math/src.rcm (wasm://wasm/00527956:wasm-function[2017]:0x7ec41)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.__test_636f6e7472616374735f746573742e6d6274_8 (wasm://wasm/00527956:wasm-function[2529]:0x8b63f)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.__test_636f6e7472616374735f746573742e6d6274_8.dyncall (wasm://wasm/00527956:wasm-function[2458]:0x816c5)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_catch_error (wasm://wasm/00527956:wasm-function[2474]:0x81fb4)\n    at impl @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver for @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver_Internal_No_Args with run_test (wasm://wasm/00527956:wasm-function[2472]:0x81f65)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_do_execute (wasm://wasm/00527956:wasm-function[2464]:0x8182d)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_execute (wasm://wasm/00527956:wasm-function[2463]:0x8171a)\n    at moonbit_test_driver_internal_execute (wasm://wasm/00527956:wasm-function[2462]:0x816fa)\nTotal tests: 260, passed: 248, failed: 12.\n"
     },
     {
       "id": "bound-05",
@@ -372,8 +372,8 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "24031ms",
-      "output_tail": "st.__test_62617369635f6f70735f746573742e6d6274_5.dyncall (wasm://wasm/00526d3e:wasm-function[2213]:0x80de5)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_catch_error (wasm://wasm/00526d3e:wasm-function[2474]:0x81f7b)\n    at impl @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver for @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver_Internal_No_Args with run_test (wasm://wasm/00526d3e:wasm-function[2472]:0x81f2c)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_do_execute (wasm://wasm/00526d3e:wasm-function[2464]:0x817f4)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_execute (wasm://wasm/00526d3e:wasm-function[2463]:0x816e1)\n    at moonbit_test_driver_internal_execute (wasm://wasm/00526d3e:wasm-function[2462]:0x816c1)\n[hp0200/moonbit-sparse-math] test test/basic_ops_test.mbt:133 (\"get_row_slice extracts head, middle, and tail intervals\") failed: test/basic_ops_test.mbt:140:3-140:77@hp0200/moonbit-sparse-math FAILED: `[[4, 3, 0], [4, 6, 5]] != [[0, 3, 0], [4, 0, 5]]`\ndiff:\n[[-4 +0, 3, 0], [4, -6 +0, 5]]\nTotal tests: 260, passed: 252, failed: 8.\n"
+      "duration": "24578ms",
+      "output_tail": "st.__test_62617369635f6f70735f746573742e6d6274_5.dyncall (wasm://wasm/00527956:wasm-function[2213]:0x80e1e)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_catch_error (wasm://wasm/00527956:wasm-function[2474]:0x81fb4)\n    at impl @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver for @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver_Internal_No_Args with run_test (wasm://wasm/00527956:wasm-function[2472]:0x81f65)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_do_execute (wasm://wasm/00527956:wasm-function[2464]:0x8182d)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_execute (wasm://wasm/00527956:wasm-function[2463]:0x8171a)\n    at moonbit_test_driver_internal_execute (wasm://wasm/00527956:wasm-function[2462]:0x816fa)\n[hp0200/moonbit-sparse-math] test test/basic_ops_test.mbt:133 (\"get_row_slice extracts head, middle, and tail intervals\") failed: test/basic_ops_test.mbt:140:3-140:77@hp0200/moonbit-sparse-math FAILED: `[[4, 3, 0], [4, 6, 5]] != [[0, 3, 0], [4, 0, 5]]`\ndiff:\n[[-4 +0, 3, 0], [4, -6 +0, 5]]\nTotal tests: 260, passed: 252, failed: 8.\n"
     },
     {
       "id": "bound-06",
@@ -387,7 +387,7 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "24156ms",
+      "duration": "24328ms",
       "output_tail": "a symmetric positive definite matrix\") failed: test/diagnostics_test.mbt:57:3-57:54@hp0200/moonbit-sparse-math FAILED: `false != true`\ndiff:\n-false +true\n[hp0200/moonbit-sparse-math] test test/diagnostics_test.mbt:79 (\"is_positive_definite handles a single node matrix\") failed: test/diagnostics_test.mbt:81:3-81:54@hp0200/moonbit-sparse-math FAILED: `false != true`\ndiff:\n-false +true\n[hp0200/moonbit-sparse-math] test test/contracts_test.mbt:43 (\"contracts: symmetry and positive-definiteness diagnostics agree\") failed: test/contracts_test.mbt:46:3-46:55@hp0200/moonbit-sparse-math FAILED: `false` is not true\n[hp0200/moonbit-sparse-math] test test/contracts_test.mbt:54 (\"contracts: PCG respects bounds and reduces residual\") failed: test/contracts_test.mbt:60:21-60:60@hp0200/moonbit-sparse-math FAILED: PCG contract failed: C6: matrix must be symmetric positive definite\n[hp0200/moonbit-sparse-math] test test/contracts_test.mbt:71 (\"contracts: PCG handles an already converged initial guess\") failed: test/contracts_test.mbt:77:21-77:71@hp0200/moonbit-sparse-math FAILED: PCG early-exit contract failed: C6: matrix must be symmetric positive definite\nTotal tests: 260, passed: 252, failed: 8.\n"
     },
     {
@@ -402,7 +402,7 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "24657ms",
+      "duration": "24453ms",
       "output_tail": " test test/property_harness_test.mbt:2 (\"property harness small corpus has no failures\") failed: test/property_harness_test.mbt:8:3-8:30@hp0200/moonbit-sparse-math FAILED: `11 != 0`\ndiff:\n-11 +0\n[hp0200/moonbit-sparse-math] test test/fuzzing_test.mbt:28 (\"fuzzing sparse matmul against brute force\") failed: test/fuzzing_test.mbt:78:5-78:53@hp0200/moonbit-sparse-math FAILED: `[[2]] != [[0]]`\ndiff:\n-[[2]] +[[0]]\n[hp0200/moonbit-sparse-math] test test/core_test.mbt:175 (\"spgemm matmul basic\") failed: test/core_test.mbt:184:3-184:56@hp0200/moonbit-sparse-math FAILED: `[[10, 12], [15, 18]] != [[14, 12], [15, 18]]`\ndiff:\n[[-10 +14, 12], [15, 18]]\n[hp0200/moonbit-sparse-math] test test/core_test.mbt:188 (\"spgemm cancellation to zero\") failed: test/core_test.mbt:196:3-196:42@hp0200/moonbit-sparse-math FAILED: `[-1, 1, -1, 1] != [1, -1, 1]`\ndiff:\n-[-1, 1, -1, 1] +[1, -1, 1]\n[hp0200/moonbit-sparse-math] test test/arithmetic_test.mbt:201 (\"SpGEMM behavior unchanged with local arithmetic layer\") failed: test/arithmetic_test.mbt:209:3-209:49@hp0200/moonbit-sparse-math FAILED: `[[10, 12], [15, 18]] != [[14, 12], [15, 18]]`\ndiff:\n[[-10 +14, 12], [15, 18]]\nTotal tests: 260, passed: 252, failed: 8.\n"
     },
     {
@@ -417,7 +417,7 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "24219ms",
+      "duration": "23844ms",
       "output_tail": "功，解向量如下：\nx[0] = 0.2222222222222222\nx[1] = 0.11111111111111113\nx[2] = 1.4444444444444444\n=== 示例执行结束 ===\n=========== 医疗稀疏矩阵演示 ===========\n1. 原始数据已输入 (4x4矩阵)\n2. 数据已极限压缩为 CSR 格式！\n提取出的非零数值: [5, 1, 1, 6, 2, 2, 7, 1, 1, 8]\n对应的列索引: [0, 1, 0, 1, 2, 1, 2, 3, 2, 3]\n3. 智能诊断结果: Good\n4. 今天的各病区人数: [10, 20, 30, 40]\n   第二天的预测人数: [70, 190, 290, 350]\n========================================\n[hp0200/moonbit-sparse-math] test test/coo_validation_test.mbt:105 (\"from_coo_checked preserves duplicate coordinate merging\") failed: test/coo_validation_test.mbt:116:7-116:45@hp0200/moonbit-sparse-math FAILED: `[3, 1, 4] != [3, 1, 6]`\ndiff:\n[3, 1, -4 +6]\n[hp0200/moonbit-sparse-math] test test/coo_test.mbt:23 (\"coo from_coo sorts and merges duplicate coordinates\") failed: test/coo_test.mbt:33:3-33:41@hp0200/moonbit-sparse-math FAILED: `[3, 1, 4] != [3, 1, 6]`\ndiff:\n[3, 1, -4 +6]\nTotal tests: 260, passed: 258, failed: 2.\nWarning: [0053]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\src\\core\\coo.mbt:35:12 ]\n    │\n 35 │ pub fn[T : SparseRing] from_coo(coo : CooMatrix[T]) -> SparseMatrix[T] {\n    │            ─────┬────  \n    │                 ╰────── Warning (unused_trait_bound): This trait bound is unused.\n────╯\n"
     },
     {
@@ -432,7 +432,7 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "24375ms",
+      "duration": "5344ms",
       "output_tail": "0 人\n呼吸科：80 人\n康复科：60 人\n急诊观察区：40 人\n下一轮病区患者预测：\n心内科：109 人\n呼吸科：80 人\n康复科：64 人\n急诊观察区：52 人\nPCG 线性方程组求解成功，解向量如下：\nx[0] = 0.2222222222222222\nx[1] = 0.11111111111111113\nx[2] = 1.4444444444444444\n=== 示例执行结束 ===\n=========== 医疗稀疏矩阵演示 ===========\n1. 原始数据已输入 (4x4矩阵)\n2. 数据已极限压缩为 CSR 格式！\n提取出的非零数值: [5, 1, 1, 6, 2, 2, 7, 1, 1, 8]\n对应的列索引: [0, 1, 0, 1, 2, 1, 2, 3, 2, 3]\n3. 智能诊断结果: Good\n4. 今天的各病区人数: [10, 20, 30, 40]\n   第二天的预测人数: [70, 190, 290, 350]\n========================================\n[hp0200/moonbit-sparse-math] test test/ordering_test.mbt:161 (\"apply_ordering merges duplicate CSR coordinates\") failed: test/ordering_test.mbt:172:3-172:59@hp0200/moonbit-sparse-math FAILED: `false` is not true\n[hp0200/moonbit-sparse-math] test test/contracts_test.mbt:104 (\"contracts: C3 permute accepts duplicate columns and explicit zeros\") failed: test/contracts_test.mbt:109:3-109:41@hp0200/moonbit-sparse-math FAILED: `4 != 5`\ndiff:\n-4 +5\n[hp0200/moonbit-sparse-math] test test/contracts_test.mbt:124 (\"contracts: C4 rcm accepts symmetric duplicate and zero input without panic\") failed: test/contracts_test.mbt:130:3-130:41@hp0200/moonbit-sparse-math FAILED: `4 != 5`\ndiff:\n-4 +5\nTotal tests: 260, passed: 257, failed: 3.\n"
     },
     {
@@ -441,13 +441,13 @@
       "operator": "accumulation",
       "operator_label": "累加",
       "mutation": "sum = sum + x -> sum = x",
-      "line": 172,
+      "line": 178,
       "original": "sum = sum + csr.values[k] * x[col]",
       "mutated": "sum = csr.values[k] * x[col]",
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "22250ms",
+      "duration": "22687ms",
       "output_tail": "sparse-math FAILED: PCG contract failed: C6: search direction is not positive definite\n[hp0200/moonbit-sparse-math] test test/cholesky_ordering_test.mbt:31 (\"cholesky solve handles poorly ordered star systems without panic\") failed: test/cholesky_ordering_test.mbt:53:3-53:72@hp0200/moonbit-sparse-math FAILED: `false` is not true\n[hp0200/moonbit-sparse-math] test test/cholesky_ordering_test.mbt:57 (\"cholesky solve returns result or breakdown on near-singular SPD input\") failed: test/cholesky_ordering_test.mbt:75:7-75:76@hp0200/moonbit-sparse-math FAILED: `false` is not true\n[hp0200/moonbit-sparse-math] test test/arithmetic_test.mbt:172 (\"Double SpMV uses local arithmetic path\") failed: test/arithmetic_test.mbt:178:3-178:28@hp0200/moonbit-sparse-math FAILED: `[8, 6] != [8, 10]`\ndiff:\n[8, -6 +10]\nTotal tests: 260, passed: 216, failed: 44.\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\n"
     },
     {
@@ -462,7 +462,7 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "24641ms",
+      "duration": "24485ms",
       "output_tail": "7, 1, 1, 8]\n对应的列索引: [0, 1, 0, 1, 2, 1, 2, 3, 2, 3]\n3. 智能诊断结果: Good\n4. 今天的各病区人数: [10, 20, 30, 40]\n   第二天的预测人数: [70, 190, 290, 350]\n========================================\n[hp0200/moonbit-sparse-math] test test/property_harness_test.mbt:2 (\"property harness small corpus has no failures\") failed: test/property_harness_test.mbt:8:3-8:30@hp0200/moonbit-sparse-math FAILED: `11 != 0`\ndiff:\n-11 +0\n[hp0200/moonbit-sparse-math] test test/basic_ops_test.mbt:31 (\"add merges overlapping structure\") failed: test/basic_ops_test.mbt:36:3-36:61@hp0200/moonbit-sparse-math FAILED: `[4, 5, 6, 7, 8, 9] != [5, 7, 6, 7, 11, 13]`\ndiff:\n[-4 +5, -5 +7, 6, 7, -8 +11, -9 +13]\n[hp0200/moonbit-sparse-math] test test/basic_ops_test.mbt:43 (\"add cancels exact zeros and rejects dimension mismatch\") failed: test/basic_ops_test.mbt:48:3-48:34@hp0200/moonbit-sparse-math FAILED: `[-1, -2, 3, -4] != [3]`\ndiff:\n-[-1, -2, 3, -4] +[3]\n[hp0200/moonbit-sparse-math] test test/basic_ops_test.mbt:99 (\"add and elementwise_mul normalize duplicate and zero storage\") failed: test/basic_ops_test.mbt:108:3-108:37@hp0200/moonbit-sparse-math FAILED: `[5, 6] != [8, 10]`\ndiff:\n-[5, 6] +[8, 10]\nTotal tests: 260, passed: 256, failed: 4.\n"
     },
     {
@@ -477,7 +477,7 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "24234ms",
+      "duration": "24172ms",
       "output_tail": "U(0) PCG: iterations=1, residual=7.108895957933346e-15; Jacobi PCG: iterations=8, residual=1.5209650241082524e-14\n=== 医疗病区患者流转稀疏矩阵示例 ===\n本次模拟包含 4 个病区。\n矩阵健康度诊断结果：健康：矩阵对角占优，病区流转网络具有稳定收敛趋势。\n当前患者分布：\n心内科：120 人\n呼吸科：80 人\n康复科：60 人\n急诊观察区：40 人\n下一轮病区患者预测：\n心内科：109 人\n呼吸科：80 人\n康复科：64 人\n急诊观察区：52 人\nPCG 线性方程组求解成功，解向量如下：\nx[0] = 0.2222222222222222\nx[1] = 0.11111111111111113\nx[2] = 1.4444444444444444\n=== 示例执行结束 ===\n=========== 医疗稀疏矩阵演示 ===========\n1. 原始数据已输入 (4x4矩阵)\n2. 数据已极限压缩为 CSR 格式！\n提取出的非零数值: [5, 1, 1, 6, 2, 2, 7, 1, 1, 8]\n对应的列索引: [0, 1, 0, 1, 2, 1, 2, 3, 2, 3]\n3. 智能诊断结果: Good\n4. 今天的各病区人数: [10, 20, 30, 40]\n   第二天的预测人数: [70, 190, 290, 350]\n========================================\n[hp0200/moonbit-sparse-math] test test/diagnostics_test.mbt:39 (\"is_symmetric merges duplicate coordinates when checking mirrors\") failed: test/diagnostics_test.mbt:45:3-45:46@hp0200/moonbit-sparse-math FAILED: `false != true`\ndiff:\n-false +true\n[hp0200/moonbit-sparse-math] test test/contracts_test.mbt:124 (\"contracts: C4 rcm accepts symmetric duplicate and zero input without panic\") failed: test/contracts_test.mbt:126:3-126:47@hp0200/moonbit-sparse-math FAILED: `false` is not true\nTotal tests: 260, passed: 258, failed: 2.\n"
     },
     {
@@ -492,8 +492,8 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "24000ms",
-      "output_tail": "@hp0200/moonbit-sparse-math/src.rcm (wasm://wasm/00526d22:wasm-function[2017]:0x7ec26)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.__test_636f6e7472616374735f746573742e6d6274_8 (wasm://wasm/00526d22:wasm-function[2529]:0x8b5ff)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.__test_636f6e7472616374735f746573742e6d6274_8.dyncall (wasm://wasm/00526d22:wasm-function[2458]:0x81685)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_catch_error (wasm://wasm/00526d22:wasm-function[2474]:0x81f74)\n    at impl @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver for @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver_Internal_No_Args with run_test (wasm://wasm/00526d22:wasm-function[2472]:0x81f25)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_do_execute (wasm://wasm/00526d22:wasm-function[2464]:0x817ed)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_execute (wasm://wasm/00526d22:wasm-function[2463]:0x816da)\n    at moonbit_test_driver_internal_execute (wasm://wasm/00526d22:wasm-function[2462]:0x816ba)\nTotal tests: 260, passed: 250, failed: 10.\n"
+      "duration": "23125ms",
+      "output_tail": "@hp0200/moonbit-sparse-math/src.rcm (wasm://wasm/0052793a:wasm-function[2017]:0x7ec5f)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.__test_636f6e7472616374735f746573742e6d6274_8 (wasm://wasm/0052793a:wasm-function[2529]:0x8b638)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.__test_636f6e7472616374735f746573742e6d6274_8.dyncall (wasm://wasm/0052793a:wasm-function[2458]:0x816be)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_catch_error (wasm://wasm/0052793a:wasm-function[2474]:0x81fad)\n    at impl @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver for @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver_Internal_No_Args with run_test (wasm://wasm/0052793a:wasm-function[2472]:0x81f5e)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_do_execute (wasm://wasm/0052793a:wasm-function[2464]:0x81826)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_execute (wasm://wasm/0052793a:wasm-function[2463]:0x81713)\n    at moonbit_test_driver_internal_execute (wasm://wasm/0052793a:wasm-function[2462]:0x816f3)\nTotal tests: 260, passed: 250, failed: 10.\n"
     },
     {
       "id": "logic-02",
@@ -507,7 +507,7 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "7469ms",
+      "duration": "24406ms",
       "output_tail": " a single node matrix\") failed: test/diagnostics_test.mbt:81:3-81:54@hp0200/moonbit-sparse-math FAILED: `false != true`\ndiff:\n-false +true\n[hp0200/moonbit-sparse-math] test test/diagnostics_test.mbt:91 (\"is_positive_definite keeps relative precision for tiny matrices\") failed: test/diagnostics_test.mbt:93:3-93:54@hp0200/moonbit-sparse-math FAILED: `false != true`\ndiff:\n-false +true\n[hp0200/moonbit-sparse-math] test test/contracts_test.mbt:43 (\"contracts: symmetry and positive-definiteness diagnostics agree\") failed: test/contracts_test.mbt:46:3-46:55@hp0200/moonbit-sparse-math FAILED: `false` is not true\n[hp0200/moonbit-sparse-math] test test/contracts_test.mbt:54 (\"contracts: PCG respects bounds and reduces residual\") failed: test/contracts_test.mbt:60:21-60:60@hp0200/moonbit-sparse-math FAILED: PCG contract failed: C6: matrix must be symmetric positive definite\n[hp0200/moonbit-sparse-math] test test/contracts_test.mbt:71 (\"contracts: PCG handles an already converged initial guess\") failed: test/contracts_test.mbt:77:21-77:71@hp0200/moonbit-sparse-math FAILED: PCG early-exit contract failed: C6: matrix must be symmetric positive definite\nTotal tests: 260, passed: 249, failed: 11.\n"
     },
     {
@@ -522,7 +522,7 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "24719ms",
+      "duration": "24266ms",
       "output_tail": "=== 医院病区 SIR 传播模拟 ===\n初始感染分布: [1, 0, 0, 0]\n第 1 天模拟完成\n第 2 天模拟完成\n第 3 天模拟完成\n第 4 天模拟完成\n第 5 天模拟完成\nFinal PageRank after 20 iterations: [0.38777626659975784, 0.21479839439841172, 0.3973865794707458]\nILU(0) PCG: iterations=1, residual=7.108895957933346e-15; Jacobi PCG: iterations=8, residual=1.5209650241082524e-14\n=== 医疗病区患者流转稀疏矩阵示例 ===\n本次模拟包含 4 个病区。\n矩阵健康度诊断结果：健康：矩阵对角占优，病区流转网络具有稳定收敛趋势。\n当前患者分布：\n心内科：120 人\n呼吸科：80 人\n康复科：60 人\n急诊观察区：40 人\n下一轮病区患者预测：\n心内科：109 人\n呼吸科：80 人\n康复科：64 人\n急诊观察区：52 人\nPCG 线性方程组求解成功，解向量如下：\nx[0] = 0.2222222222222222\nx[1] = 0.11111111111111113\nx[2] = 1.4444444444444444\n=== 示例执行结束 ===\n=========== 医疗稀疏矩阵演示 ===========\n1. 原始数据已输入 (4x4矩阵)\n2. 数据已极限压缩为 CSR 格式！\n提取出的非零数值: [5, 1, 1, 6, 2, 2, 7, 1, 1, 8]\n对应的列索引: [0, 1, 0, 1, 2, 1, 2, 3, 2, 3]\n3. 智能诊断结果: Good\n4. 今天的各病区人数: [10, 20, 30, 40]\n   第二天的预测人数: [70, 190, 290, 350]\n========================================\n[hp0200/moonbit-sparse-math] test test/ordering_test.mbt:197 (\"rcm_ordering symmetrizes directed edges\") failed: test/ordering_test.mbt:202:3-202:48@hp0200/moonbit-sparse-math FAILED: `[1, 2, 0] != [1, 0, 2]`\ndiff:\n[1, -2 +0, -0 +2]\nTotal tests: 260, passed: 259, failed: 1.\n"
     },
     {
@@ -537,8 +537,8 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "24703ms",
-      "output_tail": "@hp0200/moonbit-sparse-math/src.rcm (wasm://wasm/00526d3e:wasm-function[2017]:0x7ec2d)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.__test_636f6e7472616374735f746573742e6d6274_8 (wasm://wasm/00526d3e:wasm-function[2529]:0x8b606)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.__test_636f6e7472616374735f746573742e6d6274_8.dyncall (wasm://wasm/00526d3e:wasm-function[2458]:0x8168c)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_catch_error (wasm://wasm/00526d3e:wasm-function[2474]:0x81f7b)\n    at impl @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver for @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver_Internal_No_Args with run_test (wasm://wasm/00526d3e:wasm-function[2472]:0x81f2c)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_do_execute (wasm://wasm/00526d3e:wasm-function[2464]:0x817f4)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_execute (wasm://wasm/00526d3e:wasm-function[2463]:0x816e1)\n    at moonbit_test_driver_internal_execute (wasm://wasm/00526d3e:wasm-function[2462]:0x816c1)\nTotal tests: 260, passed: 250, failed: 10.\n"
+      "duration": "24953ms",
+      "output_tail": "@hp0200/moonbit-sparse-math/src.rcm (wasm://wasm/00527956:wasm-function[2017]:0x7ec66)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.__test_636f6e7472616374735f746573742e6d6274_8 (wasm://wasm/00527956:wasm-function[2529]:0x8b63f)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.__test_636f6e7472616374735f746573742e6d6274_8.dyncall (wasm://wasm/00527956:wasm-function[2458]:0x816c5)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_catch_error (wasm://wasm/00527956:wasm-function[2474]:0x81fb4)\n    at impl @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver for @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver_Internal_No_Args with run_test (wasm://wasm/00527956:wasm-function[2472]:0x81f65)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_do_execute (wasm://wasm/00527956:wasm-function[2464]:0x8182d)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_execute (wasm://wasm/00527956:wasm-function[2463]:0x8171a)\n    at moonbit_test_driver_internal_execute (wasm://wasm/00527956:wasm-function[2462]:0x816fa)\nTotal tests: 260, passed: 250, failed: 10.\n"
     },
     {
       "id": "logic-05",
@@ -552,8 +552,8 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "16000ms",
-      "output_tail": "rs.symbolic_cholesky_ordered (wasm://wasm/00526d3e:wasm-function[1794]:0x66af4)\n    at @hp0200/moonbit-sparse-math/src/solvers.numeric_cholesky_ordered (wasm://wasm/00526d3e:wasm-function[1793]:0x667d8)\n    at @hp0200/moonbit-sparse-math/src/solvers.cholesky_solve_ordered (wasm://wasm/00526d3e:wasm-function[1792]:0x66541)\n    at @hp0200/moonbit-sparse-math/src/solvers.cholesky_solve (wasm://wasm/00526d3e:wasm-function[1791]:0x6645c)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.__test_63686f6c65736b795f6f72646572696e675f746573742e6d6274_1 (wasm://wasm/00526d3e:wasm-function[2520]:0x89891)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.__test_63686f6c65736b795f6f72646572696e675f746573742e6d6274_1.dyncall (wasm://wasm/00526d3e:wasm-function[2200]:0x80d70)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_catch_error (wasm://wasm/00526d3e:wasm-function[2474]:0x81f7b)\n    at impl @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver for @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver_Internal_No_Args with run_test (wasm://wasm/00526d3e:wasm-function[2472]:0x81f2c)\nTotal tests: 260, passed: 238, failed: 22.\n"
+      "duration": "15485ms",
+      "output_tail": "rs.symbolic_cholesky_ordered (wasm://wasm/00527956:wasm-function[1794]:0x66b2d)\n    at @hp0200/moonbit-sparse-math/src/solvers.numeric_cholesky_ordered (wasm://wasm/00527956:wasm-function[1793]:0x66811)\n    at @hp0200/moonbit-sparse-math/src/solvers.cholesky_solve_ordered (wasm://wasm/00527956:wasm-function[1792]:0x6657a)\n    at @hp0200/moonbit-sparse-math/src/solvers.cholesky_solve (wasm://wasm/00527956:wasm-function[1791]:0x66495)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.__test_63686f6c65736b795f6f72646572696e675f746573742e6d6274_1 (wasm://wasm/00527956:wasm-function[2520]:0x898ca)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.__test_63686f6c65736b795f6f72646572696e675f746573742e6d6274_1.dyncall (wasm://wasm/00527956:wasm-function[2200]:0x80da9)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_catch_error (wasm://wasm/00527956:wasm-function[2474]:0x81fb4)\n    at impl @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver for @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver_Internal_No_Args with run_test (wasm://wasm/00527956:wasm-function[2472]:0x81f65)\nTotal tests: 260, passed: 238, failed: 22.\n"
     },
     {
       "id": "logic-06",
@@ -567,7 +567,7 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "23109ms",
+      "duration": "23969ms",
       "output_tail": "=== 医院病区 SIR 传播模拟 ===\n初始感染分布: [1, 0, 0, 0]\n第 1 天模拟完成\n第 2 天模拟完成\n第 3 天模拟完成\n第 4 天模拟完成\n第 5 天模拟完成\nFinal PageRank after 20 iterations: [0.38777626659975784, 0.21479839439841172, 0.3973865794707458]\nILU(0) PCG: iterations=1, residual=7.108895957933346e-15; Jacobi PCG: iterations=8, residual=1.5209650241082524e-14\n=== 医疗病区患者流转稀疏矩阵示例 ===\n本次模拟包含 4 个病区。\n矩阵健康度诊断结果：健康：矩阵对角占优，病区流转网络具有稳定收敛趋势。\n当前患者分布：\n心内科：120 人\n呼吸科：80 人\n康复科：60 人\n急诊观察区：40 人\n下一轮病区患者预测：\n心内科：109 人\n呼吸科：80 人\n康复科：64 人\n急诊观察区：52 人\nPCG 线性方程组求解成功，解向量如下：\nx[0] = 0.2222222222222222\nx[1] = 0.11111111111111113\nx[2] = 1.4444444444444444\n=== 示例执行结束 ===\n=========== 医疗稀疏矩阵演示 ===========\n1. 原始数据已输入 (4x4矩阵)\n2. 数据已极限压缩为 CSR 格式！\n提取出的非零数值: [5, 1, 1, 6, 2, 2, 7, 1, 1, 8]\n对应的列索引: [0, 1, 0, 1, 2, 1, 2, 3, 2, 3]\n3. 智能诊断结果: Good\n4. 今天的各病区人数: [10, 20, 30, 40]\n   第二天的预测人数: [70, 190, 290, 350]\n========================================\n[hp0200/moonbit-sparse-math] test test/basic_ops_test.mbt:31 (\"add merges overlapping structure\") failed: test/basic_ops_test.mbt:36:3-36:61@hp0200/moonbit-sparse-math FAILED: `[5, 7, 7, 11, 13] != [5, 7, 6, 7, 11, 13]`\ndiff:\n[5, 7, -7 +6, -11 +7, -13 +11, +13]\nTotal tests: 260, passed: 259, failed: 1.\n"
     },
     {
@@ -582,7 +582,7 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "5343ms",
+      "duration": "24750ms",
       "output_tail": "s small corpus has no failures\") failed: test/property_harness_test.mbt:8:3-8:30@hp0200/moonbit-sparse-math FAILED: `13 != 0`\ndiff:\n-13 +0\n[hp0200/moonbit-sparse-math] test test/malformed_input_test.mbt:461 (\"malformed input: to_coo keeps safe behavior on malformed CSR\") failed: test/malformed_input_test.mbt:466:3-466:50@hp0200/moonbit-sparse-math FAILED: `[0, 1, 1] != [0, 0, 2]`\ndiff:\n[0, -1 +0, -1 +2]\n[hp0200/moonbit-sparse-math] test test/coo_test.mbt:2 (\"coo to_coo basic coordinates\") failed: test/coo_test.mbt:9:3-9:40@hp0200/moonbit-sparse-math FAILED: `[0, 2, 1] != [0, 0, 1]`\ndiff:\n[0, -2 +0, 1]\n[hp0200/moonbit-sparse-math] test test/coo_test.mbt:14 (\"coo csr round trip preserves dense matrix\") failed: test/coo_test.mbt:19:3-19:50@hp0200/moonbit-sparse-math FAILED: `[[5, 0, 0], [0, 3, 0], [0, 0, 2]] != [[1, 0, 2, 0], [0, 3, 0, 0], [4, 0, 0, 5]]`\ndiff:\n[[-5 +1, 0, -0 +2, +0], [0, 3, 0, +0], [-0 +4, 0, -2 +0, +5]]\n[hp0200/moonbit-sparse-math] test test/coo_test.mbt:44 (\"coo int round trip\") failed: test/coo_test.mbt:48:3-48:48@hp0200/moonbit-sparse-math FAILED: `[[1, 0], [0, 3]] != [[1, 0, 2], [0, 3, 0]]`\ndiff:\n[[1, 0, +2], [0, 3, +0]]\nTotal tests: 260, passed: 255, failed: 5.\n"
     },
     {
@@ -597,7 +597,7 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "5219ms",
+      "duration": "24375ms",
       "output_tail": "l corpus has no failures\") failed: test/property_harness_test.mbt:8:3-8:30@hp0200/moonbit-sparse-math FAILED: `13 != 0`\ndiff:\n-13 +0\n[hp0200/moonbit-sparse-math] test test/malformed_input_test.mbt:461 (\"malformed input: to_coo keeps safe behavior on malformed CSR\") failed: test/malformed_input_test.mbt:467:3-467:50@hp0200/moonbit-sparse-math FAILED: `[0, 0, 2] != [0, 1, 1]`\ndiff:\n[0, -0 +1, -2 +1]\n[hp0200/moonbit-sparse-math] test test/coo_test.mbt:2 (\"coo to_coo basic coordinates\") failed: test/coo_test.mbt:10:3-10:40@hp0200/moonbit-sparse-math FAILED: `[0, 0, 1] != [0, 2, 1]`\ndiff:\n[0, -0 +2, 1]\n[hp0200/moonbit-sparse-math] test test/coo_test.mbt:14 (\"coo csr round trip preserves dense matrix\") failed: test/coo_test.mbt:19:3-19:50@hp0200/moonbit-sparse-math FAILED: `[[3, 0, 0], [0, 3, 0], [0, 0, 9]] != [[1, 0, 2, 0], [0, 3, 0, 0], [4, 0, 0, 5]]`\ndiff:\n[[-3 +1, 0, -0 +2, +0], [0, 3, 0, +0], [-0 +4, 0, -9 +0, +5]]\n[hp0200/moonbit-sparse-math] test test/coo_test.mbt:44 (\"coo int round trip\") failed: test/coo_test.mbt:48:3-48:48@hp0200/moonbit-sparse-math FAILED: `[[3, 0], [0, 3]] != [[1, 0, 2], [0, 3, 0]]`\ndiff:\n[[-3 +1, 0, +2], [0, 3, +0]]\nTotal tests: 260, passed: 255, failed: 5.\n"
     },
     {
@@ -612,7 +612,7 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "5234ms",
+      "duration": "24813ms",
       "output_tail": "t/coo_validation_test.mbt:117:7-117:44@hp0200/moonbit-sparse-math FAILED: `[0, 0, 1] != [0, 1, 2]`\ndiff:\n[0, -0 +1, -1 +2]\n[hp0200/moonbit-sparse-math] test test/coo_validation_test.mbt:125 (\"from_coo_checked accepts valid rectangular and trailing-empty-col COO\") failed: test/coo_validation_test.mbt:137:7-137:41@hp0200/moonbit-sparse-math FAILED: `[0, 1] != [0, 0]`\ndiff:\n[0, -1 +0]\n[hp0200/moonbit-sparse-math] test test/coo_test.mbt:14 (\"coo csr round trip preserves dense matrix\") failed: test/coo_test.mbt:19:3-19:50@hp0200/moonbit-sparse-math FAILED: `[[1, 0, 4], [0, 3, 0], [2, 0, 0]] != [[1, 0, 2, 0], [0, 3, 0, 0], [4, 0, 0, 5]]`\ndiff:\n[[1, 0, -4 +2, +0], [0, 3, 0, +0], [-2 +4, 0, 0, +5]]\n[hp0200/moonbit-sparse-math] test test/coo_test.mbt:23 (\"coo from_coo sorts and merges duplicate coordinates\") failed: test/coo_test.mbt:34:3-34:40@hp0200/moonbit-sparse-math FAILED: `[0, 0, 1] != [0, 1, 2]`\ndiff:\n[0, -0 +1, -1 +2]\n[hp0200/moonbit-sparse-math] test test/coo_test.mbt:44 (\"coo int round trip\") failed: test/coo_test.mbt:48:3-48:48@hp0200/moonbit-sparse-math FAILED: `[[1, 0], [0, 3]] != [[1, 0, 2], [0, 3, 0]]`\ndiff:\n[[1, 0, +2], [0, 3, +0]]\nTotal tests: 260, passed: 254, failed: 6.\n"
     },
     {
@@ -627,7 +627,7 @@
       "status": "killed",
       "failure_kind": "timeout",
       "exit_code": null,
-      "duration": "180032ms",
+      "duration": "180031ms",
       "output_tail": "=== 医院病区 SIR 传播模拟 ===\n初始感染分布: [1, 0, 0, 0]\n第 1 天模拟完成\n第 2 天模拟完成\n第 3 天模拟完成\n第 4 天模拟完成\n第 5 天模拟完成\n"
     },
     {
@@ -636,13 +636,13 @@
       "operator": "data",
       "operator_label": "数据",
       "mutation": "transpose row index -> column index",
-      "line": 259,
+      "line": 265,
       "original": "t_col_indices[pos] = i",
       "mutated": "t_col_indices[pos] = col",
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "24531ms",
+      "duration": "6578ms",
       "output_tail": "it-sparse-math FAILED: `false` is not true\n[hp0200/moonbit-sparse-math] test test/facade_test.mbt:97 (\"quick_solve solves a well-conditioned dense system\") failed: test/facade_test.mbt:99:3-99:72@hp0200/moonbit-sparse-math FAILED: `false` is not true\n[hp0200/moonbit-sparse-math] test test/core_test.mbt:53 (\"transpose basic\") failed: test/core_test.mbt:58:3-58:46@hp0200/moonbit-sparse-math FAILED: `[[2, 0], [0, 3]] != [[1, 2], [0, 3]]`\ndiff:\n[-[2, 0] +[1, 2], [0, 3]]\n[hp0200/moonbit-sparse-math] test test/core_test.mbt:104 (\"estimate_condition_number known 2x2\") failed: test/core_test.mbt:107:18-107:59@hp0200/moonbit-sparse-math FAILED: `false` is not true\n[hp0200/moonbit-sparse-math] test test/cholesky_ordering_test.mbt:31 (\"cholesky solve handles poorly ordered star systems without panic\") failed: test/cholesky_ordering_test.mbt:53:3-53:72@hp0200/moonbit-sparse-math FAILED: `false` is not true\n[hp0200/moonbit-sparse-math] test test/cholesky_ordering_test.mbt:57 (\"cholesky solve returns result or breakdown on near-singular SPD input\") failed: test/cholesky_ordering_test.mbt:75:7-75:76@hp0200/moonbit-sparse-math FAILED: `false` is not true\nTotal tests: 260, passed: 246, failed: 14.\n"
     },
     {
@@ -651,13 +651,13 @@
       "operator": "data",
       "operator_label": "数据",
       "mutation": "transpose scatter uses row instead of column",
-      "line": 257,
+      "line": 263,
       "original": "let pos = t_row_ptr[col] + next[col]",
       "mutated": "let pos = t_row_ptr[i] + next[i]",
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "23906ms",
+      "duration": "22922ms",
       "output_tail": "it-sparse-math FAILED: `false` is not true\n[hp0200/moonbit-sparse-math] test test/facade_test.mbt:97 (\"quick_solve solves a well-conditioned dense system\") failed: test/facade_test.mbt:99:3-99:72@hp0200/moonbit-sparse-math FAILED: `false` is not true\n[hp0200/moonbit-sparse-math] test test/core_test.mbt:53 (\"transpose basic\") failed: test/core_test.mbt:58:3-58:46@hp0200/moonbit-sparse-math FAILED: `[[0, 0], [0, 3]] != [[1, 2], [0, 3]]`\ndiff:\n[-[0, 0] +[1, 2], [0, 3]]\n[hp0200/moonbit-sparse-math] test test/core_test.mbt:104 (\"estimate_condition_number known 2x2\") failed: test/core_test.mbt:107:18-107:59@hp0200/moonbit-sparse-math FAILED: `false` is not true\n[hp0200/moonbit-sparse-math] test test/cholesky_ordering_test.mbt:31 (\"cholesky solve handles poorly ordered star systems without panic\") failed: test/cholesky_ordering_test.mbt:53:3-53:72@hp0200/moonbit-sparse-math FAILED: `false` is not true\n[hp0200/moonbit-sparse-math] test test/cholesky_ordering_test.mbt:57 (\"cholesky solve returns result or breakdown on near-singular SPD input\") failed: test/cholesky_ordering_test.mbt:75:7-75:76@hp0200/moonbit-sparse-math FAILED: `false` is not true\nTotal tests: 260, passed: 247, failed: 13.\n"
     },
     {
@@ -672,8 +672,8 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "10500ms",
-      "output_tail": "f746573742e6d6274_22 (wasm://wasm/00526d12:wasm-function[2561]:0x90b3d)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.__test_636f72655f746573742e6d6274_22.dyncall (wasm://wasm/00526d12:wasm-function[2372]:0x81377)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_catch_error (wasm://wasm/00526d12:wasm-function[2474]:0x81f70)\n    at impl @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver for @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver_Internal_No_Args with run_test (wasm://wasm/00526d12:wasm-function[2472]:0x81f21)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_do_execute (wasm://wasm/00526d12:wasm-function[2464]:0x817e9)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_execute (wasm://wasm/00526d12:wasm-function[2463]:0x816d6)\n    at moonbit_test_driver_internal_execute (wasm://wasm/00526d12:wasm-function[2462]:0x816b6)\nTotal tests: 260, passed: 254, failed: 6.\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\n"
+      "duration": "25031ms",
+      "output_tail": "f746573742e6d6274_22 (wasm://wasm/0052792a:wasm-function[2561]:0x90b76)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.__test_636f72655f746573742e6d6274_22.dyncall (wasm://wasm/0052792a:wasm-function[2372]:0x813b0)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_catch_error (wasm://wasm/0052792a:wasm-function[2474]:0x81fa9)\n    at impl @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver for @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver_Internal_No_Args with run_test (wasm://wasm/0052792a:wasm-function[2472]:0x81f5a)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_do_execute (wasm://wasm/0052792a:wasm-function[2464]:0x81822)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_execute (wasm://wasm/0052792a:wasm-function[2463]:0x8170f)\n    at moonbit_test_driver_internal_execute (wasm://wasm/0052792a:wasm-function[2462]:0x816ef)\nTotal tests: 260, passed: 254, failed: 6.\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\n"
     },
     {
       "id": "solver-02",
@@ -687,8 +687,8 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "24469ms",
-      "output_tail": "f746573742e6d6274_22 (wasm://wasm/00526d3e:wasm-function[2561]:0x90b48)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.__test_636f72655f746573742e6d6274_22.dyncall (wasm://wasm/00526d3e:wasm-function[2372]:0x81382)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_catch_error (wasm://wasm/00526d3e:wasm-function[2474]:0x81f7b)\n    at impl @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver for @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver_Internal_No_Args with run_test (wasm://wasm/00526d3e:wasm-function[2472]:0x81f2c)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_do_execute (wasm://wasm/00526d3e:wasm-function[2464]:0x817f4)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_execute (wasm://wasm/00526d3e:wasm-function[2463]:0x816e1)\n    at moonbit_test_driver_internal_execute (wasm://wasm/00526d3e:wasm-function[2462]:0x816c1)\nTotal tests: 260, passed: 254, failed: 6.\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\n"
+      "duration": "14640ms",
+      "output_tail": "f746573742e6d6274_22 (wasm://wasm/00527956:wasm-function[2561]:0x90b81)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.__test_636f72655f746573742e6d6274_22.dyncall (wasm://wasm/00527956:wasm-function[2372]:0x813bb)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_catch_error (wasm://wasm/00527956:wasm-function[2474]:0x81fb4)\n    at impl @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver for @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver_Internal_No_Args with run_test (wasm://wasm/00527956:wasm-function[2472]:0x81f65)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_do_execute (wasm://wasm/00527956:wasm-function[2464]:0x8182d)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_execute (wasm://wasm/00527956:wasm-function[2463]:0x8171a)\n    at moonbit_test_driver_internal_execute (wasm://wasm/00527956:wasm-function[2462]:0x816fa)\nTotal tests: 260, passed: 254, failed: 6.\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\n"
     },
     {
       "id": "solver-03",
@@ -702,7 +702,7 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "24265ms",
+      "duration": "4625ms",
       "output_tail": " is not true\n[hp0200/moonbit-sparse-math] test test/pcg_typed_test.mbt:84 (\"legacy pcg keeps its existing string error behavior\") failed: test/pcg_typed_test.mbt:88:14-88:74@hp0200/moonbit-sparse-math FAILED: legacy pcg unexpectedly converged with one iteration\n[hp0200/moonbit-sparse-math] test test/malformed_input_test.mbt:370 (\"malformed input: legacy pcg_solve rejects malformed CSR with semantic strings\") failed: test/malformed_input_test.mbt:412:3-412:50@hp0200/moonbit-sparse-math FAILED: `false` is not true\n[hp0200/moonbit-sparse-math] test test/ilu0_preconditioner_test.mbt:187 (\"PCGSolver default and explicit Jacobi keep legacy results\") failed: test/ilu0_preconditioner_test.mbt:209:3-209:71@hp0200/moonbit-sparse-math FAILED: `false` is not true\n[hp0200/moonbit-sparse-math] test test/core_test.mbt:212 (\"pcg solve basic\") failed: test/core_test.mbt:220:7-220:51@hp0200/moonbit-sparse-math FAILED: `false != true`\ndiff:\n-false +true\n[hp0200/moonbit-sparse-math] test test/core_test.mbt:241 (\"pcg solve hilbert 3x3 ill conditioned\") failed: test/core_test.mbt:260:7-260:42@hp0200/moonbit-sparse-math FAILED: `false != true`\ndiff:\n-false +true\nTotal tests: 260, passed: 253, failed: 7.\n"
     },
     {
@@ -717,8 +717,8 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "24329ms",
-      "output_tail": "f746573742e6d6274_22 (wasm://wasm/00526d3e:wasm-function[2561]:0x90b48)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.__test_636f72655f746573742e6d6274_22.dyncall (wasm://wasm/00526d3e:wasm-function[2372]:0x81382)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_catch_error (wasm://wasm/00526d3e:wasm-function[2474]:0x81f7b)\n    at impl @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver for @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver_Internal_No_Args with run_test (wasm://wasm/00526d3e:wasm-function[2472]:0x81f2c)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_do_execute (wasm://wasm/00526d3e:wasm-function[2464]:0x817f4)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_execute (wasm://wasm/00526d3e:wasm-function[2463]:0x816e1)\n    at moonbit_test_driver_internal_execute (wasm://wasm/00526d3e:wasm-function[2462]:0x816c1)\nTotal tests: 260, passed: 254, failed: 6.\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\n"
+      "duration": "4766ms",
+      "output_tail": "f746573742e6d6274_22 (wasm://wasm/00527956:wasm-function[2561]:0x90b81)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.__test_636f72655f746573742e6d6274_22.dyncall (wasm://wasm/00527956:wasm-function[2372]:0x813bb)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_catch_error (wasm://wasm/00527956:wasm-function[2474]:0x81fb4)\n    at impl @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver for @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver_Internal_No_Args with run_test (wasm://wasm/00527956:wasm-function[2472]:0x81f65)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_do_execute (wasm://wasm/00527956:wasm-function[2464]:0x8182d)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_execute (wasm://wasm/00527956:wasm-function[2463]:0x8171a)\n    at moonbit_test_driver_internal_execute (wasm://wasm/00527956:wasm-function[2462]:0x816fa)\nTotal tests: 260, passed: 254, failed: 6.\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\n"
     },
     {
       "id": "solver-05",
@@ -732,8 +732,8 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "20921ms",
-      "output_tail": "t.moonbit_test_driver_internal_do_execute (wasm://wasm/00526d3e:wasm-function[2464]:0x817f4)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_execute (wasm://wasm/00526d3e:wasm-function[2463]:0x816e1)\n    at moonbit_test_driver_internal_execute (wasm://wasm/00526d3e:wasm-function[2462]:0x816c1)\n[hp0200/moonbit-sparse-math] test test/core_test.mbt:228 (\"pcg solve singular zero diagonal\") failed: test/core_test.mbt:236:7-236:69@hp0200/moonbit-sparse-math FAILED: `\"Dimension mismatch\" != \"Matrix is singular or dimension mismatch\"`\ndiff:\n-\"Dimension mismatch\" +\"Matrix is singular or dimension mismatch\"\n[hp0200/moonbit-sparse-math] test test/core_test.mbt:241 (\"pcg solve hilbert 3x3 ill conditioned\") failed: test/core_test.mbt:265:7-265:33@hp0200/moonbit-sparse-math FAILED: `false != true`\ndiff:\n-false +true\nTotal tests: 260, passed: 236, failed: 24.\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\n"
+      "duration": "4203ms",
+      "output_tail": "t.moonbit_test_driver_internal_do_execute (wasm://wasm/00527956:wasm-function[2464]:0x8182d)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_execute (wasm://wasm/00527956:wasm-function[2463]:0x8171a)\n    at moonbit_test_driver_internal_execute (wasm://wasm/00527956:wasm-function[2462]:0x816fa)\n[hp0200/moonbit-sparse-math] test test/core_test.mbt:228 (\"pcg solve singular zero diagonal\") failed: test/core_test.mbt:236:7-236:69@hp0200/moonbit-sparse-math FAILED: `\"Dimension mismatch\" != \"Matrix is singular or dimension mismatch\"`\ndiff:\n-\"Dimension mismatch\" +\"Matrix is singular or dimension mismatch\"\n[hp0200/moonbit-sparse-math] test test/core_test.mbt:241 (\"pcg solve hilbert 3x3 ill conditioned\") failed: test/core_test.mbt:265:7-265:33@hp0200/moonbit-sparse-math FAILED: `false != true`\ndiff:\n-false +true\nTotal tests: 260, passed: 236, failed: 24.\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\n"
     },
     {
       "id": "solver-06",
@@ -747,7 +747,7 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "24079ms",
+      "duration": "15578ms",
       "output_tail": "4矩阵)\n2. 数据已极限压缩为 CSR 格式！\n提取出的非零数值: [5, 1, 1, 6, 2, 2, 7, 1, 1, 8]\n对应的列索引: [0, 1, 0, 1, 2, 1, 2, 3, 2, 3]\n3. 智能诊断结果: Good\n4. 今天的各病区人数: [10, 20, 30, 40]\n   第二天的预测人数: [70, 190, 290, 350]\n========================================\n[hp0200/moonbit-sparse-math] test test/solver_callback_test.mbt:103 (\"gmres callback records max_iter exhaustion before returning NotConverged\") failed: test/solver_callback_test.mbt:115:14-115:76@hp0200/moonbit-sparse-math FAILED: GMRES callback unexpectedly converged in one iteration\n[hp0200/moonbit-sparse-math] test test/gmres_test.mbt:65 (\"gmres restart path converges\") failed: test/gmres_test.mbt:73:3-73:57@hp0200/moonbit-sparse-math FAILED: `false` is not true\n[hp0200/moonbit-sparse-math] test test/gmres_test.mbt:105 (\"gmres reports singular system as Err\") failed: test/gmres_test.mbt:109:14-109:68@hp0200/moonbit-sparse-math FAILED: singular inconsistent system should return Err\n[hp0200/moonbit-sparse-math] test test/gmres_test.mbt:114 (\"gmres returns NotConverged when max_iter is exhausted\") failed: test/gmres_test.mbt:122:14-122:67@hp0200/moonbit-sparse-math FAILED: exhausted max_iter should return NotConverged\nTotal tests: 260, passed: 256, failed: 4.\n"
     },
     {
@@ -762,7 +762,7 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "12203ms",
+      "duration": "12032ms",
       "output_tail": "\n   第二天的预测人数: [70, 190, 290, 350]\n========================================\n[hp0200/moonbit-sparse-math] test test/solver_traits_test.mbt:43 (\"LinearSolver trait dispatches PCG, GMRES, and Cholesky\") failed: test/solver_traits_test.mbt:57:5-57:74@hp0200/moonbit-sparse-math FAILED: `false` is not true\n[hp0200/moonbit-sparse-math] test test/solver_callback_test.mbt:69 (\"gmres callback records non-increasing residual estimates without changing solution\") failed: test/solver_callback_test.mbt:86:3-86:74@hp0200/moonbit-sparse-math FAILED: `false` is not true\n[hp0200/moonbit-sparse-math] test test/gmres_test.mbt:52 (\"gmres solves a non-symmetric 3x3 system\") failed: test/gmres_test.mbt:60:3-60:57@hp0200/moonbit-sparse-math FAILED: `false` is not true\n[hp0200/moonbit-sparse-math] test test/gmres_test.mbt:65 (\"gmres restart path converges\") failed: test/gmres_test.mbt:71:19-71:78@hp0200/moonbit-sparse-math FAILED: restarted GMRES failed: NotConverged\n[hp0200/moonbit-sparse-math] test test/facade_test.mbt:40 (\"solve routes a non-symmetric system to GMRES\") failed: test/facade_test.mbt:50:3-50:40@hp0200/moonbit-sparse-math FAILED: `false` is not true\nTotal tests: 260, passed: 255, failed: 5.\n"
     },
     {
@@ -777,8 +777,8 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "18641ms",
-      "output_tail": "h/test_blackbox_test.__test_6661636164655f746573742e6d6274_1 (wasm://wasm/00526d3e:wasm-function[2645]:0x9e938)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.__test_6661636164655f746573742e6d6274_1.dyncall (wasm://wasm/00526d3e:wasm-function[2246]:0x80f0e)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_catch_error (wasm://wasm/00526d3e:wasm-function[2474]:0x81f7b)\n    at impl @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver for @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver_Internal_No_Args with run_test (wasm://wasm/00526d3e:wasm-function[2472]:0x81f2c)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_do_execute (wasm://wasm/00526d3e:wasm-function[2464]:0x817f4)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_execute (wasm://wasm/00526d3e:wasm-function[2463]:0x816e1)\n    at moonbit_test_driver_internal_execute (wasm://wasm/00526d3e:wasm-function[2462]:0x816c1)\nTotal tests: 260, passed: 250, failed: 10.\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\n"
+      "duration": "23843ms",
+      "output_tail": "h/test_blackbox_test.__test_6661636164655f746573742e6d6274_1 (wasm://wasm/00527956:wasm-function[2645]:0x9e971)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.__test_6661636164655f746573742e6d6274_1.dyncall (wasm://wasm/00527956:wasm-function[2246]:0x80f47)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_catch_error (wasm://wasm/00527956:wasm-function[2474]:0x81fb4)\n    at impl @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver for @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver_Internal_No_Args with run_test (wasm://wasm/00527956:wasm-function[2472]:0x81f65)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_do_execute (wasm://wasm/00527956:wasm-function[2464]:0x8182d)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_execute (wasm://wasm/00527956:wasm-function[2463]:0x8171a)\n    at moonbit_test_driver_internal_execute (wasm://wasm/00527956:wasm-function[2462]:0x816fa)\nTotal tests: 260, passed: 250, failed: 10.\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\n"
     },
     {
       "id": "io-01",
@@ -792,7 +792,7 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "23375ms",
+      "duration": "25156ms",
       "output_tail": "ual=7.108895957933346e-15; Jacobi PCG: iterations=8, residual=1.5209650241082524e-14\n=== 医疗病区患者流转稀疏矩阵示例 ===\n本次模拟包含 4 个病区。\n矩阵健康度诊断结果：健康：矩阵对角占优，病区流转网络具有稳定收敛趋势。\n当前患者分布：\n心内科：120 人\n呼吸科：80 人\n康复科：60 人\n急诊观察区：40 人\n下一轮病区患者预测：\n心内科：109 人\n呼吸科：80 人\n康复科：64 人\n急诊观察区：52 人\nPCG 线性方程组求解成功，解向量如下：\nx[0] = 0.2222222222222222\nx[1] = 0.11111111111111113\nx[2] = 1.4444444444444444\n=== 示例执行结束 ===\n=========== 医疗稀疏矩阵演示 ===========\n1. 原始数据已输入 (4x4矩阵)\n2. 数据已极限压缩为 CSR 格式！\n提取出的非零数值: [5, 1, 1, 6, 2, 2, 7, 1, 1, 8]\n对应的列索引: [0, 1, 0, 1, 2, 1, 2, 3, 2, 3]\n3. 智能诊断结果: Good\n4. 今天的各病区人数: [10, 20, 30, 40]\n   第二天的预测人数: [70, 190, 290, 350]\n========================================\n[hp0200/moonbit-sparse-math] test test/root_facade_test.mbt:276 (\"root facade matrix market IO matches subpackages\") failed: test/root_facade_test.mbt:286:21-286:62@hp0200/moonbit-sparse-math FAILED: root write_mtx failed: invalid CSR matrix: values and col_indices differ in length\n[hp0200/moonbit-sparse-math] test test/io_test.mbt:2 (\"mtx write read round trip\") failed: test/io_test.mbt:13:21-13:57@hp0200/moonbit-sparse-math FAILED: write_mtx failed: invalid CSR matrix: values and col_indices differ in length\nTotal tests: 260, passed: 258, failed: 2.\n"
     },
     {
@@ -807,7 +807,7 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "23625ms",
+      "duration": "24984ms",
       "output_tail": ") PCG: iterations=1, residual=7.108895957933346e-15; Jacobi PCG: iterations=8, residual=1.5209650241082524e-14\n=== 医疗病区患者流转稀疏矩阵示例 ===\n本次模拟包含 4 个病区。\n矩阵健康度诊断结果：健康：矩阵对角占优，病区流转网络具有稳定收敛趋势。\n当前患者分布：\n心内科：120 人\n呼吸科：80 人\n康复科：60 人\n急诊观察区：40 人\n下一轮病区患者预测：\n心内科：109 人\n呼吸科：80 人\n康复科：64 人\n急诊观察区：52 人\nPCG 线性方程组求解成功，解向量如下：\nx[0] = 0.2222222222222222\nx[1] = 0.11111111111111113\nx[2] = 1.4444444444444444\n=== 示例执行结束 ===\n=========== 医疗稀疏矩阵演示 ===========\n1. 原始数据已输入 (4x4矩阵)\n2. 数据已极限压缩为 CSR 格式！\n提取出的非零数值: [5, 1, 1, 6, 2, 2, 7, 1, 1, 8]\n对应的列索引: [0, 1, 0, 1, 2, 1, 2, 3, 2, 3]\n3. 智能诊断结果: Good\n4. 今天的各病区人数: [10, 20, 30, 40]\n   第二天的预测人数: [70, 190, 290, 350]\n========================================\n[hp0200/moonbit-sparse-math] test test/root_facade_test.mbt:276 (\"root facade matrix market IO matches subpackages\") failed: test/root_facade_test.mbt:286:21-286:62@hp0200/moonbit-sparse-math FAILED: root write_mtx failed: invalid CSR matrix: row_ptr must start at zero\n[hp0200/moonbit-sparse-math] test test/io_test.mbt:2 (\"mtx write read round trip\") failed: test/io_test.mbt:13:21-13:57@hp0200/moonbit-sparse-math FAILED: write_mtx failed: invalid CSR matrix: row_ptr must start at zero\nTotal tests: 260, passed: 258, failed: 2.\n"
     },
     {
@@ -822,7 +822,7 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "5562ms",
+      "duration": "24500ms",
       "output_tail": "ons=1, residual=7.108895957933346e-15; Jacobi PCG: iterations=8, residual=1.5209650241082524e-14\n=== 医疗病区患者流转稀疏矩阵示例 ===\n本次模拟包含 4 个病区。\n矩阵健康度诊断结果：健康：矩阵对角占优，病区流转网络具有稳定收敛趋势。\n当前患者分布：\n心内科：120 人\n呼吸科：80 人\n康复科：60 人\n急诊观察区：40 人\n下一轮病区患者预测：\n心内科：109 人\n呼吸科：80 人\n康复科：64 人\n急诊观察区：52 人\nPCG 线性方程组求解成功，解向量如下：\nx[0] = 0.2222222222222222\nx[1] = 0.11111111111111113\nx[2] = 1.4444444444444444\n=== 示例执行结束 ===\n=========== 医疗稀疏矩阵演示 ===========\n1. 原始数据已输入 (4x4矩阵)\n2. 数据已极限压缩为 CSR 格式！\n提取出的非零数值: [5, 1, 1, 6, 2, 2, 7, 1, 1, 8]\n对应的列索引: [0, 1, 0, 1, 2, 1, 2, 3, 2, 3]\n3. 智能诊断结果: Good\n4. 今天的各病区人数: [10, 20, 30, 40]\n   第二天的预测人数: [70, 190, 290, 350]\n========================================\n[hp0200/moonbit-sparse-math] test test/root_facade_test.mbt:276 (\"root facade matrix market IO matches subpackages\") failed: test/root_facade_test.mbt:286:21-286:62@hp0200/moonbit-sparse-math FAILED: root write_mtx failed: invalid CSR matrix: row_ptr does not cover all values\n[hp0200/moonbit-sparse-math] test test/io_test.mbt:2 (\"mtx write read round trip\") failed: test/io_test.mbt:13:21-13:57@hp0200/moonbit-sparse-math FAILED: write_mtx failed: invalid CSR matrix: row_ptr does not cover all values\nTotal tests: 260, passed: 258, failed: 2.\n"
     },
     {
@@ -837,7 +837,7 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "1875ms",
+      "duration": "2015ms",
       "output_tail": "parse-math FAILED: read_mtx failed: line 98: row index 48 is outside 1..48\n[hp0200/moonbit-sparse-math] test test/root_facade_test.mbt:276 (\"root facade matrix market IO matches subpackages\") failed: test/root_facade_test.mbt:294:21-294:61@hp0200/moonbit-sparse-math FAILED: root read_mtx failed: line 5: row index 3 is outside 1..3\n[hp0200/moonbit-sparse-math] test test/real_bench_test.mbt:29 (\"real benchmark harness runs committed bcsstk01 smoke check\") failed: test/real_bench_test.mbt:44:21-44:68@hp0200/moonbit-sparse-math FAILED: real benchmark smoke failed: bcsstk01: read_mtx failed: line 98: row index 48 is outside 1..48\n[hp0200/moonbit-sparse-math] test test/real_bench_test.mbt:124 (\"real benchmark skips gracefully when SuiteSparse cache is absent\") failed: test/real_bench_test.mbt:149:21-149:62@hp0200/moonbit-sparse-math FAILED: real benchmark failed: thermomech_dM: read_mtx failed: line 211: row index 204316 is outside 1..204316\n[hp0200/moonbit-sparse-math] test test/io_test.mbt:2 (\"mtx write read round trip\") failed: test/io_test.mbt:21:21-21:56@hp0200/moonbit-sparse-math FAILED: read_mtx failed: line 5: row index 3 is outside 1..3\nTotal tests: 260, passed: 255, failed: 5.\n"
     },
     {
@@ -852,7 +852,7 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "7672ms",
+      "duration": "7500ms",
       "output_tail": "ead_mtx failed: line 238: column index 48 is outside 1..48\n[hp0200/moonbit-sparse-math] test test/root_facade_test.mbt:276 (\"root facade matrix market IO matches subpackages\") failed: test/root_facade_test.mbt:294:21-294:61@hp0200/moonbit-sparse-math FAILED: root read_mtx failed: line 5: column index 3 is outside 1..3\n[hp0200/moonbit-sparse-math] test test/real_bench_test.mbt:29 (\"real benchmark harness runs committed bcsstk01 smoke check\") failed: test/real_bench_test.mbt:44:21-44:68@hp0200/moonbit-sparse-math FAILED: real benchmark smoke failed: bcsstk01: read_mtx failed: line 238: column index 48 is outside 1..48\n[hp0200/moonbit-sparse-math] test test/real_bench_test.mbt:124 (\"real benchmark skips gracefully when SuiteSparse cache is absent\") failed: test/real_bench_test.mbt:149:21-149:62@hp0200/moonbit-sparse-math FAILED: real benchmark failed: thermomech_dM: read_mtx failed: line 813733: column index 204316 is outside 1..204316\n[hp0200/moonbit-sparse-math] test test/io_test.mbt:2 (\"mtx write read round trip\") failed: test/io_test.mbt:21:21-21:56@hp0200/moonbit-sparse-math FAILED: read_mtx failed: line 5: column index 3 is outside 1..3\nTotal tests: 260, passed: 255, failed: 5.\n"
     },
     {
@@ -867,7 +867,7 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "7282ms",
+      "duration": "6828ms",
       "output_tail": ":56@hp0200/moonbit-sparse-math FAILED: read_mtx failed: expected 224 entries, but found 224\n[hp0200/moonbit-sparse-math] test test/root_facade_test.mbt:276 (\"root facade matrix market IO matches subpackages\") failed: test/root_facade_test.mbt:294:21-294:61@hp0200/moonbit-sparse-math FAILED: root read_mtx failed: expected 3 entries, but found 3\n[hp0200/moonbit-sparse-math] test test/real_bench_test.mbt:29 (\"real benchmark harness runs committed bcsstk01 smoke check\") failed: test/real_bench_test.mbt:44:21-44:68@hp0200/moonbit-sparse-math FAILED: real benchmark smoke failed: bcsstk01: read_mtx failed: expected 224 entries, but found 224\n[hp0200/moonbit-sparse-math] test test/real_bench_test.mbt:124 (\"real benchmark skips gracefully when SuiteSparse cache is absent\") failed: test/real_bench_test.mbt:149:21-149:62@hp0200/moonbit-sparse-math FAILED: real benchmark failed: thermomech_dM: read_mtx failed: expected 813716 entries, but found 813716\n[hp0200/moonbit-sparse-math] test test/io_test.mbt:2 (\"mtx write read round trip\") failed: test/io_test.mbt:21:21-21:56@hp0200/moonbit-sparse-math FAILED: read_mtx failed: expected 3 entries, but found 3\nTotal tests: 260, passed: 255, failed: 5.\n"
     },
     {
@@ -882,7 +882,7 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "22343ms",
+      "duration": "22250ms",
       "output_tail": "iled: harness/external_baseline_test.mbt:69:7-71:8@hp0200/moonbit-sparse-math FAILED: SpMV mismatch at index 0: expected -8519074.07407707, got -2854537.0370370694, abs_diff 5664537.037040001, tolerance 0.00000851907507407707\n[hp0200/moonbit-sparse-math] test test/root_facade_test.mbt:276 (\"root facade matrix market IO matches subpackages\") failed: test/root_facade_test.mbt:18:3-18:46@hp0200/moonbit-sparse-math FAILED: `[0, 0, 1, 2] != [0, 1, 2, 3]`\ndiff:\n[0, -0 +1, -1 +2, -2 +3]\n[hp0200/moonbit-sparse-math] test test/real_bench_test.mbt:29 (\"real benchmark harness runs committed bcsstk01 smoke check\") failed: test/real_bench_test.mbt:47:3-47:54@hp0200/moonbit-sparse-math FAILED: `false` is not true\n[hp0200/moonbit-sparse-math] test test/real_bench_test.mbt:124 (\"real benchmark skips gracefully when SuiteSparse cache is absent\") failed: test/real_bench_test.mbt:152:3-152:54@hp0200/moonbit-sparse-math FAILED: `false` is not true\n[hp0200/moonbit-sparse-math] test test/io_test.mbt:2 (\"mtx write read round trip\") failed: test/io_test.mbt:17:7-17:50@hp0200/moonbit-sparse-math FAILED: `[0, 0, 1, 2] != [0, 1, 2, 3]`\ndiff:\n[0, -0 +1, -1 +2, -2 +3]\nTotal tests: 260, passed: 255, failed: 5.\n"
     },
     {
@@ -897,7 +897,7 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "9641ms",
+      "duration": "3187ms",
       "output_tail": "ce\") failed: harness/external_baseline_test.mbt:58:15-58:54@hp0200/moonbit-sparse-math FAILED: spmv failed: dimension mismatch\n[hp0200/moonbit-sparse-math] test test/root_facade_test.mbt:276 (\"root facade matrix market IO matches subpackages\") failed: test/root_facade_test.mbt:19:3-19:54@hp0200/moonbit-sparse-math FAILED: `[1, 2, 3] != [0, 1, 2]`\ndiff:\n-[1, 2, 3] +[0, 1, 2]\n[hp0200/moonbit-sparse-math] test test/real_bench_test.mbt:29 (\"real benchmark harness runs committed bcsstk01 smoke check\") failed: test/real_bench_test.mbt:44:21-44:68@hp0200/moonbit-sparse-math FAILED: real benchmark smoke failed: bcsstk01: column span 49 exceeds manifest 48\n[hp0200/moonbit-sparse-math] test test/real_bench_test.mbt:124 (\"real benchmark skips gracefully when SuiteSparse cache is absent\") failed: test/real_bench_test.mbt:149:21-149:62@hp0200/moonbit-sparse-math FAILED: real benchmark failed: thermomech_dM: column span 204317 exceeds manifest 204316\n[hp0200/moonbit-sparse-math] test test/io_test.mbt:2 (\"mtx write read round trip\") failed: test/io_test.mbt:18:7-18:58@hp0200/moonbit-sparse-math FAILED: `[1, 2, 3] != [0, 1, 2]`\ndiff:\n-[1, 2, 3] +[0, 1, 2]\nTotal tests: 260, passed: 255, failed: 5.\n"
     },
     {
@@ -912,8 +912,8 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "21375ms",
-      "output_tail": "function[2644]:0x9e4f8)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.__test_6661636164655f746573742e6d6274_2.dyncall (wasm://wasm/00526d5a:wasm-function[2410]:0x814df)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_catch_error (wasm://wasm/00526d5a:wasm-function[2474]:0x81f82)\n    at impl @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver for @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver_Internal_No_Args with run_test (wasm://wasm/00526d5a:wasm-function[2472]:0x81f33)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_do_execute (wasm://wasm/00526d5a:wasm-function[2464]:0x817fb)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_execute (wasm://wasm/00526d5a:wasm-function[2463]:0x816e8)\n    at moonbit_test_driver_internal_execute (wasm://wasm/00526d5a:wasm-function[2462]:0x816c8)\nTotal tests: 260, passed: 245, failed: 15.\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\n"
+      "duration": "5047ms",
+      "output_tail": "function[2644]:0x9e531)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.__test_6661636164655f746573742e6d6274_2.dyncall (wasm://wasm/00527972:wasm-function[2410]:0x81518)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_catch_error (wasm://wasm/00527972:wasm-function[2474]:0x81fbb)\n    at impl @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver for @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver_Internal_No_Args with run_test (wasm://wasm/00527972:wasm-function[2472]:0x81f6c)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_do_execute (wasm://wasm/00527972:wasm-function[2464]:0x81834)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_execute (wasm://wasm/00527972:wasm-function[2463]:0x81721)\n    at moonbit_test_driver_internal_execute (wasm://wasm/00527972:wasm-function[2462]:0x81701)\nTotal tests: 260, passed: 245, failed: 15.\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\n"
     },
     {
       "id": "solver-10",
@@ -927,8 +927,8 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "21234ms",
-      "output_tail": "function[2644]:0x9e4f1)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.__test_6661636164655f746573742e6d6274_2.dyncall (wasm://wasm/00526d3e:wasm-function[2410]:0x814d8)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_catch_error (wasm://wasm/00526d3e:wasm-function[2474]:0x81f7b)\n    at impl @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver for @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver_Internal_No_Args with run_test (wasm://wasm/00526d3e:wasm-function[2472]:0x81f2c)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_do_execute (wasm://wasm/00526d3e:wasm-function[2464]:0x817f4)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_execute (wasm://wasm/00526d3e:wasm-function[2463]:0x816e1)\n    at moonbit_test_driver_internal_execute (wasm://wasm/00526d3e:wasm-function[2462]:0x816c1)\nTotal tests: 260, passed: 247, failed: 13.\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\n"
+      "duration": "21531ms",
+      "output_tail": "function[2644]:0x9e52a)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.__test_6661636164655f746573742e6d6274_2.dyncall (wasm://wasm/00527956:wasm-function[2410]:0x81511)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_catch_error (wasm://wasm/00527956:wasm-function[2474]:0x81fb4)\n    at impl @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver for @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver_Internal_No_Args with run_test (wasm://wasm/00527956:wasm-function[2472]:0x81f65)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_do_execute (wasm://wasm/00527956:wasm-function[2464]:0x8182d)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_execute (wasm://wasm/00527956:wasm-function[2463]:0x8171a)\n    at moonbit_test_driver_internal_execute (wasm://wasm/00527956:wasm-function[2462]:0x816fa)\nTotal tests: 260, passed: 247, failed: 13.\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\n"
     },
     {
       "id": "solver-11",
@@ -942,7 +942,7 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "23625ms",
+      "duration": "23985ms",
       "output_tail": "2, 7, 1, 1, 8]\n对应的列索引: [0, 1, 0, 1, 2, 1, 2, 3, 2, 3]\n3. 智能诊断结果: Good\n4. 今天的各病区人数: [10, 20, 30, 40]\n   第二天的预测人数: [70, 190, 290, 350]\n========================================\n[hp0200/moonbit-sparse-math] test test/solver_callback_test.mbt:52 (\"pcg callback records max_iter exhaustion before returning NotConverged\") failed: test/solver_callback_test.mbt:61:14-61:74@hp0200/moonbit-sparse-math FAILED: PCG callback unexpectedly converged in one iteration\n[hp0200/moonbit-sparse-math] test test/root_facade_test.mbt:75 (\"root facade typed solvers and LDLT match subpackages\") failed: test/root_facade_test.mbt:92:14-92:65@hp0200/moonbit-sparse-math FAILED: root pcg_solve_typed unexpectedly converged\n[hp0200/moonbit-sparse-math] test test/pcg_typed_test.mbt:31 (\"typed pcg reports NotConverged when iteration budget is exhausted\") failed: test/pcg_typed_test.mbt:8:14-8:48@hp0200/moonbit-sparse-math FAILED: expected a typed PCG error\n[hp0200/moonbit-sparse-math] test test/pcg_typed_test.mbt:99 (\"PCGSolver plugin propagates typed SparseError variants\") failed: test/pcg_typed_test.mbt:8:14-8:48@hp0200/moonbit-sparse-math FAILED: expected a typed PCG error\nTotal tests: 260, passed: 256, failed: 4.\n"
     },
     {
@@ -957,8 +957,8 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "8234ms",
-      "output_tail": "function[2644]:0x9e4f1)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.__test_6661636164655f746573742e6d6274_2.dyncall (wasm://wasm/00526d3e:wasm-function[2410]:0x814d8)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_catch_error (wasm://wasm/00526d3e:wasm-function[2474]:0x81f7b)\n    at impl @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver for @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver_Internal_No_Args with run_test (wasm://wasm/00526d3e:wasm-function[2472]:0x81f2c)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_do_execute (wasm://wasm/00526d3e:wasm-function[2464]:0x817f4)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_execute (wasm://wasm/00526d3e:wasm-function[2463]:0x816e1)\n    at moonbit_test_driver_internal_execute (wasm://wasm/00526d3e:wasm-function[2462]:0x816c1)\nTotal tests: 260, passed: 247, failed: 13.\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\n"
+      "duration": "21937ms",
+      "output_tail": "function[2644]:0x9e52a)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.__test_6661636164655f746573742e6d6274_2.dyncall (wasm://wasm/00527956:wasm-function[2410]:0x81511)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_catch_error (wasm://wasm/00527956:wasm-function[2474]:0x81fb4)\n    at impl @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver for @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver_Internal_No_Args with run_test (wasm://wasm/00527956:wasm-function[2472]:0x81f65)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_do_execute (wasm://wasm/00527956:wasm-function[2464]:0x8182d)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_execute (wasm://wasm/00527956:wasm-function[2463]:0x8171a)\n    at moonbit_test_driver_internal_execute (wasm://wasm/00527956:wasm-function[2462]:0x816fa)\nTotal tests: 260, passed: 247, failed: 13.\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\n"
     },
     {
       "id": "solver-13",
@@ -972,7 +972,7 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "9828ms",
+      "duration": "9984ms",
       "output_tail": "oonbit-sparse-math] test test/pcg_typed_test.mbt:31 (\"typed pcg reports NotConverged when iteration budget is exhausted\") failed: test/pcg_typed_test.mbt:8:14-8:48@hp0200/moonbit-sparse-math FAILED: expected a typed PCG error\n[hp0200/moonbit-sparse-math] test test/pcg_typed_test.mbt:99 (\"PCGSolver plugin propagates typed SparseError variants\") failed: test/pcg_typed_test.mbt:8:14-8:48@hp0200/moonbit-sparse-math FAILED: expected a typed PCG error\n[hp0200/moonbit-sparse-math] test test/pcg_typed_test.mbt:136 (\"facade PCG path returns typed NotConverged without string matching\") failed: test/pcg_typed_test.mbt:156:14-156:74@hp0200/moonbit-sparse-math FAILED: facade PCG unexpectedly converged with one iteration\n[hp0200/moonbit-sparse-math] test test/ilu0_preconditioner_test.mbt:187 (\"PCGSolver default and explicit Jacobi keep legacy results\") failed: test/ilu0_preconditioner_test.mbt:208:3-208:70@hp0200/moonbit-sparse-math FAILED: `false` is not true\n[hp0200/moonbit-sparse-math] test test/facade_test.mbt:55 (\"solve routes a large SPD system to PCG\") failed: test/facade_test.mbt:71:3-71:37@hp0200/moonbit-sparse-math FAILED: `false` is not true\nTotal tests: 260, passed: 247, failed: 13.\n"
     },
     {
@@ -987,8 +987,8 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "23547ms",
-      "output_tail": "46974696f6e65725f746573742e6d6274_6 (wasm://wasm/00526d2a:wasm-function[2681]:0xa3ffa)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.__test_696c75305f707265636f6e646974696f6e65725f746573742e6d6274_6.dyncall (wasm://wasm/00526d2a:wasm-function[2298]:0x810e1)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_catch_error (wasm://wasm/00526d2a:wasm-function[2474]:0x81f76)\n    at impl @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver for @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver_Internal_No_Args with run_test (wasm://wasm/00526d2a:wasm-function[2472]:0x81f27)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_do_execute (wasm://wasm/00526d2a:wasm-function[2464]:0x817ef)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_execute (wasm://wasm/00526d2a:wasm-function[2463]:0x816dc)\n    at moonbit_test_driver_internal_execute (wasm://wasm/00526d2a:wasm-function[2462]:0x816bc)\nTotal tests: 260, passed: 257, failed: 3.\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\n"
+      "duration": "24891ms",
+      "output_tail": "46974696f6e65725f746573742e6d6274_6 (wasm://wasm/00527942:wasm-function[2681]:0xa4033)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.__test_696c75305f707265636f6e646974696f6e65725f746573742e6d6274_6.dyncall (wasm://wasm/00527942:wasm-function[2298]:0x8111a)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_catch_error (wasm://wasm/00527942:wasm-function[2474]:0x81faf)\n    at impl @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver for @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver_Internal_No_Args with run_test (wasm://wasm/00527942:wasm-function[2472]:0x81f60)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_do_execute (wasm://wasm/00527942:wasm-function[2464]:0x81828)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_execute (wasm://wasm/00527942:wasm-function[2463]:0x81715)\n    at moonbit_test_driver_internal_execute (wasm://wasm/00527942:wasm-function[2462]:0x816f5)\nTotal tests: 260, passed: 257, failed: 3.\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\n"
     },
     {
       "id": "solver-15",
@@ -1002,8 +1002,8 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "25234ms",
-      "output_tail": "th/test_blackbox_test.__test_6661636164655f746573742e6d6274_1 (wasm://wasm/00526d5a:wasm-function[2645]:0x9e93f)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.__test_6661636164655f746573742e6d6274_1.dyncall (wasm://wasm/00526d5a:wasm-function[2246]:0x80f15)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_catch_error (wasm://wasm/00526d5a:wasm-function[2474]:0x81f82)\n    at impl @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver for @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver_Internal_No_Args with run_test (wasm://wasm/00526d5a:wasm-function[2472]:0x81f33)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_do_execute (wasm://wasm/00526d5a:wasm-function[2464]:0x817fb)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_execute (wasm://wasm/00526d5a:wasm-function[2463]:0x816e8)\n    at moonbit_test_driver_internal_execute (wasm://wasm/00526d5a:wasm-function[2462]:0x816c8)\nTotal tests: 260, passed: 251, failed: 9.\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\n"
+      "duration": "24844ms",
+      "output_tail": "th/test_blackbox_test.__test_6661636164655f746573742e6d6274_1 (wasm://wasm/00527972:wasm-function[2645]:0x9e978)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.__test_6661636164655f746573742e6d6274_1.dyncall (wasm://wasm/00527972:wasm-function[2246]:0x80f4e)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_catch_error (wasm://wasm/00527972:wasm-function[2474]:0x81fbb)\n    at impl @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver for @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver_Internal_No_Args with run_test (wasm://wasm/00527972:wasm-function[2472]:0x81f6c)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_do_execute (wasm://wasm/00527972:wasm-function[2464]:0x81834)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_execute (wasm://wasm/00527972:wasm-function[2463]:0x81721)\n    at moonbit_test_driver_internal_execute (wasm://wasm/00527972:wasm-function[2462]:0x81701)\nTotal tests: 260, passed: 251, failed: 9.\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\n"
     },
     {
       "id": "solver-16",
@@ -1017,7 +1017,7 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "24282ms",
+      "duration": "24187ms",
       "output_tail": "k_test.mbt:115:14-115:76@hp0200/moonbit-sparse-math FAILED: GMRES callback unexpectedly converged in one iteration\n[hp0200/moonbit-sparse-math] test test/gmres_test.mbt:52 (\"gmres solves a non-symmetric 3x3 system\") failed: test/gmres_test.mbt:60:3-60:57@hp0200/moonbit-sparse-math FAILED: `false` is not true\n[hp0200/moonbit-sparse-math] test test/gmres_test.mbt:65 (\"gmres restart path converges\") failed: test/gmres_test.mbt:73:3-73:57@hp0200/moonbit-sparse-math FAILED: `false` is not true\n[hp0200/moonbit-sparse-math] test test/gmres_test.mbt:105 (\"gmres reports singular system as Err\") failed: test/gmres_test.mbt:109:14-109:68@hp0200/moonbit-sparse-math FAILED: singular inconsistent system should return Err\n[hp0200/moonbit-sparse-math] test test/gmres_test.mbt:114 (\"gmres returns NotConverged when max_iter is exhausted\") failed: test/gmres_test.mbt:122:14-122:67@hp0200/moonbit-sparse-math FAILED: exhausted max_iter should return NotConverged\n[hp0200/moonbit-sparse-math] test test/facade_test.mbt:40 (\"solve routes a non-symmetric system to GMRES\") failed: test/facade_test.mbt:50:3-50:40@hp0200/moonbit-sparse-math FAILED: `false` is not true\nTotal tests: 260, passed: 252, failed: 8.\n"
     },
     {
@@ -1032,8 +1032,8 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "24703ms",
-      "output_tail": "th/test_blackbox_test.__test_6661636164655f746573742e6d6274_1 (wasm://wasm/00526d3e:wasm-function[2645]:0x9e938)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.__test_6661636164655f746573742e6d6274_1.dyncall (wasm://wasm/00526d3e:wasm-function[2246]:0x80f0e)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_catch_error (wasm://wasm/00526d3e:wasm-function[2474]:0x81f7b)\n    at impl @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver for @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver_Internal_No_Args with run_test (wasm://wasm/00526d3e:wasm-function[2472]:0x81f2c)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_do_execute (wasm://wasm/00526d3e:wasm-function[2464]:0x817f4)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_execute (wasm://wasm/00526d3e:wasm-function[2463]:0x816e1)\n    at moonbit_test_driver_internal_execute (wasm://wasm/00526d3e:wasm-function[2462]:0x816c1)\nTotal tests: 260, passed: 252, failed: 8.\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\n"
+      "duration": "24750ms",
+      "output_tail": "th/test_blackbox_test.__test_6661636164655f746573742e6d6274_1 (wasm://wasm/00527956:wasm-function[2645]:0x9e971)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.__test_6661636164655f746573742e6d6274_1.dyncall (wasm://wasm/00527956:wasm-function[2246]:0x80f47)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_catch_error (wasm://wasm/00527956:wasm-function[2474]:0x81fb4)\n    at impl @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver for @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver_Internal_No_Args with run_test (wasm://wasm/00527956:wasm-function[2472]:0x81f65)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_do_execute (wasm://wasm/00527956:wasm-function[2464]:0x8182d)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_execute (wasm://wasm/00527956:wasm-function[2463]:0x8171a)\n    at moonbit_test_driver_internal_execute (wasm://wasm/00527956:wasm-function[2462]:0x816fa)\nTotal tests: 260, passed: 252, failed: 8.\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\n"
     },
     {
       "id": "solver-18",
@@ -1047,8 +1047,8 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "24156ms",
-      "output_tail": "wasm/00526d3e:wasm-function[2680]:0xa3d71)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.__test_696c75305f707265636f6e646974696f6e65725f746573742e6d6274_7.dyncall (wasm://wasm/00526d3e:wasm-function[2315]:0x8117f)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_catch_error (wasm://wasm/00526d3e:wasm-function[2474]:0x81f7b)\n    at impl @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver for @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver_Internal_No_Args with run_test (wasm://wasm/00526d3e:wasm-function[2472]:0x81f2c)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_do_execute (wasm://wasm/00526d3e:wasm-function[2464]:0x817f4)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_execute (wasm://wasm/00526d3e:wasm-function[2463]:0x816e1)\n    at moonbit_test_driver_internal_execute (wasm://wasm/00526d3e:wasm-function[2462]:0x816c1)\nTotal tests: 260, passed: 254, failed: 6.\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\n"
+      "duration": "10500ms",
+      "output_tail": "wasm/00527956:wasm-function[2680]:0xa3daa)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.__test_696c75305f707265636f6e646974696f6e65725f746573742e6d6274_7.dyncall (wasm://wasm/00527956:wasm-function[2315]:0x811b8)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_catch_error (wasm://wasm/00527956:wasm-function[2474]:0x81fb4)\n    at impl @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver for @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver_Internal_No_Args with run_test (wasm://wasm/00527956:wasm-function[2472]:0x81f65)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_do_execute (wasm://wasm/00527956:wasm-function[2464]:0x8182d)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_execute (wasm://wasm/00527956:wasm-function[2463]:0x8171a)\n    at moonbit_test_driver_internal_execute (wasm://wasm/00527956:wasm-function[2462]:0x816fa)\nTotal tests: 260, passed: 254, failed: 6.\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\n"
     },
     {
       "id": "solver-19",
@@ -1062,8 +1062,8 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "8984ms",
-      "output_tail": "wasm/00526d3e:wasm-function[2680]:0xa3d71)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.__test_696c75305f707265636f6e646974696f6e65725f746573742e6d6274_7.dyncall (wasm://wasm/00526d3e:wasm-function[2315]:0x8117f)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_catch_error (wasm://wasm/00526d3e:wasm-function[2474]:0x81f7b)\n    at impl @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver for @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver_Internal_No_Args with run_test (wasm://wasm/00526d3e:wasm-function[2472]:0x81f2c)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_do_execute (wasm://wasm/00526d3e:wasm-function[2464]:0x817f4)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_execute (wasm://wasm/00526d3e:wasm-function[2463]:0x816e1)\n    at moonbit_test_driver_internal_execute (wasm://wasm/00526d3e:wasm-function[2462]:0x816c1)\nTotal tests: 260, passed: 256, failed: 4.\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\n"
+      "duration": "4656ms",
+      "output_tail": "wasm/00527956:wasm-function[2680]:0xa3daa)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.__test_696c75305f707265636f6e646974696f6e65725f746573742e6d6274_7.dyncall (wasm://wasm/00527956:wasm-function[2315]:0x811b8)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_catch_error (wasm://wasm/00527956:wasm-function[2474]:0x81fb4)\n    at impl @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver for @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver_Internal_No_Args with run_test (wasm://wasm/00527956:wasm-function[2472]:0x81f65)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_do_execute (wasm://wasm/00527956:wasm-function[2464]:0x8182d)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_execute (wasm://wasm/00527956:wasm-function[2463]:0x8171a)\n    at moonbit_test_driver_internal_execute (wasm://wasm/00527956:wasm-function[2462]:0x816fa)\nTotal tests: 260, passed: 256, failed: 4.\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\n"
     },
     {
       "id": "solver-20",
@@ -1077,8 +1077,8 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "11750ms",
-      "output_tail": "wasm/00526d3e:wasm-function[2682]:0xa4552)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.__test_696c75305f707265636f6e646974696f6e65725f746573742e6d6274_5.dyncall (wasm://wasm/00526d3e:wasm-function[2224]:0x80e48)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_catch_error (wasm://wasm/00526d3e:wasm-function[2474]:0x81f7b)\n    at impl @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver for @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver_Internal_No_Args with run_test (wasm://wasm/00526d3e:wasm-function[2472]:0x81f2c)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_do_execute (wasm://wasm/00526d3e:wasm-function[2464]:0x817f4)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_execute (wasm://wasm/00526d3e:wasm-function[2463]:0x816e1)\n    at moonbit_test_driver_internal_execute (wasm://wasm/00526d3e:wasm-function[2462]:0x816c1)\nTotal tests: 260, passed: 256, failed: 4.\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\n"
+      "duration": "4437ms",
+      "output_tail": "wasm/00527956:wasm-function[2682]:0xa458b)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.__test_696c75305f707265636f6e646974696f6e65725f746573742e6d6274_5.dyncall (wasm://wasm/00527956:wasm-function[2224]:0x80e81)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_catch_error (wasm://wasm/00527956:wasm-function[2474]:0x81fb4)\n    at impl @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver for @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver_Internal_No_Args with run_test (wasm://wasm/00527956:wasm-function[2472]:0x81f65)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_do_execute (wasm://wasm/00527956:wasm-function[2464]:0x8182d)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_execute (wasm://wasm/00527956:wasm-function[2463]:0x8171a)\n    at moonbit_test_driver_internal_execute (wasm://wasm/00527956:wasm-function[2462]:0x816fa)\nTotal tests: 260, passed: 256, failed: 4.\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\n"
     },
     {
       "id": "solver-21",
@@ -1092,8 +1092,8 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "24046ms",
-      "output_tail": "at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_execute (wasm://wasm/00526d3e:wasm-function[2463]:0x816e1)\n    at moonbit_test_driver_internal_execute (wasm://wasm/00526d3e:wasm-function[2462]:0x816c1)\n[hp0200/moonbit-sparse-math] test test/facade_test.mbt:17 (\"solve returns a Cholesky report for a small SPD system\") failed: test/facade_test.mbt:27:3-27:44@hp0200/moonbit-sparse-math FAILED: `\"PCG\" != \"Cholesky\"`\ndiff:\n-\"PCG\" +\"Cholesky\"\n[hp0200/moonbit-sparse-math] test test/cholesky_ordering_test.mbt:31 (\"cholesky solve handles poorly ordered star systems without panic\") failed: test/cholesky_ordering_test.mbt:51:15-51:75@hp0200/moonbit-sparse-math FAILED: cholesky solve failed for poorly ordered star matrix\n[hp0200/moonbit-sparse-math] test test/cholesky_ordering_test.mbt:57 (\"cholesky solve returns result or breakdown on near-singular SPD input\") failed: test/cholesky_ordering_test.mbt:78:15-78:67@hp0200/moonbit-sparse-math FAILED: unexpected error for near-singular SPD input\nTotal tests: 260, passed: 246, failed: 14.\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\n"
+      "duration": "4594ms",
+      "output_tail": "at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_execute (wasm://wasm/00527956:wasm-function[2463]:0x8171a)\n    at moonbit_test_driver_internal_execute (wasm://wasm/00527956:wasm-function[2462]:0x816fa)\n[hp0200/moonbit-sparse-math] test test/facade_test.mbt:17 (\"solve returns a Cholesky report for a small SPD system\") failed: test/facade_test.mbt:27:3-27:44@hp0200/moonbit-sparse-math FAILED: `\"PCG\" != \"Cholesky\"`\ndiff:\n-\"PCG\" +\"Cholesky\"\n[hp0200/moonbit-sparse-math] test test/cholesky_ordering_test.mbt:31 (\"cholesky solve handles poorly ordered star systems without panic\") failed: test/cholesky_ordering_test.mbt:51:15-51:75@hp0200/moonbit-sparse-math FAILED: cholesky solve failed for poorly ordered star matrix\n[hp0200/moonbit-sparse-math] test test/cholesky_ordering_test.mbt:57 (\"cholesky solve returns result or breakdown on near-singular SPD input\") failed: test/cholesky_ordering_test.mbt:78:15-78:67@hp0200/moonbit-sparse-math FAILED: unexpected error for near-singular SPD input\nTotal tests: 260, passed: 246, failed: 14.\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\n"
     },
     {
       "id": "solver-22",
@@ -1107,7 +1107,7 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "25250ms",
+      "duration": "4562ms",
       "output_tail": "rSolver for indefinite systems\") failed: test/ldlt_eigen_test.mbt:67:15-67:52@hp0200/moonbit-sparse-math FAILED: LDLTSolver trait solve failed\n[hp0200/moonbit-sparse-math] test test/ldlt_eigen_test.mbt:90 (\"ldlt handles a zero-diagonal indefinite 2x2 pivot block\") failed: test/ldlt_eigen_test.mbt:94:15-94:72@hp0200/moonbit-sparse-math FAILED: ldlt_solve failed for a zero-diagonal pivot block\n[hp0200/moonbit-sparse-math] test test/ldlt_eigen_test.mbt:100 (\"ldlt applies 2x2 pivoting inside a larger indefinite system\") failed: test/ldlt_eigen_test.mbt:107:15-107:73@hp0200/moonbit-sparse-math FAILED: ldlt_solve failed for a 3x3 indefinite pivot block\n[hp0200/moonbit-sparse-math] test test/ldlt_eigen_test.mbt:113 (\"ldlt solves a 4x4 zero-diagonal indefinite system\") failed: test/ldlt_eigen_test.mbt:127:15-127:68@hp0200/moonbit-sparse-math FAILED: ldlt_solve failed for a 4x4 indefinite system\n[hp0200/moonbit-sparse-math] test test/ldlt_eigen_test.mbt:133 (\"ldlt rejects non-symmetric matrices and dimension mismatches\") failed: test/ldlt_eigen_test.mbt:144:15-144:70@hp0200/moonbit-sparse-math FAILED: unexpected error for an LDLT dimension mismatch\nTotal tests: 260, passed: 253, failed: 7.\n"
     },
     {
@@ -1122,7 +1122,7 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "21109ms",
+      "duration": "4125ms",
       "output_tail": ":133 (\"cg_solve solves an SPD system\") failed: test/core_test.mbt:137:15-137:71@hp0200/moonbit-sparse-math FAILED: cg_solve failed on a well-conditioned SPD system\n[hp0200/moonbit-sparse-math] test test/cholesky_ordering_test.mbt:31 (\"cholesky solve handles poorly ordered star systems without panic\") failed: test/cholesky_ordering_test.mbt:51:15-51:75@hp0200/moonbit-sparse-math FAILED: cholesky solve failed for poorly ordered star matrix\n[hp0200/moonbit-sparse-math] test test/cholesky_ordering_test.mbt:57 (\"cholesky solve returns result or breakdown on near-singular SPD input\") failed: test/cholesky_ordering_test.mbt:78:15-78:67@hp0200/moonbit-sparse-math FAILED: unexpected error for near-singular SPD input\nTotal tests: 260, passed: 221, failed: 39.\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\n"
     },
     {
@@ -1137,8 +1137,8 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "24281ms",
-      "output_tail": "f7b)\n    at impl @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver for @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver_Internal_No_Args with run_test (wasm://wasm/00526d3e:wasm-function[2472]:0x81f2c)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_do_execute (wasm://wasm/00526d3e:wasm-function[2464]:0x817f4)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_execute (wasm://wasm/00526d3e:wasm-function[2463]:0x816e1)\n    at moonbit_test_driver_internal_execute (wasm://wasm/00526d3e:wasm-function[2462]:0x816c1)\n[hp0200/moonbit-sparse-math] test test/ilu0_preconditioner_test.mbt:187 (\"PCGSolver default and explicit Jacobi keep legacy results\") failed: test/ilu0_preconditioner_test.mbt:211:3-211:71@hp0200/moonbit-sparse-math FAILED: `false` is not true\n[hp0200/moonbit-sparse-math] test test/ilu0_preconditioner_test.mbt:215 (\"PCGSolver accepts IdentityPreconditioner and ILU0 on SPD systems\") failed: test/ilu0_preconditioner_test.mbt:227:3-227:73@hp0200/moonbit-sparse-math FAILED: `false` is not true\nTotal tests: 260, passed: 257, failed: 3.\ncalled `Result::unwrap()` on an `Err` value\n"
+      "duration": "4438ms",
+      "output_tail": "fb4)\n    at impl @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver for @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver_Internal_No_Args with run_test (wasm://wasm/00527956:wasm-function[2472]:0x81f65)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_do_execute (wasm://wasm/00527956:wasm-function[2464]:0x8182d)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_execute (wasm://wasm/00527956:wasm-function[2463]:0x8171a)\n    at moonbit_test_driver_internal_execute (wasm://wasm/00527956:wasm-function[2462]:0x816fa)\n[hp0200/moonbit-sparse-math] test test/ilu0_preconditioner_test.mbt:187 (\"PCGSolver default and explicit Jacobi keep legacy results\") failed: test/ilu0_preconditioner_test.mbt:211:3-211:71@hp0200/moonbit-sparse-math FAILED: `false` is not true\n[hp0200/moonbit-sparse-math] test test/ilu0_preconditioner_test.mbt:215 (\"PCGSolver accepts IdentityPreconditioner and ILU0 on SPD systems\") failed: test/ilu0_preconditioner_test.mbt:227:3-227:73@hp0200/moonbit-sparse-math FAILED: `false` is not true\nTotal tests: 260, passed: 257, failed: 3.\ncalled `Result::unwrap()` on an `Err` value\n"
     },
     {
       "id": "solver-25",
@@ -1152,8 +1152,8 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "23703ms",
-      "output_tail": "46974696f6e65725f746573742e6d6274_6 (wasm://wasm/00526d3e:wasm-function[2681]:0xa3fff)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.__test_696c75305f707265636f6e646974696f6e65725f746573742e6d6274_6.dyncall (wasm://wasm/00526d3e:wasm-function[2298]:0x810e6)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_catch_error (wasm://wasm/00526d3e:wasm-function[2474]:0x81f7b)\n    at impl @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver for @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver_Internal_No_Args with run_test (wasm://wasm/00526d3e:wasm-function[2472]:0x81f2c)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_do_execute (wasm://wasm/00526d3e:wasm-function[2464]:0x817f4)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_execute (wasm://wasm/00526d3e:wasm-function[2463]:0x816e1)\n    at moonbit_test_driver_internal_execute (wasm://wasm/00526d3e:wasm-function[2462]:0x816c1)\nTotal tests: 260, passed: 257, failed: 3.\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\n"
+      "duration": "4359ms",
+      "output_tail": "46974696f6e65725f746573742e6d6274_6 (wasm://wasm/00527956:wasm-function[2681]:0xa4038)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.__test_696c75305f707265636f6e646974696f6e65725f746573742e6d6274_6.dyncall (wasm://wasm/00527956:wasm-function[2298]:0x8111f)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_catch_error (wasm://wasm/00527956:wasm-function[2474]:0x81fb4)\n    at impl @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver for @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver_Internal_No_Args with run_test (wasm://wasm/00527956:wasm-function[2472]:0x81f65)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_do_execute (wasm://wasm/00527956:wasm-function[2464]:0x8182d)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_execute (wasm://wasm/00527956:wasm-function[2463]:0x8171a)\n    at moonbit_test_driver_internal_execute (wasm://wasm/00527956:wasm-function[2462]:0x816fa)\nTotal tests: 260, passed: 257, failed: 3.\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\ncalled `Result::unwrap()` on an `Err` value\n"
     },
     {
       "id": "solver-26",
@@ -1167,7 +1167,7 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "4641ms",
+      "duration": "4469ms",
       "output_tail": "=== 医疗病区患者流转稀疏矩阵示例 ===\n本次模拟包含 4 个病区。\n矩阵健康度诊断结果：健康：矩阵对角占优，病区流转网络具有稳定收敛趋势。\n当前患者分布：\n心内科：120 人\n呼吸科：80 人\n康复科：60 人\n急诊观察区：40 人\n下一轮病区患者预测：\n心内科：109 人\n呼吸科：80 人\n康复科：64 人\n急诊观察区：52 人\nPCG 线性方程组求解成功，解向量如下：\nx[0] = 0.2222222222222222\nx[1] = 0.11111111111111113\nx[2] = 1.4444444444444444\n=== 示例执行结束 ===\n=========== 医疗稀疏矩阵演示 ===========\n1. 原始数据已输入 (4x4矩阵)\n2. 数据已极限压缩为 CSR 格式！\n提取出的非零数值: [5, 1, 1, 6, 2, 2, 7, 1, 1, 8]\n对应的列索引: [0, 1, 0, 1, 2, 1, 2, 3, 2, 3]\n3. 智能诊断结果: Good\n4. 今天的各病区人数: [10, 20, 30, 40]\n   第二天的预测人数: [70, 190, 290, 350]\n========================================\n[hp0200/moonbit-sparse-math] test test/malformed_input_test.mbt:246 (\"malformed input: Jacobi and ILU(0) preconditioners reject malformed CSR\") failed: test/malformed_input_test.mbt:264:16-264:79@hp0200/moonbit-sparse-math FAILED: JacobiPreconditioner accepted malformed input: non_finite_off_diagonal_nan\n[hp0200/moonbit-sparse-math] test test/malformed_input_test.mbt:422 (\"malformed input: JacobiPreconditioner rejects non-finite stored values\") failed: test/malformed_input_test.mbt:434:16-434:80@hp0200/moonbit-sparse-math FAILED: JacobiPreconditioner accepted non-finite input: off_diagonal_nan\nTotal tests: 260, passed: 258, failed: 2.\n"
     }
   ]
