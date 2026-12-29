@@ -99,7 +99,7 @@ pub fn[T] to_dense(csr : SparseMatrix[T], zero_val : T) -> Array[Array[T]] {
 /// `SparseMatrix` does not store a logical column count. A matrix without any
 /// stored column indices reports `0`; malformed indices are not modified or
 /// rejected by this read-only accessor.
-pub fn[T] cols(csr : SparseMatrix[T]) -> Int {
+pub fn[T] cols(csr : SparseMatrix[T]) -> Int32 {
   let mut max_col : Int32 = -1
   for col in csr.col_indices {
     if col > max_col {
@@ -132,6 +132,17 @@ fn[T] spmv_input_valid(csr : SparseMatrix[T], x_len : Int32) -> Bool {
       return false
     }
   }
+  if x_len == rows {
+    for col in csr.col_indices {
+      if col < 0 || col >= x_len {
+        return false
+      }
+    }
+    return true
+  }
+  if x_len <= 0 {
+    return false
+  }
   let mut observed_columns : Int32 = 0
   for col in csr.col_indices {
     if col < 0 || col >= x_len {
@@ -141,12 +152,7 @@ fn[T] spmv_input_valid(csr : SparseMatrix[T], x_len : Int32) -> Bool {
       observed_columns = col + 1
     }
   }
-  let columns = if observed_columns == 0 {
-    rows
-  } else {
-    observed_columns
-  }
-  x_len == rows || x_len == columns
+  observed_columns == x_len
 }
 
 ///|
@@ -164,14 +170,14 @@ pub fn[T : SparseRing] spmv(
     return Err(DimensionMismatch)
   }
 
-  let y : Array[T] = []
+  let y : Array[T] = Array::make(rows, Zero::zero())
   for i = 0; i < rows; i = i + 1 {
     let mut sum = Zero::zero()
     for k = csr.row_ptr[i]; k < csr.row_ptr[i + 1]; k = k + 1 {
       let col = csr.col_indices[k]
       sum = sum + csr.values[k] * x[col]
     }
-    y.push(sum)
+    y[i] = sum
   }
 
   Ok(y)
@@ -188,7 +194,7 @@ pub fn spmv_simd(
     return []
   }
 
-  let y : Array[Double] = []
+  let y : Array[Double] = Array::make(rows, 0.0)
   let zero = @simd.f64x2_const(0.0, 0.0)
   for i = 0; i < rows; i = i + 1 {
     let start = csr.row_ptr[i]
@@ -221,7 +227,7 @@ pub fn spmv_simd(
       sum = sum + csr.values[k] * x[csr.col_indices[k]]
       k = k + 1
     }
-    y.push(sum)
+    y[i] = sum
   }
 
   y
