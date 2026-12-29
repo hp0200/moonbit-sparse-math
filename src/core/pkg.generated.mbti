@@ -1,8 +1,9 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "hp0200/moonbit-sparse-math/src/core"
 
 import {
   "Luna-Flow/luna-generic",
+  "moonbitlang/core/bigint",
   "moonbitlang/core/debug",
 }
 
@@ -119,3 +120,60 @@ pub(all) struct SparseMatrix[T] {
 // Type aliases
 
 // Traits
+pub(open) trait Inverse {
+  fn inv(Self) -> Self
+}
+pub impl Inverse for Float
+pub impl Inverse for Double
+
+pub(open) trait One {
+  fn one() -> Self
+}
+pub impl One for Int32
+pub impl One for Int16
+pub impl One for Int64
+pub impl One for UInt32
+pub impl One for UInt16
+pub impl One for UInt64
+pub impl One for Float
+pub impl One for Double
+pub impl One for @bigint.BigInt
+
+pub(open) trait SparseField : SparseRing + Inverse + Div {
+}
+pub impl SparseField for Float
+pub impl SparseField for Double
+
+pub(open) trait SparseRing : SparseSemiring + Sub + Neg {
+}
+pub impl SparseRing for Int32
+pub impl SparseRing for Int16
+pub impl SparseRing for Int64
+pub impl SparseRing for Float
+pub impl SparseRing for Double
+pub impl SparseRing for @bigint.BigInt
+
+pub(open) trait SparseSemiring : Add + Mul + Zero + One {
+}
+pub impl SparseSemiring for Int32
+pub impl SparseSemiring for Int16
+pub impl SparseSemiring for Int64
+pub impl SparseSemiring for UInt32
+pub impl SparseSemiring for UInt16
+pub impl SparseSemiring for UInt64
+pub impl SparseSemiring for Float
+pub impl SparseSemiring for Double
+pub impl SparseSemiring for @bigint.BigInt
+
+pub(open) trait Zero {
+  fn zero() -> Self
+}
+pub impl Zero for Int32
+pub impl Zero for Int16
+pub impl Zero for Int64
+pub impl Zero for UInt32
+pub impl Zero for UInt16
+pub impl Zero for UInt64
+pub impl Zero for Float
+pub impl Zero for Double
+pub impl Zero for @bigint.BigInt
