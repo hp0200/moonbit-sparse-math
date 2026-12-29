@@ -99,7 +99,7 @@ pub fn[T] to_dense(csr : SparseMatrix[T], zero_val : T) -> Array[Array[T]] {
 /// `SparseMatrix` does not store a logical column count. A matrix without any
 /// stored column indices reports `0`; malformed indices are not modified or
 /// rejected by this read-only accessor.
-pub fn[T] cols(csr : SparseMatrix[T]) -> Int {
+pub fn[T] cols(csr : SparseMatrix[T]) -> Int32 {
   let mut max_col : Int32 = -1
   for col in csr.col_indices {
     if col > max_col {
