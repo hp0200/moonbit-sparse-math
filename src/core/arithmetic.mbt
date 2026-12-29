@@ -1,5 +1,5 @@
 ///|
-/// Local scalar arithmetic layer for the Luna decoupling migration (stage 2).
+/// Local scalar arithmetic layer shared by the sparse matrix implementations.
 ///
 /// The rc3 core already provides the operator traits `Add`, `Sub`, `Mul`, `Div`
 /// and `Neg`; this file reuses them and only adds the scalar value/inverse

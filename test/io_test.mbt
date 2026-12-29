@@ -1,4 +1,5 @@
 ///|
+#cfg(any(target="native", target="wasm"))
 test "mtx write read round trip" {
   let dense : Array[Array[Double]] = [
     [1.5, 0.0, 0.0],

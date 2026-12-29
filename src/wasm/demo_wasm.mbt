@@ -40,6 +40,7 @@ fn build_nebula_graph(node_count : Int32) -> @core.SparseMatrix[Double] {
 /// Returns `(linear_memory_ptr, f64_element_count)` for a row-major matrix of
 /// 60 frames x 5000 nodes. The caller can create a Float64Array view directly
 /// over the WASM memory.
+#export_name("run_nebula_demo")
 pub fn run_nebula_demo() -> (Int32, Int32) {
   let matrix = build_nebula_graph(NEBULA_NODE_COUNT)
   let element_count = NEBULA_STEP_COUNT * NEBULA_NODE_COUNT
@@ -67,23 +68,27 @@ pub fn run_nebula_demo() -> (Int32, Int32) {
 }
 
 ///|
+#export_name("nebula_result_ptr")
 pub fn nebula_result_ptr(result : (Int32, Int32)) -> Int32 {
   let (ptr, _) = result
   ptr
 }
 
 ///|
+#export_name("nebula_result_count")
 pub fn nebula_result_count(result : (Int32, Int32)) -> Int32 {
   let (_, count) = result
   count
 }
 
 ///|
+#export_name("nebula_node_count")
 pub fn nebula_node_count() -> Int32 {
   NEBULA_NODE_COUNT
 }
 
 ///|
+#export_name("nebula_step_count")
 pub fn nebula_step_count() -> Int32 {
   NEBULA_STEP_COUNT
 }
@@ -257,6 +262,7 @@ fn build_dynamic_graph(
 /// Returns `(energy_ptr, energy_element_count)` for an iteration-major matrix
 /// of doubles. The CSR structure and graph metadata are exposed through the
 /// `dynamic_*` accessors below.
+#export_name("compute_dynamic_graph")
 pub fn compute_dynamic_graph(
   nodes_count : Int32,
   sparsity_factor : Int32,
@@ -323,38 +329,45 @@ pub fn compute_dynamic_graph(
 }
 
 ///|
+#export_name("dynamic_result_ptr")
 pub fn dynamic_result_ptr(result : (Int32, Int32)) -> Int32 {
   let (ptr, _) = result
   ptr
 }
 
 ///|
+#export_name("dynamic_result_count")
 pub fn dynamic_result_count(result : (Int32, Int32)) -> Int32 {
   let (_, count) = result
   count
 }
 
 ///|
+#export_name("dynamic_graph_rows")
 pub fn dynamic_graph_rows() -> Int32 {
   dynamic_state[DYN_ROWS]
 }
 
 ///|
+#export_name("dynamic_graph_iterations")
 pub fn dynamic_graph_iterations() -> Int32 {
   dynamic_state[DYN_ITERATIONS]
 }
 
 ///|
+#export_name("dynamic_graph_nnz")
 pub fn dynamic_graph_nnz() -> Int32 {
   dynamic_state[DYN_NNZ]
 }
 
 ///|
+#export_name("dynamic_row_ptr_addr")
 pub fn dynamic_row_ptr_addr() -> Int32 {
   dynamic_state[DYN_ROW_PTR_ADDR]
 }
 
 ///|
+#export_name("dynamic_col_indices_addr")
 pub fn dynamic_col_indices_addr() -> Int32 {
   dynamic_state[DYN_COL_INDICES_ADDR]
 }

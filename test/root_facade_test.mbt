@@ -273,6 +273,7 @@ test "root facade ordering and Sell conversions match subpackages" {
 }
 
 ///|
+#cfg(any(target="native", target="wasm"))
 test "root facade matrix market IO matches subpackages" {
   let original = @core.from_dense(
     [[1.5, 0.0, 0.0], [0.0, -2.25, 0.0], [0.0, 0.0, 3.0]],
