@@ -32,7 +32,7 @@ pub fn[T] to_coo(csr : SparseMatrix[T]) -> CooMatrix[T] {
 }
 
 ///|
-pub fn[T : @luna_generic.Ring] from_coo(coo : CooMatrix[T]) -> SparseMatrix[T] {
+pub fn[T : SparseRing] from_coo(coo : CooMatrix[T]) -> SparseMatrix[T] {
   let entries : Array[(Int32, Int32, T)] = []
   for i = 0; i < coo.values.length(); i = i + 1 {
     entries.push((coo.row_indices[i], coo.col_indices[i], coo.values[i]))
@@ -77,7 +77,7 @@ pub fn[T : @luna_generic.Ring] from_coo(coo : CooMatrix[T]) -> SparseMatrix[T] {
 /// If the supplied dimensions themselves are wrong, this conversion cannot
 /// recover the missing logical shape. Valid inputs use the same duplicate
 /// merging and ordering as `from_coo`.
-pub fn[T : @luna_generic.Ring] from_coo_checked(
+pub fn[T : SparseRing] from_coo_checked(
   coo : CooMatrix[T],
 ) -> Result[SparseMatrix[T], SparseError] {
   if coo.rows < 0 || coo.cols < 0 {

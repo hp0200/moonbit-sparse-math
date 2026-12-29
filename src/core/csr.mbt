@@ -155,7 +155,7 @@ fn[T] spmv_input_valid(csr : SparseMatrix[T], x_len : Int32) -> Bool {
 /// `SparseMatrix` does not store a separate logical column count, so the input
 /// vector must match either the row count (the square/common case) or the
 /// observed column span `max(col_indices) + 1` (rectangular matrices).
-pub fn[T : @luna_generic.Ring] spmv(
+pub fn[T : SparseRing] spmv(
   csr : SparseMatrix[T],
   x : Array[T],
 ) -> Result[Array[T], SparseError] {
@@ -166,7 +166,7 @@ pub fn[T : @luna_generic.Ring] spmv(
 
   let y : Array[T] = []
   for i = 0; i < rows; i = i + 1 {
-    let mut sum = @luna_generic.Zero::zero()
+    let mut sum = Zero::zero()
     for k = csr.row_ptr[i]; k < csr.row_ptr[i + 1]; k = k + 1 {
       let col = csr.col_indices[k]
       sum = sum + csr.values[k] * x[col]
@@ -228,9 +228,7 @@ pub fn spmv_simd(
 }
 
 ///|
-pub fn[T : @luna_generic.Ring] transpose(
-  csr : SparseMatrix[T],
-) -> SparseMatrix[T] {
+pub fn[T : SparseRing] transpose(csr : SparseMatrix[T]) -> SparseMatrix[T] {
   let rows = csr.row_ptr.length() - 1
   let mut cols = 0
   for idx in csr.col_indices {
@@ -250,7 +248,7 @@ pub fn[T : @luna_generic.Ring] transpose(
   }
 
   let next = Array::make(cols, 0)
-  let t_values = Array::make(csr.values.length(), @luna_generic.Zero::zero())
+  let t_values = Array::make(csr.values.length(), Zero::zero())
   let t_col_indices = Array::make(csr.values.length(), 0)
 
   for i = 0; i < rows; i = i + 1 {

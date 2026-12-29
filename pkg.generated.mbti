@@ -1,8 +1,7 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "hp0200/moonbit-sparse-math"
 
 import {
-  "Luna-Flow/luna-generic",
   "hp0200/moonbit-sparse-math/src/algebra",
   "hp0200/moonbit-sparse-math/src/core",
   "hp0200/moonbit-sparse-math/src/solvers",
@@ -25,7 +24,7 @@ pub fn cholesky_solve(@core.SparseMatrix[Double], Array[Double]) -> Result[Array
 
 pub fn[T] cols(@core.SparseMatrix[T]) -> Int32
 
-pub fn[T : @luna-generic.Ring] coo_to_csc(@core.CooMatrix[T]) -> @core.CscMatrix[T]
+pub fn[T : @core.SparseRing] coo_to_csc(@core.CooMatrix[T]) -> @core.CscMatrix[T]
 
 pub fn[T] csc_to_coo(@core.CscMatrix[T]) -> @core.CooMatrix[T]
 
@@ -41,9 +40,9 @@ pub fn estimate_condition_number(@core.SparseMatrix[Double]) -> Result[Double, S
 
 pub fn estimate_conditioning(@core.SparseMatrix[Double]) -> String
 
-pub fn[T : @luna-generic.Ring] from_coo(@core.CooMatrix[T]) -> @core.SparseMatrix[T]
+pub fn[T : @core.SparseRing] from_coo(@core.CooMatrix[T]) -> @core.SparseMatrix[T]
 
-pub fn[T : @luna-generic.Ring] from_coo_checked(@core.CooMatrix[T]) -> Result[@core.SparseMatrix[T], @core.SparseError]
+pub fn[T : @core.SparseRing] from_coo_checked(@core.CooMatrix[T]) -> Result[@core.SparseMatrix[T], @core.SparseError]
 
 pub fn[T : Eq] from_dense(Array[Array[T]], T) -> @core.SparseMatrix[T]
 
@@ -69,7 +68,7 @@ pub fn ldlt_factor(@core.SparseMatrix[Double]) -> Result[@solvers.LDLTFactors, @
 
 pub fn ldlt_solve(@core.SparseMatrix[Double], Array[Double]) -> Result[Array[Double], @core.SparseError]
 
-pub fn[T : @luna-generic.Ring + Eq] matmul(@core.SparseMatrix[T], @core.SparseMatrix[T]) -> Result[@core.SparseMatrix[T], @core.SparseError]
+pub fn[T : @core.SparseRing + Eq] matmul(@core.SparseMatrix[T], @core.SparseMatrix[T]) -> Result[@core.SparseMatrix[T], @core.SparseError]
 
 pub fn numeric_cholesky(@core.SparseMatrix[Double]) -> Result[@core.SparseMatrix[Double], @core.SparseError]
 
@@ -99,7 +98,7 @@ pub fn sir_result_ptr((Int32, Int32)) -> Int32
 
 pub fn solve(@core.SparseMatrix[Double], Array[Double], @solvers.SolverConfig) -> Result[@solvers.SolverReport, @core.SparseError]
 
-pub fn[T : @luna-generic.Ring] spmv(@core.SparseMatrix[T], Array[T]) -> Result[Array[T], @core.SparseError]
+pub fn[T : @core.SparseRing] spmv(@core.SparseMatrix[T], Array[T]) -> Result[Array[T], @core.SparseError]
 
 pub fn spmv_sell_scalar(@core.SellMatrix, Array[Double]) -> Array[Double]
 
@@ -113,11 +112,11 @@ pub fn symbolic_cholesky(@core.SparseMatrix[Double]) -> Result[@core.SparseMatri
 
 pub fn[T] to_coo(@core.SparseMatrix[T]) -> @core.CooMatrix[T]
 
-pub fn[T : @luna-generic.Ring] to_csc(@core.SparseMatrix[T]) -> @core.SparseMatrix[T]
+pub fn[T : @core.SparseRing] to_csc(@core.SparseMatrix[T]) -> @core.SparseMatrix[T]
 
 pub fn[T] to_dense(@core.SparseMatrix[T], T) -> Array[Array[T]]
 
-pub fn[T : @luna-generic.Ring] transpose(@core.SparseMatrix[T]) -> @core.SparseMatrix[T]
+pub fn[T : @core.SparseRing] transpose(@core.SparseMatrix[T]) -> @core.SparseMatrix[T]
 
 pub fn write_csv_matrix(@core.SparseMatrix[Double], String) -> Result[Unit, @core.SparseError]
 

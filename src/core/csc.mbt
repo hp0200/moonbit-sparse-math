@@ -76,7 +76,7 @@ pub fn[T] csc_to_csr(csc : CscMatrix[T]) -> SparseMatrix[T] {
 }
 
 ///|
-pub fn[T : @luna_generic.Ring] coo_to_csc(coo : CooMatrix[T]) -> CscMatrix[T] {
+pub fn[T : SparseRing] coo_to_csc(coo : CooMatrix[T]) -> CscMatrix[T] {
   let entries : Array[(Int32, Int32, T)] = []
   for i = 0; i < coo.values.length(); i = i + 1 {
     entries.push((coo.row_indices[i], coo.col_indices[i], coo.values[i]))
