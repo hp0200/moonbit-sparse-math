@@ -26,6 +26,7 @@ fn real_bench_status_is_ok(matrix : @json.Json, key : String) -> Bool {
 }
 
 ///|
+#cfg(any(target="native", target="wasm"))
 test "real benchmark harness runs committed bcsstk01 smoke check" {
   let spec = @harness.RealBenchMatrixSpec::{
     id: "bcsstk01",

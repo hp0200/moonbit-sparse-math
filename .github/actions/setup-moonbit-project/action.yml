@@ -1,5 +1,5 @@
 name: Setup MoonBit project
-description: Install MoonBit, restore caches, and prepare the Luna-Flow workspace.
+description: Install MoonBit and restore caches.
 
 runs:
   using: composite
@@ -7,11 +7,9 @@ runs:
     - name: Setup MoonBit
       uses: hustcer/setup-moonbit@v1
       with:
-        # Keep CI on the MoonBit toolchain verified with Luna-Flow/luna-generic.
-        # 1.0.0-rc3 crashes when linking Luna-Flow for wasm and promotes local
-        # deprecation warnings to errors under --deny-warn.
-        version: '1.0.0-rc2+ca74ebe6d'
-        core-version: '1.0.0-rc2+ca74ebe6d'
+        # Current verified MoonBit toolchain (rc3).
+        version: '1.0.0-rc3+59b6157b9'
+        core-version: '1.0.0-rc3+59b6157b9'
 
     - name: Read MoonBit version
       id: moon-version
@@ -25,29 +23,10 @@ runs:
         fi
         echo "version=${version}" >> "${GITHUB_OUTPUT}"
 
-    - name: Restore MoonBit dependency and build cache
+    - name: Restore MoonBit build cache
       uses: actions/cache@v4
       with:
-        path: |
-          ~/.moon/registry
-          _build
+        path: _build
         key: ${{ runner.os }}-moon-${{ steps.moon-version.outputs.version }}-${{ hashFiles('moon.mod', '**/moon.pkg') }}
         restore-keys: |
           ${{ runner.os }}-moon-${{ steps.moon-version.outputs.version }}-
-
-    - name: Checkout Luna-Flow generic dependency
-      uses: actions/checkout@v4
-      with:
-        repository: Luna-Flow/luna-generic
-        ref: 42a52b5ce1799d1b0e7efe8bad7ea3056735245d
-        path: .mooncakes/Luna-Flow/luna-generic
-
-    - name: Configure local Luna-Flow workspace
-      shell: bash
-      run: |
-        cat > moon.work <<'EOF'
-        members = [
-          ".",
-          "./.mooncakes/Luna-Flow/luna-generic",
-        ]
-        EOF

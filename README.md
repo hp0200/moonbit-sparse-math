@@ -225,9 +225,9 @@ python tools/numpy_ffi/interop_demo.py --library _build/native/moonbit_sparse_ff
 
 - `moon test test`：**246/246**，仅运行 `test` 包的普通测试；`test/` 中 3 个 `@bench` benchmark 不计入普通测试数。
 - `moon test`（本库）：**250/250**，在 `test` 包基础上额外运行 `harness/external_baseline_test.mbt`。
-- CI workspace 的 `moon test`：`.github/actions/setup-moonbit-project/action.yml` 会生成 `moon.work`，将 `.mooncakes/Luna-Flow/luna-generic` 纳入 workspace，因此额外运行 Luna-Flow 依赖测试；该口径以 CI 实际日志为准（旧计数已随测试扩充过期）。
+- CI 的 `moon test`：`.github/actions/setup-moonbit-project/action.yml` 不再准备额外 workspace 成员，CI 与本地使用同一 `moon.mod` / `moon.pkg` 依赖集合。
 
-> 本地 `moon test` 不含 Luna-Flow 依赖测试，当前为 250/250；CI 的 `build-and-test` 与 `native` job 均在生成 `moon.work` 后执行。
+> 本地 `moon test` 与 CI 的 `build-and-test`、`native` job 使用相同依赖解析，不再运行额外 workspace 依赖测试。
 
 ### CI 流水线
 

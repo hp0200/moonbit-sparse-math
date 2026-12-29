@@ -33,8 +33,8 @@ let medical_state : Array[Int32] = [0, 0, 0, 0, 0, 0, 0, 0, 0]
 
 ///|
 let medical_matrices : Array[@core.SparseMatrix[Double]] = [
-  @core.SparseMatrix::{ values: [], col_indices: [], row_ptr: [0] },
-  @core.SparseMatrix::{ values: [], col_indices: [], row_ptr: [0] },
+  @core.SparseMatrix::{ values: [], col_indices: [], row_ptr: [0], },
+  @core.SparseMatrix::{ values: [], col_indices: [], row_ptr: [0], },
 ]
 
 ///|
@@ -64,6 +64,7 @@ extern "wasm" fn allocate_linear_bytes(byte_count : Int32) -> Int32 =
 ///
 /// The returned address points to `width * height` contiguous `f64` values.
 /// JavaScript writes grayscale pixels there before calling `medical_run`.
+#export_name("medical_prepare")
 pub fn medical_prepare(width : Int32, height : Int32) -> Int32 {
   medical_state[MED_READY] = 0
   if width < 3 ||
@@ -104,6 +105,7 @@ pub fn medical_prepare(width : Int32, height : Int32) -> Int32 {
 /// Runs Sobel edge detection over the prepared input buffer.
 ///
 /// Returns `1` on success and `0` on invalid state or numerical failure.
+#export_name("medical_run")
 pub fn medical_run() -> Int32 {
   if medical_state[MED_READY] != 1 {
     return 0
@@ -141,36 +143,43 @@ pub fn medical_run() -> Int32 {
 }
 
 ///|
+#export_name("medical_input_ptr")
 pub fn medical_input_ptr() -> Int32 {
   medical_state[MED_INPUT_PTR]
 }
 
 ///|
+#export_name("medical_output_ptr")
 pub fn medical_output_ptr() -> Int32 {
   medical_state[MED_OUTPUT_PTR]
 }
 
 ///|
+#export_name("medical_width")
 pub fn medical_width() -> Int32 {
   medical_state[MED_WIDTH]
 }
 
 ///|
+#export_name("medical_height")
 pub fn medical_height() -> Int32 {
   medical_state[MED_HEIGHT]
 }
 
 ///|
+#export_name("medical_image_count")
 pub fn medical_image_count() -> Int32 {
   medical_state[MED_COUNT]
 }
 
 ///|
+#export_name("medical_matrix_nnz")
 pub fn medical_matrix_nnz() -> Int32 {
   medical_state[MED_NNZ]
 }
 
 ///|
+#export_name("medical_ready")
 pub fn medical_ready() -> Int32 {
   medical_state[MED_READY]
 }

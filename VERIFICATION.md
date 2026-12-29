@@ -29,7 +29,7 @@
 | --- | --- | --- |
 | 单元测试（test 包） | `moon test test` | `Total tests: 246, passed: 246, failed: 0.` |
 | 单元测试（本库） | `moon test` | `Total tests: 250, passed: 250, failed: 0.`（含 `harness/external_baseline_test.mbt`） |
-| 单元测试（CI workspace） | CI `build-and-test` / `native` 的 `moon test` | 由 CI 在生成 `moon.work` 后执行（含 Luna-Flow 依赖测试）；计数以 CI 日志为准，本地不固化旧计数 |
+| 单元测试（CI `moon test`） | CI `build-and-test` / `native` 的 `moon test` | 与本地项目依赖一致；计数以 CI 日志为准，本地不固化旧计数 |
 | Harness small | `moon run harness/runner -- --seed=42 --scale=small` | `total: 130, passed: 130, failed: 0` |
 | Harness medium | `moon run harness/runner -- --seed=42 --scale=medium` | `total: 130, passed: 130, failed: 0` |
 | 类型检查 | `moon check --deny-warn` / `moon check --target all` | 均通过 |
@@ -40,7 +40,7 @@ Harness 的 130 个组合来自 13 个确定性语料（`random_sparse`、`diago
 
 - `moon test test` 只构建并运行 `test` 包的普通测试（246 个）；`test/` 中 3 个 `@bench` benchmark 不计入普通测试数。
 - 本库 `moon test` 还会运行 `harness/external_baseline_test.mbt`，因此为 250/250。
-- CI 的 setup action 会生成 `moon.work`，把 `.mooncakes/Luna-Flow/luna-generic` 纳入 workspace，因此 CI workspace 的 `moon test` 还会运行 Luna-Flow 依赖测试（此前文档中的旧计数已随测试扩充过期，以 CI 实际日志为准）。
+- CI 的 setup action 不再生成 `moon.work` 或拉取外部 workspace 成员，CI 与本地使用同一 `moon.mod` / `moon.pkg` 依赖集合。
 
 ## 3. 形式化验证结果
 

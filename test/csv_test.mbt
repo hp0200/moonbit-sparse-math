@@ -1,4 +1,5 @@
 ///|
+#cfg(any(target="native", target="wasm"))
 fn csv_error_label(error : @core.SparseError) -> String {
   match error {
     @core.SparseError::DimensionMismatch => "DimensionMismatch"
@@ -30,15 +31,7 @@ fn csv_test_write_text(path : String, content : String) -> Result[Unit, String] 
 }
 
 ///|
-#cfg(not(any(target="native", target="wasm")))
-fn csv_test_write_text(
-  _path : String,
-  _content : String,
-) -> Result[Unit, String] {
-  Err("file I/O is unavailable on this target")
-}
-
-///|
+#cfg(any(target="native", target="wasm"))
 test "csv write read round trip" {
   let dense : Array[Array[Double]] = [
     [1.5, 0.0, -2.0],
@@ -62,6 +55,7 @@ test "csv write read round trip" {
 }
 
 ///|
+#cfg(any(target="native", target="wasm"))
 test "csv read supports semicolon comments whitespace and empty cells" {
   let path = "_build/csv_semicolon_test.csv"
   let content = "# comment line\n% matrix metadata\n\n1; ; 3\r\n 0 ; 2.5 ; \r\n"
@@ -80,6 +74,7 @@ test "csv read supports semicolon comments whitespace and empty cells" {
 }
 
 ///|
+#cfg(any(target="native", target="wasm"))
 test "csv read supports whitespace separated rows" {
   let path = "_build/csv_whitespace_test.csv"
   let content = "1 0 2\n0\t3 0\n"
@@ -98,6 +93,7 @@ test "csv read supports whitespace separated rows" {
 }
 
 ///|
+#cfg(any(target="native", target="wasm"))
 test "csv read rejects ragged rows" {
   let path = "_build/csv_ragged_test.csv"
   match csv_test_write_text(path, "1,2,3\n4,5\n") {
@@ -113,6 +109,7 @@ test "csv read rejects ragged rows" {
 }
 
 ///|
+#cfg(any(target="native", target="wasm"))
 test "csv read rejects non-numeric and NaN tokens" {
   let path = "_build/csv_invalid_token_test.csv"
   match csv_test_write_text(path, "1,abc\n2,3\n") {
@@ -138,6 +135,7 @@ test "csv read rejects non-numeric and NaN tokens" {
 }
 
 ///|
+#cfg(any(target="native", target="wasm"))
 test "csv read rejects empty input and write rejects all-zero matrix" {
   let path = "_build/csv_empty_test.csv"
   match csv_test_write_text(path, "# only comments\n\n") {
