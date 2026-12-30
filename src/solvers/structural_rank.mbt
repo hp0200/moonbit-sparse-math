@@ -1,30 +1,19 @@
 ///|
+/// Validates structural-rank CSR input and infers its shape.
+///
+/// Reuses the shared core CSR validator, so malformed storage (empty
+/// `row_ptr`, mismatched lengths, non-monotonic or out-of-range row bounds, or
+/// negative columns) is rejected. The column count is inferred from the
+/// largest stored column index, matching other storage-inferred formats.
 fn structural_rank_is_valid(
   csr : @core.SparseMatrix[Double],
 ) -> (Bool, Int32, Int32) {
-  if csr.row_ptr.length() == 0 {
-    return (false, 0, 0)
-  }
-  if csr.values.length() != csr.col_indices.length() {
+  if !@core.csr_structure_valid(csr) {
     return (false, 0, 0)
   }
   let rows = csr.row_ptr.length() - 1
-  if csr.row_ptr[0] != 0 || csr.row_ptr[rows] != csr.values.length() {
-    return (false, 0, 0)
-  }
-  for row = 0; row < rows; row = row + 1 {
-    let start = csr.row_ptr[row]
-    let end = csr.row_ptr[row + 1]
-    if start < 0 || end < start || end > csr.values.length() {
-      return (false, 0, 0)
-    }
-  }
   let mut cols : Int32 = 0
-  for position = 0; position < csr.col_indices.length(); position = position + 1 {
-    let col = csr.col_indices[position]
-    if col < 0 {
-      return (false, 0, 0)
-    }
+  for col in csr.col_indices {
     if col + 1 > cols {
       cols = col + 1
     }
@@ -158,7 +147,11 @@ fn structural_rank_raw(csr : @core.SparseMatrix[Double]) -> Int32 {
 ///
 /// Hopcroft-Karp uses BFS to layer shortest augmenting paths and DFS to
 /// augment along them, giving `O(E sqrt(V))` time. Stored exact zeros are not
-/// graph edges. Malformed CSR input yields `0` instead of panicking.
+/// graph edges. Malformed CSR input (empty storage, mismatched value and
+/// column lengths, non-monotonic or out-of-range `row_ptr`, or negative
+/// columns) is not rejected by this unchecked entry: it safely yields `0`
+/// instead of panicking. Use `structural_rank_checked` to validate explicitly
+/// and receive `Err(SparseError)`.
 pub fn structural_rank(csr : @core.SparseMatrix[Double]) -> Int32 {
   structural_rank_raw(csr)
 }
@@ -167,11 +160,44 @@ pub fn structural_rank(csr : @core.SparseMatrix[Double]) -> Int32 {
 /// Returns whether the structural rank is smaller than the number of rows.
 ///
 /// Solver matrices are square, for which this is equivalent to the structural
-/// rank being smaller than `min(rows, columns)`.
+/// rank being smaller than `min(rows, columns)`. Malformed CSR input safely
+/// yields `true` instead of panicking; use
+/// `is_structurally_singular_checked` to validate explicitly and receive
+/// `Err(SparseError)`.
 pub fn is_structurally_singular(csr : @core.SparseMatrix[Double]) -> Bool {
-  if csr.row_ptr.length() == 0 {
+  if !@core.csr_structure_valid(csr) {
     return true
   }
   let rows = csr.row_ptr.length() - 1
   structural_rank_raw(csr) < rows
+}
+
+///|
+/// Validates CSR storage before computing the structural rank.
+///
+/// Returns `Err(DimensionMismatch)` for malformed CSR storage (empty
+/// `row_ptr`, mismatched value and column lengths, non-monotonic or
+/// out-of-range row bounds, or negative columns). Valid inputs produce the
+/// same rank as `structural_rank`.
+pub fn structural_rank_checked(
+  csr : @core.SparseMatrix[Double],
+) -> Result[Int32, @core.SparseError] {
+  if !@core.csr_structure_valid(csr) {
+    return Err(@core.SparseError::DimensionMismatch)
+  }
+  Ok(structural_rank(csr))
+}
+
+///|
+/// Validates CSR storage before checking structural singularity.
+///
+/// Returns `Err(DimensionMismatch)` for malformed CSR storage. Valid inputs
+/// produce the same result as `is_structurally_singular`.
+pub fn is_structurally_singular_checked(
+  csr : @core.SparseMatrix[Double],
+) -> Result[Bool, @core.SparseError] {
+  if !@core.csr_structure_valid(csr) {
+    return Err(@core.SparseError::DimensionMismatch)
+  }
+  Ok(is_structurally_singular(csr))
 }
