@@ -242,6 +242,10 @@ fn pcg_solve_with_iterations(
 /// New callers should prefer `pcg_solve_typed` for structured `SparseError` results.
 /// Input validation is shared with `pcg_solve_typed`, so malformed CSR inputs
 /// return `Err` instead of panicking.
+/// This legacy path uses the Jacobi preconditioner only; custom preconditioners
+/// are available only through explicit entry points such as
+/// `pcg_solve_typed_with_preconditioner` and
+/// `pcg_solve_preconditioned_with_iterations`.
 pub fn pcg_solve(
   a : @core.SparseMatrix[Double],
   b : Array[Double],
@@ -440,6 +444,9 @@ fn pcg_solve_typed_core(
 ///|
 /// Solves `A x = b` with Jacobi-preconditioned CG and structured errors.
 ///
+/// This default typed entry point is fixed to Jacobi preconditioning and does
+/// not accept a custom preconditioner; use `pcg_solve_typed_with_preconditioner`
+/// or `pcg_solve_preconditioned_with_iterations` to supply one explicitly.
 /// Returns `NotConverged` when `max_iter` is exhausted, `StructuralSingular`
 /// for structurally singular patterns, `DimensionMismatch` for incompatible
 /// dimensions/column indices, and `NumericalBreakdown` for invalid parameters,
@@ -593,7 +600,11 @@ pub fn pcg_solve_preconditioned_with_iterations(
 ///|
 /// Solves `A x = b` with preconditioned CG using an explicit preconditioner
 /// and structured errors. This is the preconditioned counterpart of
-/// `pcg_solve_typed`; the legacy Jacobi-only entry points are unchanged.
+/// `pcg_solve_typed`; the legacy Jacobi-only entry points (`pcg_solve` and
+/// `pcg_solve_typed`) are unchanged, and custom preconditioning is enabled
+/// only by calling an explicit entry point such as this one,
+/// `pcg_solve_preconditioned_with_iterations`, or
+/// `PCGSolver::with_preconditioner`.
 pub fn pcg_solve_typed_with_preconditioner(
   a : @core.SparseMatrix[Double],
   b : Array[Double],
