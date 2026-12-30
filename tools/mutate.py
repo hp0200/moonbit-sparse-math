@@ -171,9 +171,9 @@ CATALOG: list[dict[str, Any]] = [
         "operator": "boundary",
         "mutation": "< -> <=",
         "file": "src/ops/basic_ops.mbt",
-        "line": 37,
-        "original": "for k = a.row_ptr[row]; k < a.row_ptr[row + 1]; k = k + 1 {",
-        "mutated": "for k = a.row_ptr[row]; k <= a.row_ptr[row + 1]; k = k + 1 {",
+        "line": 42,
+        "original": "for k = start; k < end; k = k + 1 {",
+        "mutated": "for k = start; k <= end; k = k + 1 {",
     },
     {
         "id": "bound-06",

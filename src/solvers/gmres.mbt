@@ -159,21 +159,41 @@ fn gmres_solve_core(
   }
 
   let restart_dimension = if restart < n { restart } else { n }
+  // Reuse the Krylov basis and Hessenberg work arrays across restart cycles;
+  // basis rows are fully overwritten before use, while the small Hessenberg
+  // and rotation arrays are reset when a new cycle starts.
+  let basis : Array[Array[Double]] = []
+  for _i = 0; _i <= restart_dimension; _i = _i + 1 {
+    basis.push(Array::make(n, 0.0))
+  }
+  let hessenberg : Array[Array[Double]] = []
+  for _i = 0; _i <= restart_dimension; _i = _i + 1 {
+    hessenberg.push(Array::make(restart_dimension, 0.0))
+  }
+  let transformed_rhs = Array::make(restart_dimension + 1, 0.0)
+  let cosines = Array::make(restart_dimension, 0.0)
+  let sines = Array::make(restart_dimension, 0.0)
+  let mut first_cycle = true
   let mut residual_norm = b_norm
   let mut total_iterations = 0
 
   while total_iterations < max_iter {
-    let basis : Array[Array[Double]] = []
-    for _i = 0; _i <= restart_dimension; _i = _i + 1 {
-      basis.push(Array::make(n, 0.0))
+    if !first_cycle {
+      for row = 0; row <= restart_dimension; row = row + 1 {
+        let hessenberg_row = hessenberg[row]
+        for col = 0; col < restart_dimension; col = col + 1 {
+          hessenberg_row[col] = 0.0
+        }
+      }
+      for i = 0; i <= restart_dimension; i = i + 1 {
+        transformed_rhs[i] = 0.0
+      }
+      for i = 0; i < restart_dimension; i = i + 1 {
+        cosines[i] = 0.0
+        sines[i] = 0.0
+      }
     }
-    let hessenberg : Array[Array[Double]] = []
-    for _i = 0; _i <= restart_dimension; _i = _i + 1 {
-      hessenberg.push(Array::make(restart_dimension, 0.0))
-    }
-    let transformed_rhs = Array::make(restart_dimension + 1, 0.0)
-    let cosines = Array::make(restart_dimension, 0.0)
-    let sines = Array::make(restart_dimension, 0.0)
+    first_cycle = false
     transformed_rhs[0] = residual_norm
     for row = 0; row < n; row = row + 1 {
       basis[0][row] = residual[row] / residual_norm
@@ -188,10 +208,10 @@ fn gmres_solve_core(
         Ok(value) => value
         Err(_) => return Err(@core.SparseError::NumericalBreakdown)
       }
-      let work = Array::make(n, 0.0)
-      for row = 0; row < n; row = row + 1 {
-        work[row] = product[row]
-      }
+      // The SpMV result is freshly allocated for this iteration and not needed
+      // after orthogonalization, so reuse it directly as the Arnoldi work
+      // vector instead of copying it into a second temporary array.
+      let work = product
 
       // Arnoldi orthogonalization with a second Gram-Schmidt pass for
       // numerical stability.
