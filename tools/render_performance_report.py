@@ -697,10 +697,11 @@ def build_correctness_section(
         else:
             rcm_text = "不适用"
         sell = m_entry.get("sell_simd", {})
+        sell_status = sell.get("status")
         sell_text = (
-            "不适用"
-            if sell.get("status") != "ok"
-            else ("通过" if sell.get("matches_spmv") else "失败")
+            ("通过" if sell.get("matches_spmv") else "失败")
+            if sell_status == "ok"
+            else ("不适用" if sell_status == "not_applicable" else PENDING)
         )
         lines.append(
             "| "
@@ -902,6 +903,13 @@ def build_analysis_section(
             )
     else:
         sell_conclusion = f"SELL SIMD 收益评估：{PENDING}。"
+    pending_sell = _pending_sell_ids(manifest, moonbit)
+    if pending_sell:
+        sell_conclusion += (
+            " 矩形矩阵 "
+            + "、".join(f"`{matrix_id}`" for matrix_id in pending_sell)
+            + f" 的 SELL 基线{PENDING}，待重跑本地真实基准后回填。"
+        )
 
     s_by_id = {entry["id"]: entry for entry in (scipy or {}).get("matrices", [])}
     m_by_id = {entry["id"]: entry for entry in (moonbit or {}).get("matrices", [])}
@@ -966,6 +974,34 @@ def _operation_time(entry: dict[str, Any] | None, operation: str) -> str:
     if detail.get("status") == "not_applicable":
         return "不适用"
     return PENDING
+
+
+def _sell_metric_or_placeholder(
+    detail: dict[str, Any], value: str
+) -> str:
+    status = detail.get("status")
+    if status == "ok":
+        return value
+    if status == "not_applicable":
+        return "不适用"
+    return PENDING
+
+
+def _pending_sell_ids(
+    manifest: dict[str, Any], baseline: dict[str, Any] | None
+) -> list[str]:
+    if not baseline:
+        return []
+    by_id = {entry["id"]: entry for entry in baseline.get("matrices", [])}
+    pending: list[str] = []
+    for entry in manifest["matrices"]:
+        matrix_id = entry["id"]
+        if matrix_id not in by_id:
+            continue
+        status = by_id[matrix_id].get("sell_simd", {}).get("status")
+        if status is not None and status not in ("ok", "not_applicable"):
+            pending.append(matrix_id)
+    return pending
 
 
 def _ratio_list(values: list[float]) -> str:
@@ -1113,11 +1149,11 @@ def build_native_section(
             native_sell_ratios.append(n_sell["time_ms"] / n_csr)
         lines.append(
             f"| `{matrix_id}` | {fmt_ms(m_csr)} | "
-            f"{'不适用' if m_sell.get('status') != 'ok' else fmt_ms(m_sell.get('time_ms'))} | "
-            f"{'不适用' if m_sell.get('status') != 'ok' else fmt_ratio(m_sell.get('time_ms'), m_csr)} | "
+            f"{_sell_metric_or_placeholder(m_sell, fmt_ms(m_sell.get('time_ms')))} | "
+            f"{_sell_metric_or_placeholder(m_sell, fmt_ratio(m_sell.get('time_ms'), m_csr))} | "
             f"{fmt_ms(n_csr)} | "
-            f"{'不适用' if n_sell.get('status') != 'ok' else fmt_ms(n_sell.get('time_ms'))} | "
-            f"{'不适用' if n_sell.get('status') != 'ok' else fmt_ratio(n_sell.get('time_ms'), n_csr)} |"
+            f"{_sell_metric_or_placeholder(n_sell, fmt_ms(n_sell.get('time_ms')))} | "
+            f"{_sell_metric_or_placeholder(n_sell, fmt_ratio(n_sell.get('time_ms'), n_csr))} |"
         )
 
     native_gap_parts: list[str] = []
@@ -1135,12 +1171,19 @@ def build_native_section(
         if native_wasm_time_ratios
         else "- **Native 相对 Wasm 的加速**：待本地运行。"
     )
+    sell_pending = _pending_sell_ids(manifest, moonbit)
+    sell_pending_text = (
+        "；" + "、".join(f"`{matrix_id}`" for matrix_id in sell_pending)
+        + f" 的 SELL 基线{PENDING}。"
+        if sell_pending
+        else "。"
+    )
     lines.extend(
         [
             "",
             "- **与 SciPy 的正面差距**：同机同矩阵同输入下，Native 后端 " + "，".join(native_gap_parts) + "。",
             native_vs_wasm_line,
-            f"- **SELL SIMD 收益**：Wasm release 上 SELL / CSR 为 {_ratio_list(wasm_sell_ratios)}，Native release 上为 {_ratio_list(native_sell_ratios)}；两种构建均观察到 SIMD 收益，但收益大小受每行 nnz 方差、平均行长与后端代码生成影响。",
+            f"- **SELL SIMD 收益**：Wasm release 上 SELL / CSR 为 {_ratio_list(wasm_sell_ratios)}，Native release 上为 {_ratio_list(native_sell_ratios)}；两种构建均观察到 SIMD 收益，但收益大小受每行 nnz 方差、平均行长与后端代码生成影响{sell_pending_text}",
             "- **优势边界**：Native 消除了 Wasm 运行时与线性内存层开销，但仍为纯 MoonBit 单线程算法，没有 SuiteSparse/BLAS 的多线程、手工 SIMD 与厂商数学库调优；因此不能把它宣传为原生 CPU 大规模 HPC 场景全面优于 C/Fortran。",
             "",
         ]
@@ -1274,6 +1317,12 @@ def build_report(
             ]
             if sell_checked and all(item.get("matches_spmv") for item in sell_checked):
                 correctness_parts.append("SELL SIMD 与 CSR SpMV 对拍通过")
+            sell_pending = _pending_sell_ids(manifest, moonbit)
+            if sell_pending:
+                correctness_parts.append(
+                    "、".join(f"`{matrix_id}`" for matrix_id in sell_pending)
+                    + " 的矩形 SELL 基线待本地运行"
+                )
             if pending_ids:
                 correctness_text = (
                     f"**已实测矩阵通过**（{len(measured_ids)} 个已实测；"
@@ -1340,6 +1389,13 @@ def build_report(
                 )
         else:
             simd_line = f"- SIMD：{PENDING}。"
+        sell_pending = _pending_sell_ids(manifest, moonbit)
+        if sell_pending:
+            simd_line = simd_line.rstrip("。") + (
+                "；"
+                + "、".join(f"`{matrix_id}`" for matrix_id in sell_pending)
+                + f" 的 SELL 基线{PENDING}。"
+            )
 
         lines.extend(
             [
@@ -1742,6 +1798,7 @@ def build_simd_section(
     m_by_id = {entry["id"]: entry for entry in (moonbit or {}).get("matrices", [])}
     sell_details: list[dict[str, Any]] = []
     skipped_details: list[str] = []
+    pending_details: list[str] = []
     for entry in manifest["matrices"]:
         matrix_id = entry["id"]
         s_entry = s_by_id.get(matrix_id, {})
@@ -1784,24 +1841,39 @@ def build_simd_section(
                     }
                 )
         else:
-            lines.append(
-                f"| `{matrix_id}` | {stats_text} | {cv_text} | {fmt_ms(csr_time)} | "
-                "不适用 | 不适用 | 不适用 | 不适用 | 不适用 |"
-            )
             reason = sell.get("reason")
             status = sell.get("status", "not_applicable")
-            status_label = "不适用" if status == "not_applicable" else str(status)
-            skipped_details.append(
-                f"`{matrix_id}`（{status_label}"
-                + (f"，原因：{reason}" if reason else "")
-                + "）"
-            )
+            if status == "not_applicable":
+                lines.append(
+                    f"| `{matrix_id}` | {stats_text} | {cv_text} | {fmt_ms(csr_time)} | "
+                    "不适用 | 不适用 | 不适用 | 不适用 | 不适用 |"
+                )
+                skipped_details.append(
+                    f"`{matrix_id}`（不适用"
+                    + (f"，原因：{reason}" if reason else "")
+                    + "）"
+                )
+            else:
+                lines.append(
+                    f"| `{matrix_id}` | {stats_text} | {cv_text} | {fmt_ms(csr_time)} | "
+                    f"{PENDING} | {PENDING} | {PENDING} | {PENDING} | {PENDING} |"
+                )
+                pending_details.append(
+                    f"`{matrix_id}`（{PENDING}"
+                    + (f"，原因：{reason}" if reason else "")
+                    + "）"
+                )
 
     lines.extend(["", "**SIMD 收益与衰减原因**：", ""])
     if moonbit is None:
         lines.append(f"- SELL SIMD 实测结果：{PENDING}（需要 MoonBit 基线）。")
     elif not sell_details:
-        lines.append("- 本组矩阵均没有可用的 SELL SIMD 实测结果。")
+        pending_text = (
+            "；待本地运行的矩阵：" + "、".join(pending_details)
+            if pending_details
+            else ""
+        )
+        lines.append("- 本组矩阵均没有可用的 SELL SIMD 实测结果。" + pending_text)
     else:
         ratios = [item["ratio"] for item in sell_details]
         ratio_text = _ratio_range_text(ratios, 2)
@@ -1815,9 +1887,14 @@ def build_simd_section(
         skipped_text = (
             "；跳过的矩阵：" + "、".join(skipped_details) if skipped_details else ""
         )
+        pending_text = (
+            "；待本地运行的矩阵：" + "、".join(pending_details)
+            if pending_details
+            else ""
+        )
         lines.append(
             f"- 可运行的矩阵（{ids_text}）上，`spmv_sell_simd` {direction} CSR 标量 `spmv`"
-            f"（耗时比 {ratio_text}）{skipped_text}。"
+            f"（耗时比 {ratio_text}）{skipped_text}{pending_text}。"
         )
 
         stats_pool = [item["stats"] for item in sell_details if item["stats"]]
@@ -1897,7 +1974,7 @@ def build_simd_section(
                             f"行 nnz CV {n_stats.get('cv', float('nan')):.2f}、"
                             f"最长行 {n_stats.get('max', 'unknown')}、padding {n_padding:.4f}%）。"
                             "其 padding 本身极低，收益衰减主要来自高行方差导致的块长不均衡与尾部向量利用率下降，"
-                            "而不是填充零元；`image_interp` 因当前 SELL API 仅支持方阵而标为不适用。"
+                            "而不是填充零元。"
                         )
                 else:
                     lines.append(

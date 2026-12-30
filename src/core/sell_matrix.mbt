@@ -4,6 +4,11 @@
 /// Rows are sorted by decreasing nonzero count and grouped into blocks of
 /// `sigma` rows. Within a block, entries are flattened slice-major:
 /// `slice_offsets[block] + slice * sigma + lane`.
+///
+/// Both square and rectangular matrices are supported. Like `SparseMatrix`,
+/// `SellMatrix` stores `rows` but no separate logical column count; the
+/// logical column span is inferred from the stored indices as
+/// `max(col_indices) + 1`.
 pub(all) struct SellMatrix {
   values : Array[Double]
   col_indices : Array[Int32]
@@ -34,9 +39,11 @@ fn sell_empty(rows : Int32, sigma : Int32) -> SellMatrix {
 ///|
 /// Converts a CSR matrix to Sell-C-sigma layout.
 ///
-/// Rows are sorted by descending nonzero count; equal lengths retain ascending
-/// original row order. Each block is padded to `sigma` lanes and to the block's
-/// maximum slice length. Padding values are zero and padding columns use 0.
+/// Accepts square and rectangular CSR storage. Rows are sorted by descending
+/// nonzero count; equal lengths retain ascending original row order. Each
+/// block is padded to `sigma` lanes and to the block's maximum slice length.
+/// Padding values are zero and padding columns use 0. The logical column span
+/// is inferred from the stored CSR columns, matching `cols(csr)`.
 pub fn csr_to_sell(csr : SparseMatrix[Double], sigma : Int32) -> SellMatrix {
   let rows = csr.row_ptr.length() - 1
   if sigma <= 0 {
@@ -125,7 +132,8 @@ pub fn csr_to_sell(csr : SparseMatrix[Double], sigma : Int32) -> SellMatrix {
 /// Validates a CSR matrix and `sigma` before converting to Sell-C-sigma.
 ///
 /// Returns `Err(DimensionMismatch)` when `sigma <= 0` or the CSR storage is
-/// malformed. Valid inputs produce the same result as `csr_to_sell`.
+/// malformed. Valid square and rectangular inputs produce the same result as
+/// `csr_to_sell`.
 pub fn csr_to_sell_checked(
   csr : SparseMatrix[Double],
   sigma : Int32,
@@ -137,18 +145,49 @@ pub fn csr_to_sell_checked(
 }
 
 ///|
-/// Scalar SpMV for Sell-C-sigma matrices.
+/// Validates SELL layout and the input vector length.
 ///
-/// The returned vector is in original row order. Padding entries are skipped
-/// through `row_lengths`. Invalid dimensions or layouts return an empty array.
-pub fn spmv_sell_scalar(sell : SellMatrix, x : Array[Double]) -> Array[Double] {
-  if sell.sigma <= 0 || x.length() != sell.rows {
-    return []
+/// `x_len == rows` preserves the legacy square/common fast path. For
+/// rectangular matrices, `x_len` must match the observed column span
+/// `max(col_indices) + 1`, mirroring CSR SpMV validation.
+fn sell_input_valid(sell : SellMatrix, x_len : Int32) -> Bool {
+  if sell.sigma <= 0 || sell.rows < 0 {
+    return false
   }
   if sell.row_lengths.length() != sell.rows ||
     sell.row_permutation.length() != sell.rows ||
     sell.inverse_permutation.length() != sell.rows ||
     sell.slice_offsets.length() != sell.slice_lengths.length() + 1 {
+    return false
+  }
+  if x_len == sell.rows {
+    return true
+  }
+  if x_len <= 0 {
+    return false
+  }
+  let mut observed_columns : Int32 = 0
+  for col in sell.col_indices {
+    if col < 0 || col >= x_len {
+      return false
+    }
+    if col + 1 > observed_columns {
+      observed_columns = col + 1
+    }
+  }
+  observed_columns == x_len
+}
+
+///|
+/// Scalar SpMV for Sell-C-sigma matrices.
+///
+/// Supports square and rectangular matrices. The returned vector is in
+/// original row order. `x` must have length `sell.rows` (legacy square/common
+/// path) or match the observed column span `max(col_indices) + 1` for
+/// rectangular matrices. Padding entries are skipped through `row_lengths`.
+/// Invalid dimensions, layouts, or column indices return an empty array.
+pub fn spmv_sell_scalar(sell : SellMatrix, x : Array[Double]) -> Array[Double] {
+  if !sell_input_valid(sell, x.length()) {
     return []
   }
 
@@ -196,17 +235,13 @@ pub fn spmv_sell_scalar(sell : SellMatrix, x : Array[Double]) -> Array[Double] {
 ///|
 /// V128 SIMD SpMV for Sell-C-sigma matrices.
 ///
-/// Full two-row blocks use f64x2 multiply-add across slices. A final partial
-/// block and matrices with `sigma != 2` fall back to scalar computation.
+/// Supports square and rectangular matrices with the same input-length contract
+/// as `spmv_sell_scalar`. Full two-row blocks use f64x2 multiply-add across
+/// slices. A final partial block and matrices with `sigma != 2` fall back to
+/// scalar computation.
 #warnings("-alert_experimental")
 pub fn spmv_sell_simd(sell : SellMatrix, x : Array[Double]) -> Array[Double] {
-  if sell.sigma <= 0 || x.length() != sell.rows {
-    return []
-  }
-  if sell.row_lengths.length() != sell.rows ||
-    sell.row_permutation.length() != sell.rows ||
-    sell.inverse_permutation.length() != sell.rows ||
-    sell.slice_offsets.length() != sell.slice_lengths.length() + 1 {
+  if !sell_input_valid(sell, x.length()) {
     return []
   }
   if sell.sigma != 2 {

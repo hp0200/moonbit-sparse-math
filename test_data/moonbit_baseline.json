@@ -756,8 +756,8 @@
         "reason": "RCM ordering is defined for square matrices; matrix is rectangular"
       },
       "sell_simd": {
-        "status": "not_applicable",
-        "reason": "SellMatrix stores only row count in the current API; rectangular SELL SpMV is not exposed"
+        "status": "pending_local",
+        "reason": "Rectangular SELL SpMV is supported; rerun local real-matrix benchmark to populate SELL metrics"
       }
     }
   ],
