@@ -16,6 +16,8 @@ pub fn arnoldi_eigen_with_residuals(@core.SparseMatrix[Double], Int32, Int32, Do
 
 pub fn bsr_to_csr(@core.BSRMatrix) -> @core.SparseMatrix[Double]
 
+pub fn bsr_to_csr_checked(@core.BSRMatrix) -> Result[@core.SparseMatrix[Double], @core.SparseError]
+
 pub fn build_elimination_tree(@core.SparseMatrix[Double]) -> Array[Int32]
 
 pub fn cg_solve(@core.SparseMatrix[Double], Array[Double], Double) -> Result[Array[Double], @core.SparseError]
@@ -26,15 +28,27 @@ pub fn[T] cols(@core.SparseMatrix[T]) -> Int32
 
 pub fn[T : @core.SparseRing] coo_to_csc(@core.CooMatrix[T]) -> @core.CscMatrix[T]
 
+pub fn[T : @core.SparseRing] coo_to_csc_checked(@core.CooMatrix[T]) -> Result[@core.CscMatrix[T], @core.SparseError]
+
 pub fn[T] csc_to_coo(@core.CscMatrix[T]) -> @core.CooMatrix[T]
+
+pub fn[T] csc_to_coo_checked(@core.CscMatrix[T]) -> Result[@core.CooMatrix[T], @core.SparseError]
 
 pub fn[T] csc_to_csr(@core.CscMatrix[T]) -> @core.SparseMatrix[T]
 
+pub fn[T] csc_to_csr_checked(@core.CscMatrix[T]) -> Result[@core.SparseMatrix[T], @core.SparseError]
+
 pub fn csr_to_bsr(@core.SparseMatrix[Double], Int32) -> @core.BSRMatrix
+
+pub fn csr_to_bsr_checked(@core.SparseMatrix[Double], Int32) -> Result[@core.BSRMatrix, @core.SparseError]
 
 pub fn[T] csr_to_csc(@core.SparseMatrix[T]) -> @core.CscMatrix[T]
 
+pub fn[T] csr_to_csc_checked(@core.SparseMatrix[T]) -> Result[@core.CscMatrix[T], @core.SparseError]
+
 pub fn csr_to_sell(@core.SparseMatrix[Double], Int32) -> @core.SellMatrix
+
+pub fn csr_to_sell_checked(@core.SparseMatrix[Double], Int32) -> Result[@core.SellMatrix, @core.SparseError]
 
 pub fn estimate_condition_number(@core.SparseMatrix[Double]) -> Result[Double, String]
 
@@ -112,11 +126,19 @@ pub fn symbolic_cholesky(@core.SparseMatrix[Double]) -> Result[@core.SparseMatri
 
 pub fn[T] to_coo(@core.SparseMatrix[T]) -> @core.CooMatrix[T]
 
+pub fn[T] to_coo_checked(@core.SparseMatrix[T]) -> Result[@core.CooMatrix[T], @core.SparseError]
+
 pub fn[T : @core.SparseRing] to_csc(@core.SparseMatrix[T]) -> @core.SparseMatrix[T]
+
+pub fn[T : @core.SparseRing] to_csc_checked(@core.SparseMatrix[T]) -> Result[@core.SparseMatrix[T], @core.SparseError]
 
 pub fn[T] to_dense(@core.SparseMatrix[T], T) -> Array[Array[T]]
 
+pub fn[T] to_dense_checked(@core.SparseMatrix[T], T) -> Result[Array[Array[T]], @core.SparseError]
+
 pub fn[T : @core.SparseRing] transpose(@core.SparseMatrix[T]) -> @core.SparseMatrix[T]
+
+pub fn[T : @core.SparseRing] transpose_checked(@core.SparseMatrix[T]) -> Result[@core.SparseMatrix[T], @core.SparseError]
 
 pub fn write_csv_matrix(@core.SparseMatrix[Double], String) -> Result[Unit, @core.SparseError]
 

@@ -42,6 +42,9 @@ pub fn csr_to_sell(csr : SparseMatrix[Double], sigma : Int32) -> SellMatrix {
   if sigma <= 0 {
     return sell_empty(rows, sigma)
   }
+  if rows < 0 || !csr_structure_valid(csr) {
+    return sell_empty(if rows < 0 { 0 } else { rows }, sigma)
+  }
 
   let entries : Array[(Int32, Int32)] = []
   for row = 0; row < rows; row = row + 1 {
@@ -116,6 +119,21 @@ pub fn csr_to_sell(csr : SparseMatrix[Double], sigma : Int32) -> SellMatrix {
     rows,
     sigma,
   }
+}
+
+///|
+/// Validates a CSR matrix and `sigma` before converting to Sell-C-sigma.
+///
+/// Returns `Err(DimensionMismatch)` when `sigma <= 0` or the CSR storage is
+/// malformed. Valid inputs produce the same result as `csr_to_sell`.
+pub fn csr_to_sell_checked(
+  csr : SparseMatrix[Double],
+  sigma : Int32,
+) -> Result[SellMatrix, SparseError] {
+  if sigma <= 0 || !csr_structure_valid(csr) {
+    return Err(DimensionMismatch)
+  }
+  Ok(csr_to_sell(csr, sigma))
 }
 
 ///|

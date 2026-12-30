@@ -67,9 +67,12 @@ pub fn[T : Eq] from_dense_checked(
 ///|
 pub fn[T] to_dense(csr : SparseMatrix[T], zero_val : T) -> Array[Array[T]] {
   let rows = csr.row_ptr.length() - 1
+  if rows <= 0 {
+    return []
+  }
   let mut cols = 0
   for idx in csr.col_indices {
-    if idx + 1 > cols {
+    if idx >= 0 && idx + 1 > cols {
       cols = idx + 1
     }
   }
@@ -83,14 +86,44 @@ pub fn[T] to_dense(csr : SparseMatrix[T], zero_val : T) -> Array[Array[T]] {
     dense.push(row)
   }
 
+  let max_entries = if csr.values.length() < csr.col_indices.length() {
+    csr.values.length()
+  } else {
+    csr.col_indices.length()
+  }
   for i = 0; i < rows; i = i + 1 {
-    for k = csr.row_ptr[i]; k < csr.row_ptr[i + 1]; k = k + 1 {
+    let start = if csr.row_ptr[i] > 0 { csr.row_ptr[i] } else { 0 }
+    let mut end = csr.row_ptr[i + 1]
+    if end > max_entries {
+      end = max_entries
+    }
+    for k = start; k < end; k = k + 1 {
       let col = csr.col_indices[k]
+      if col < 0 || col >= cols {
+        continue
+      }
       dense[i][col] = csr.values[k]
     }
   }
 
   dense
+}
+
+///|
+/// Validates CSR storage before expanding it to a dense matrix.
+///
+/// Returns `Err(DimensionMismatch)` for empty storage, mismatched value and
+/// column-index lengths, invalid or non-monotonic `row_ptr` bounds, or negative
+/// column indices. Valid inputs, including empty and rectangular matrices,
+/// produce the same result as `to_dense`.
+pub fn[T] to_dense_checked(
+  csr : SparseMatrix[T],
+  zero_val : T,
+) -> Result[Array[Array[T]], SparseError] {
+  if !csr_structure_valid(csr) {
+    return Err(DimensionMismatch)
+  }
+  Ok(to_dense(csr, zero_val))
 }
 
 ///|
@@ -114,7 +147,7 @@ pub fn[T] cols(csr : SparseMatrix[T]) -> Int32 {
 }
 
 ///|
-fn[T] spmv_input_valid(csr : SparseMatrix[T], x_len : Int32) -> Bool {
+fn[T] csr_structure_valid(csr : SparseMatrix[T]) -> Bool {
   if csr.row_ptr.length() == 0 {
     return false
   }
@@ -132,9 +165,23 @@ fn[T] spmv_input_valid(csr : SparseMatrix[T], x_len : Int32) -> Bool {
       return false
     }
   }
+  for col in csr.col_indices {
+    if col < 0 {
+      return false
+    }
+  }
+  true
+}
+
+///|
+fn[T] spmv_input_valid(csr : SparseMatrix[T], x_len : Int32) -> Bool {
+  if !csr_structure_valid(csr) {
+    return false
+  }
+  let rows = csr.row_ptr.length() - 1
   if x_len == rows {
     for col in csr.col_indices {
-      if col < 0 || col >= x_len {
+      if col >= x_len {
         return false
       }
     }
@@ -145,7 +192,7 @@ fn[T] spmv_input_valid(csr : SparseMatrix[T], x_len : Int32) -> Bool {
   }
   let mut observed_columns : Int32 = 0
   for col in csr.col_indices {
-    if col < 0 || col >= x_len {
+    if col >= x_len {
       return false
     }
     if col + 1 > observed_columns {
@@ -238,14 +285,22 @@ pub fn[T : SparseRing] transpose(csr : SparseMatrix[T]) -> SparseMatrix[T] {
   let rows = csr.row_ptr.length() - 1
   let mut cols = 0
   for idx in csr.col_indices {
-    if idx + 1 > cols {
+    if idx >= 0 && idx + 1 > cols {
       cols = idx + 1
     }
   }
 
+  let max_entries = if csr.values.length() < csr.col_indices.length() {
+    csr.values.length()
+  } else {
+    csr.col_indices.length()
+  }
   let counts = Array::make(cols, 0)
-  for i = 0; i < csr.values.length(); i = i + 1 {
-    counts[csr.col_indices[i]] = counts[csr.col_indices[i]] + 1
+  for i = 0; i < max_entries; i = i + 1 {
+    let col = csr.col_indices[i]
+    if col >= 0 && col < cols {
+      counts[col] = counts[col] + 1
+    }
   }
 
   let t_row_ptr = Array::make(cols + 1, 0)
@@ -258,11 +313,21 @@ pub fn[T : SparseRing] transpose(csr : SparseMatrix[T]) -> SparseMatrix[T] {
   let t_col_indices = Array::make(csr.values.length(), 0)
 
   for i = 0; i < rows; i = i + 1 {
-    for k = csr.row_ptr[i]; k < csr.row_ptr[i + 1]; k = k + 1 {
+    let start = if csr.row_ptr[i] > 0 { csr.row_ptr[i] } else { 0 }
+    let mut end = csr.row_ptr[i + 1]
+    if end > max_entries {
+      end = max_entries
+    }
+    for k = start; k < end; k = k + 1 {
       let col = csr.col_indices[k]
+      if col < 0 || col >= cols {
+        continue
+      }
       let pos = t_row_ptr[col] + next[col]
-      t_values[pos] = csr.values[k]
-      t_col_indices[pos] = i
+      if pos >= 0 && pos < csr.values.length() {
+        t_values[pos] = csr.values[k]
+        t_col_indices[pos] = i
+      }
       next[col] = next[col] + 1
     }
   }
@@ -272,4 +337,20 @@ pub fn[T : SparseRing] transpose(csr : SparseMatrix[T]) -> SparseMatrix[T] {
     col_indices: t_col_indices,
     row_ptr: t_row_ptr,
   }
+}
+
+///|
+/// Validates CSR storage before transposing it.
+///
+/// Returns `Err(DimensionMismatch)` for malformed CSR storage (empty
+/// `row_ptr`, mismatched lengths, non-monotonic row bounds, or negative
+/// columns). Valid inputs, including empty and rectangular matrices, produce
+/// the same result as `transpose`.
+pub fn[T : SparseRing] transpose_checked(
+  csr : SparseMatrix[T],
+) -> Result[SparseMatrix[T], SparseError] {
+  if !csr_structure_valid(csr) {
+    return Err(DimensionMismatch)
+  }
+  Ok(transpose(csr))
 }

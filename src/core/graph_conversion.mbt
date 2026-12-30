@@ -4,7 +4,17 @@ fn graph_conversion_normalized_columns(
   row : Int32,
 ) -> Array[Int32] {
   let entries : Array[(Int32, Double)] = []
-  for k = csr.row_ptr[row]; k < csr.row_ptr[row + 1]; k = k + 1 {
+  let max_entries = if csr.values.length() < csr.col_indices.length() {
+    csr.values.length()
+  } else {
+    csr.col_indices.length()
+  }
+  let start = if csr.row_ptr[row] > 0 { csr.row_ptr[row] } else { 0 }
+  let mut end = csr.row_ptr[row + 1]
+  if end > max_entries {
+    end = max_entries
+  }
+  for k = start; k < end; k = k + 1 {
     let col = csr.col_indices[k]
     if col >= 0 {
       entries.push((col, csr.values[k]))
@@ -34,7 +44,9 @@ fn graph_conversion_normalized_columns(
 ///
 /// Each row contains the destination node indices for its stored non-zero
 /// entries. Duplicate columns are merged, exact zero values are omitted, and
-/// the resulting destination lists are sorted and unique.
+/// the resulting destination lists are sorted and unique. Malformed CSR
+/// storage is tolerated defensively: out-of-range entry positions and negative
+/// column indices are ignored.
 pub fn to_adjacency_list(csr : SparseMatrix[Double]) -> Array[Array[Int32]] {
   if csr.row_ptr.length() == 0 {
     return []
@@ -46,6 +58,21 @@ pub fn to_adjacency_list(csr : SparseMatrix[Double]) -> Array[Array[Int32]] {
     adjacency.push(graph_conversion_normalized_columns(csr, row))
   }
   adjacency
+}
+
+///|
+/// Validates CSR storage before converting it to an adjacency list.
+///
+/// Returns `Err(DimensionMismatch)` for malformed CSR storage. Valid inputs,
+/// including empty and rectangular matrices, produce the same result as
+/// `to_adjacency_list`.
+pub fn to_adjacency_list_checked(
+  csr : SparseMatrix[Double],
+) -> Result[Array[Array[Int32]], SparseError] {
+  if !csr_structure_valid(csr) {
+    return Err(DimensionMismatch)
+  }
+  Ok(to_adjacency_list(csr))
 }
 
 ///|

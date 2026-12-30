@@ -22,6 +22,41 @@ fn bsr_empty(block_size : Int32) -> BSRMatrix {
 }
 
 ///|
+fn bsr_structure_valid(bsr : BSRMatrix) -> Bool {
+  if bsr.block_size <= 0 || bsr.block_row_ptr.length() == 0 {
+    return false
+  }
+  let block_area = bsr.block_size * bsr.block_size
+  if block_area <= 0 {
+    return false
+  }
+  let block_rows = bsr.block_row_ptr.length() - 1
+  if bsr.block_row_ptr[0] != 0 ||
+    bsr.block_row_ptr[block_rows] != bsr.block_col_indices.length() ||
+    bsr.block_col_indices.length() != bsr.blocks.length() {
+    return false
+  }
+  for block_row = 0; block_row < block_rows; block_row = block_row + 1 {
+    let start = bsr.block_row_ptr[block_row]
+    let end = bsr.block_row_ptr[block_row + 1]
+    if start < 0 || end < start || end > bsr.blocks.length() {
+      return false
+    }
+    for block_position = start
+        block_position < end
+        block_position = block_position + 1 {
+      if bsr.blocks[block_position].length() < block_area {
+        return false
+      }
+      if bsr.block_col_indices[block_position] < 0 {
+        return false
+      }
+    }
+  }
+  true
+}
+
+///|
 /// Converts a CSR matrix into fixed-size BSR blocks.
 ///
 /// Nonzeros are grouped by `(row / block_size, col / block_size)`. Missing
@@ -34,6 +69,9 @@ pub fn csr_to_bsr(csr : SparseMatrix[Double], block_size : Int32) -> BSRMatrix {
 
   let rows = csr.row_ptr.length() - 1
   if rows <= 0 {
+    return bsr_empty(block_size)
+  }
+  if !csr_structure_valid(csr) {
     return bsr_empty(block_size)
   }
 
@@ -89,6 +127,21 @@ pub fn csr_to_bsr(csr : SparseMatrix[Double], block_size : Int32) -> BSRMatrix {
 }
 
 ///|
+/// Validates a CSR matrix and block size before building BSR blocks.
+///
+/// Returns `Err(DimensionMismatch)` when `block_size <= 0` or the CSR storage
+/// is malformed. Valid inputs produce the same result as `csr_to_bsr`.
+pub fn csr_to_bsr_checked(
+  csr : SparseMatrix[Double],
+  block_size : Int32,
+) -> Result[BSRMatrix, SparseError] {
+  if block_size <= 0 || !csr_structure_valid(csr) {
+    return Err(DimensionMismatch)
+  }
+  Ok(csr_to_bsr(csr, block_size))
+}
+
+///|
 /// Converts BSR storage back to CSR.
 ///
 /// Every value inside a block is expanded to its original row and column, but
@@ -100,6 +153,10 @@ pub fn bsr_to_csr(bsr : BSRMatrix) -> SparseMatrix[Double] {
   }
 
   let block_size = bsr.block_size
+  let block_area = block_size * block_size
+  if block_area <= 0 {
+    return SparseMatrix::{ values: [], col_indices: [], row_ptr: [0], }
+  }
   let block_rows = bsr.block_row_ptr.length() - 1
   if block_rows < 0 ||
     bsr.block_row_ptr[0] != 0 ||
@@ -109,6 +166,9 @@ pub fn bsr_to_csr(bsr : BSRMatrix) -> SparseMatrix[Double] {
   }
 
   let padded_rows = block_rows * block_size
+  if padded_rows < 0 {
+    return SparseMatrix::{ values: [], col_indices: [], row_ptr: [0], }
+  }
   let row_values : Array[Array[Double]] = []
   let row_cols : Array[Array[Int32]] = []
   for _row = 0; _row < padded_rows; _row = _row + 1 {
@@ -116,7 +176,6 @@ pub fn bsr_to_csr(bsr : BSRMatrix) -> SparseMatrix[Double] {
     row_cols.push([])
   }
 
-  let block_area = block_size * block_size
   for block_row = 0; block_row < block_rows; block_row = block_row + 1 {
     let start = bsr.block_row_ptr[block_row]
     let end = bsr.block_row_ptr[block_row + 1]
@@ -131,6 +190,9 @@ pub fn bsr_to_csr(bsr : BSRMatrix) -> SparseMatrix[Double] {
         return SparseMatrix::{ values: [], col_indices: [], row_ptr: [0], }
       }
       let block_col = bsr.block_col_indices[block_position]
+      if block_col < 0 {
+        return SparseMatrix::{ values: [], col_indices: [], row_ptr: [0], }
+      }
       for local_row = 0; local_row < block_size; local_row = local_row + 1 {
         let row = block_row * block_size + local_row
         for local_col = 0; local_col < block_size; local_col = local_col + 1 {
@@ -168,4 +230,20 @@ pub fn bsr_to_csr(bsr : BSRMatrix) -> SparseMatrix[Double] {
   }
 
   SparseMatrix::{ values, col_indices, row_ptr, }
+}
+
+///|
+/// Validates BSR storage before expanding it to CSR.
+///
+/// Returns `Err(DimensionMismatch)` for non-positive block sizes, empty or
+/// non-monotonic `block_row_ptr`, mismatched block metadata lengths, undersized
+/// blocks, or negative block column indices. Valid inputs produce the same
+/// result as `bsr_to_csr`.
+pub fn bsr_to_csr_checked(
+  bsr : BSRMatrix,
+) -> Result[SparseMatrix[Double], SparseError] {
+  if !bsr_structure_valid(bsr) {
+    return Err(DimensionMismatch)
+  }
+  Ok(bsr_to_csr(bsr))
 }
