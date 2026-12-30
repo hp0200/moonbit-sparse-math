@@ -123,8 +123,8 @@ match matrix {
 - **SpGEMM 与基础算子**：SPA SpGEMM 复用定长累加器与 `touched` 标记，避免逐行动态分配；基础算子包含加法、标量缩放、Hadamard 积、`A * diag(d)` 列缩放与行切片。
 - **直接法求解引擎**：消去树、符号 Cholesky（含 fill-in 预测）、数值 Cholesky、前代 / 回代与 `cholesky_solve`；非正主元、非有限中间值和结构奇异均返回错误而非产生 NaN。
 - **对称不定 LDL^T**：`ldlt_factor` / `ldlt_solve` 采用完全对称主元与 1x1 / 2x2 块主元处理对称不定矩阵，零主元、非有限、非对称与维度错误均安全返回 `Err`；`LDLTSolver` 复用 `LinearSolver` 抽象。
-- **迭代法求解引擎**：CG、Jacobi 预条件 PCG 与重启 GMRES；支持相对残差容差、重启维度与最大迭代数；结构奇异矩阵在求解开始前被 Hopcroft-Karp 门禁拒绝。
-- **稀疏特征值求解**：`lanczos_eigen` 在对称稀疏矩阵上求前 `k` 个极端特征对，`arnoldi_eigen` 通过 Arnoldi 投影与 Hessenberg QR 给出非对称矩阵的 Ritz 值近似。
+- **迭代法求解引擎**：CG、Jacobi 预条件 PCG 与重启 GMRES；支持相对残差容差、重启维度与最大迭代数；结构奇异矩阵在求解开始前被 Hopcroft-Karp 门禁拒绝。默认 PCG 路径（`PCGSolver::new/default`、legacy `pcg_solve`、`pcg_solve_typed`）固定使用 Jacobi 预条件；自定义预条件器仅通过显式入口（如 `PCGSolver::with_preconditioner`、`pcg_solve_typed_with_preconditioner`）生效（S-02）。
+- **稀疏特征值求解**：`lanczos_eigen` 在对称稀疏矩阵上求前 `k` 个极端特征对，`arnoldi_eigen` 通过 Arnoldi 投影与 Hessenberg QR 给出非对称矩阵的 Ritz 值近似；非对称 Arnoldi Ritz 值仅提供显式残差与收敛诊断，不提供额外误差保证 API（L-04）。
 - **双轨制求解 API**：专家模式通过 `SolverConfig` 与 `solve` 返回包含算法名、迭代次数、残差和诊断信息的 `SolverReport`，按矩阵性质自动路由 Cholesky / PCG / GMRES；便捷模式通过 `quick_solve` 自动转换格式并返回 `Result`，显式传播求解错误。
 - **结构秩与前置门禁**：`structural_rank` 以行—列二分图最大匹配计算结构秩，`is_structurally_singular` 用于 CG / GMRES / Cholesky 的安全前置检查。
 - **排序与图计算**：RCM 按连通分量、节点度和索引确定性排序，`apply_ordering` 应用置换并规范化 CSR；CSR 与有向图邻接表双向互转，支持自环、孤立节点与重复边合并。

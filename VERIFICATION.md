@@ -53,7 +53,7 @@ Harness 的 130 个组合来自 13 个确定性语料（`random_sparse`、`diago
 | C3 重排序置换正确性 | `permute` | `unknown / runtime-only` | `contract_assert` 运行时断言；已对齐 `apply_ordering` 归一化 nnz 语义（<= 输入 nnz） |
 | C4 RCM 带宽不增 | `rcm` | `unknown / runtime-only` | 运行时断言；内部调用 `permute`，继承 C3 归一化 nnz 语义 |
 | C5 对称诊断无假阳性 | `is_symmetric` | `unknown / runtime-only` | 返回 `true` 后按与 `@algebra.is_symmetric` 相同的全局容差口径逐存储项运行时复核；已对齐容差口径（诊断 true 时不再 panic）；未对生产存储自动证明 |
-| C6 PCG 前置/后置条件 | `pcg` | `unknown / runtime-only` | 参数/数值/迭代失败返回 `Err(String)`，仅成功路径运行时断言；A-03 panic/Err 混合语义仅文档对齐；浮点模型超出证明后端 |
+| C6 PCG 前置/后置条件 | `pcg` | `unknown / runtime-only` | 参数/数值/迭代失败返回 `Err(String)`，仅成功路径运行时断言；独立 `pcg` 为 Jacobi-only（A-02，未接入自定义预条件器）；A-03 panic/Err 混合语义仅文档对齐；浮点模型超出证明后端 |
 | P1 恒等排列证书 | `proof_identity_permutation` | `proven` | `FixedArray<Int32>` 独立模型，1 个目标；非生产 CSR 证明 |
 | P2 带宽非负证书 | `proof_bandwidth_nonnegative` | `proven` | `FixedArray<Int32>` 独立模型，1 个目标；非生产 CSR 证明 |
 | P3 恒等重排保值证书 | `proof_apply_identity` | `proven` | `FixedArray<Int32>` 独立模型，1 个目标；非生产 CSR 证明 |
@@ -143,6 +143,13 @@ C1–C5 的生产实现使用 panic 型 `contract_assert` 检查运行时语义�
 7. **Harness 语料有限**：small/medium 各 13 类生成矩阵、固定 seed 42；不能替代真实工业矩阵集或随机长时间性质测试。
 8. **CI 已覆盖证明、Harness 与变异测试，但仍是单平台、单进程流程**：GitHub Actions 现会执行 `moon prove src/contracts_proof`、small/medium Harness 与 70 个变异体，并上传带 commit SHA 的报告 artifact；尚未覆盖其他平台矩阵、并发执行或浏览器运行时差异。
 9. **全仓格式检查存在历史漂移**：仓库既有文件（如 `harness/runner/main.mbt`、`src/wasm/demo_wasm.mbt`）仍会被当前格式化器报告差异，其中包含无关的 `Int`/`Int32` 重写建议。CI 会展示漂移文件数与清单但不阻塞；清理工作由 #44 统一跟踪。
+10. **Backlog 边界（仅文档说明，A-02 / S-02 / L-04）**：`src/contracts.mbt::pcg`
+    仍为独立的 Jacobi-only 实现（固定对角逆预条件，未接入自定义预条件器，A-02）；
+    默认 `PCGSolver::new/default`、legacy `pcg_solve`、`pcg_solve_typed` 固定走
+    Jacobi，自定义预条件器仅通过显式入口生效（S-02）；非对称 Arnoldi Ritz 值
+    仅提供显式 Ritz 残差 `||A u - theta u||_2` 与收敛诊断，不提供额外误差保证
+    API（L-04）。本次只同步文档与 API 注释，不改算法、公开签名、默认行为或
+    测试门槛。
 
 ## 6. 复现命令
 

@@ -9,6 +9,10 @@
 - **A-03 混合错误语义（仅文档/状态表对齐）**：C1–C5 的 panic 与 C6 的 `Err(String)`
   混合存在，调用方无法统一按 `Result` 处理；将 panic 统一改为 `Result` 属于公开语义/
   breaking 设计，记录为 Backlog，本次不改变 panic 机制或 C6 返回行为。
+- **Backlog 边界（A-02 / S-02 / L-04，仅文档说明）**：`src/contracts.mbt::pcg`
+  仍为 Jacobi-only 独立实现；默认 PCG 入口仍固定走 Jacobi；非对称 Arnoldi
+  Ritz 值仅提供显式残差诊断，不提供额外误差保证 API。详见下文
+  “Backlog 边界说明（A-02 / S-02 / L-04）”。
 - **独立模型证书**（`src/contracts_proof/`）：由 `moon prove` 验证的 4 条 proof
   goals；仅建模 `FixedArray<Int32>` / `Int32`，不能等同于生产 `SparseMatrix` /
   CSR 实现已被机器证明。
@@ -46,7 +50,7 @@
 | C3 重排序置换正确性 | `src/contracts.mbt::permute` | `perm.length() == rows` 且 `is_permutation(perm)` | 行数、列数保持；归一化后 `contract_nnz(result) <= nnz`（去重/合并/去零可使 nnz 减少） | `unknown / runtime-only` | 前置条件与后置条件均为 `contract_assert`；已对齐 `@core.apply_ordering` 归一化 nnz 语义（见下）；图排列不变量未自动证明 |
 | C4 RCM 带宽不增 | `src/contracts.mbt::rcm` | 输入矩阵对称（`@algebra.is_symmetric`，失败时 panic） | 返回值为排列，且 `bandwidth(permute(m, result)) <= bandwidth(m)` | `unknown / runtime-only` | 运行时断言覆盖完整后置条件；内部调用 `permute`，继承 C3 归一化 nnz 语义（`<= 输入 nnz`）；需 `Array` 级图不变量证明 |
 | C5 对称诊断无假阳性 | `src/contracts.mbt::is_symmetric` | 无 | 返回 `true` 时按 `@algebra.is_symmetric` 相同的全局容差口径（全矩阵最大存储幅值 `* 1e-12`）对存储项逐项复核镜像值 | `unknown / runtime-only` | 返回 `true` 后使用全局容差逐存储项运行时复核；已对齐 `@algebra.is_symmetric` 容差口径，诊断返回 `true` 时不再 panic；诊断数值策略未改变；尚未对生产存储或浮点容差语义自动证明 |
-| C6 PCG 前置/后置条件 | `src/contracts.mbt::pcg` | SPD、`b.length() == a.rows`、`x0.length() == a.rows`、对角正性、`spmv` 可用 | 成功返回 `Ok` 时 `iterations <= MAX_ITERATIONS` 且 `residual_norm >= 0.0`；失败返回 `Err(String)` | `unknown / runtime-only` | 独立 PCG 实现；维度/SPD/对角/`spmv`/方向/迭代上限失败返回 `Err`，成功返回路径执行 2 条 `contract_assert`；浮点迭代语义超出证明后端模型 |
+| C6 PCG 前置/后置条件 | `src/contracts.mbt::pcg` | SPD、`b.length() == a.rows`、`x0.length() == a.rows`、对角正性、`spmv` 可用 | 成功返回 `Ok` 时 `iterations <= MAX_ITERATIONS` 且 `residual_norm >= 0.0`；失败返回 `Err(String)` | `unknown / runtime-only` | 独立 PCG 实现（A-02：固定对角逆预条件、Jacobi-only，未接入自定义预条件器）；维度/SPD/对角/`spmv`/方向/迭代上限失败返回 `Err`，成功返回路径执行 2 条 `contract_assert`；浮点迭代语义超出证明后端模型 |
 | P1 恒等排列证书 | `src/contracts_proof::proof_identity_permutation` | `0 <= n` | 返回长度 `n` 且包含 `0..n-1` 的排列（`proof_identity_permutation_post`） | `proven` | `FixedArray<Int32>` 独立模型；由 1 个 Why3/SMT 目标证明；不等于生产 `Array` CSR 已证明 |
 | P2 带宽非负证书 | `src/contracts_proof::proof_bandwidth_nonnegative` | 无 | `0 <= result` | `proven` | `FixedArray<Int32>` 独立模型；由 1 个 Why3/SMT 目标证明；非生产 `bandwidth` 函数证明 |
 | P3 恒等重排保值证书 | `src/contracts_proof::proof_apply_identity` | 无 | 返回数组长度和逐元素值与原数组一致（`proof_same_values`） | `proven` | `FixedArray<Int32>` 独立模型；由 1 个 Why3/SMT 目标证明；非生产 `permute` 证明 |
@@ -175,6 +179,29 @@ Z3PATH=/usr/bin/z3 moon prove src/contracts_proof
    - `test/contracts_test.mbt` 已补充 130×130 大尺度矩阵（全局容差通过）与正常/边界
      非对称矩阵（诊断返回 `false`）回归测试；`@algebra.is_symmetric` 的数值策略与公开
      行为未改变，C5 仍为 `unknown / runtime-only`。
+
+## Backlog 边界说明（A-02 / S-02 / L-04）
+
+本节只同步当前代码实际行为与文档/状态边界，不改变算法、公开签名、默认行为或 API。
+
+- **A-02（contracts 独立 `pcg`）**：`src/contracts.mbt::pcg` 仍为独立 PCG
+  实现，固定使用对角逆预条件（`diagonal_inverse`），是 Jacobi-only 路径；
+  该函数不接收 `Preconditioner`，尚未接入自定义预条件器，与
+  `src/solvers/solver.mbt` 的显式预条件器入口不是同一条路径。
+- **S-02（默认 PCG 路径）**：`PCGSolver::new` / `PCGSolver::default`、legacy
+  `pcg_solve` 与 `pcg_solve_typed` 仍固定走 Jacobi 对角预条件；
+  `PCGSolver::new/default` 创建的对象仅在调用方显式使用
+  `PCGSolver::with_preconditioner` 时携带自定义预条件器。自定义预条件器仅通过
+  显式入口 `PCGSolver::with_preconditioner`、`pcg_solve_typed_with_preconditioner`
+  或 `pcg_solve_preconditioned_with_iterations` 生效。
+- **L-04（非对称 Arnoldi Ritz 值）**：`arnoldi_eigen` / `arnoldi_eigen_with_residuals`
+  返回的非对称 Ritz 值是 Galerkin 近似；`ArnoldiRitzValue` 的 `residual_norm`
+  是显式计算的 `||A u - theta u||_2`，`converged` 仅表示是否满足给定残差阈值。
+  该残差诊断不构成特征值/特征向量误差的额外保证，缺陷或高度非正规矩阵上
+  精度可能低于残差暗示；本次不新增任何误差保证 API，仅明确该近似精度边界。
+
+上述三项仅做文档与公开 API doc comment 对齐，不修改生产算法逻辑、默认路径、
+公开签名或测试期望；A-03、D-01~D-04、L-01~L-03、M-01 等其他 Backlog 项不在本次范围。
 
 ## 复现命令
 

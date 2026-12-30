@@ -1006,6 +1006,14 @@ pub(all) struct LanczosEigenpair {
 
 ///|
 /// Arnoldi Ritz value with explicit Ritz residual norm and convergence state.
+///
+/// `residual_norm` is the explicitly computed `||A u - theta u||_2` for the
+/// corresponding Ritz vector `u`, and `converged` only reports whether that
+/// residual satisfies the requested tolerance criterion. For non-symmetric
+/// matrices these are Galerkin approximations: the residual is a diagnostic,
+/// not a guaranteed bound on eigenvalue error, especially for defective or
+/// highly non-normal matrices. No additional eigenvalue/eigenvector error
+/// guarantee API is provided.
 pub(all) struct ArnoldiRitzValue {
   value : @algebra.Complex
   residual_norm : Double
@@ -1666,9 +1674,11 @@ fn eigen_arnoldi_ritz_residual(
 /// marked converged when that residual is at most
 /// `tol * max(max_abs_entry(A), 1)`. Non-symmetric Ritz values are Galerkin
 /// approximations: accuracy is bounded by this residual and may be lower for
-/// defective or highly non-normal matrices. When the basis is exhausted before
-/// the residual criterion is met, `converged` is false; `arnoldi_eigen`
-/// returns `NotConverged`.
+/// defective or highly non-normal matrices. The residual norm is a Ritz
+/// residual diagnostic, not a guaranteed bound on eigenvalue error; no
+/// additional accuracy/error-guarantee API is provided. When the basis is
+/// exhausted before the residual criterion is met, `converged` is false;
+/// `arnoldi_eigen` returns `NotConverged`.
 pub fn arnoldi_eigen_with_residuals(
   a : @core.SparseMatrix[Double],
   k : Int32,
@@ -1688,7 +1698,10 @@ pub fn arnoldi_eigen_with_residuals(
 /// magnitude. Each Ritz value must satisfy the explicit residual criterion
 /// `||A u - theta u||_2 <= tol * max(max_abs_entry(A), 1)`; otherwise
 /// `NotConverged` is returned. Use `arnoldi_eigen_with_residuals` to inspect
-/// residual norms and per-value convergence flags.
+/// residual norms and per-value convergence flags. Non-symmetric Ritz values
+/// are Galerkin approximations and the residual norm is a diagnostic rather
+/// than a guaranteed eigenvalue error bound; no additional error guarantee API
+/// is provided.
 pub fn arnoldi_eigen(
   a : @core.SparseMatrix[Double],
   k : Int32,

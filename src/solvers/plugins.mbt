@@ -9,6 +9,11 @@ const PLUGINS_DEFAULT_GMRES_RESTART : Int32 = 32
 
 ///|
 /// Configurable PCG solver plugin.
+///
+/// `PCGSolver::new` and `PCGSolver::default` keep the legacy Jacobi-only
+/// default path and install no custom preconditioner. A custom preconditioner
+/// is enabled only by constructing the solver through
+/// `PCGSolver::with_preconditioner`.
 pub struct PCGSolver {
   tol : Double
   max_iter : Int32
@@ -16,11 +21,16 @@ pub struct PCGSolver {
 }
 
 ///|
+/// Creates a PCG solver using the legacy Jacobi preconditioner (no custom
+/// preconditioner is installed; use `PCGSolver::with_preconditioner` for a
+/// custom preconditioner).
 pub fn PCGSolver::new(tol : Double, max_iter : Int32) -> PCGSolver {
   PCGSolver::{ tol, max_iter, precond: None, }
 }
 
 ///|
+/// Default PCG solver with the legacy Jacobi preconditioner and default
+/// tolerance/iteration settings; no custom preconditioner is installed.
 pub fn PCGSolver::default() -> PCGSolver {
   PCGSolver::new(PLUGINS_DEFAULT_TOL, PLUGINS_DEFAULT_MAX_ITER)
 }
@@ -29,7 +39,9 @@ pub fn PCGSolver::default() -> PCGSolver {
 /// Creates a PCG solver that applies the supplied preconditioner on each
 /// iteration. Passing `JacobiPreconditioner` or `ILU0Preconditioner` selects
 /// that preconditioner, while `PCGSolver::new` and `PCGSolver::default` keep
-/// the legacy Jacobi behavior.
+/// the legacy Jacobi behavior. This explicit constructor is the only
+/// `PCGSolver` constructor that installs a custom preconditioner; the legacy
+/// functions `pcg_solve` and `pcg_solve_typed` remain Jacobi-only.
 pub fn PCGSolver::with_preconditioner(
   tol : Double,
   max_iter : Int32,
