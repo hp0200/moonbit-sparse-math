@@ -1,14 +1,14 @@
 {
   "label": "final",
-  "generated_at": "2026-12-30T09:50:45.244129+00:00",
+  "generated_at": "2026-12-30T14:37:22.510059+00:00",
   "started_at": "2026-12-30T09:17:27.328352+00:00",
   "command": "moon test",
   "baseline": {
     "skipped": false,
     "exit_code": 0,
-    "duration": "7015ms",
+    "duration": "5719ms",
     "passed": true,
-    "output_tail": "=== 医院病区 SIR 传播模拟 ===\n初始感染分布: [1, 0, 0, 0]\n第 1 天模拟完成\n第 2 天模拟完成\n第 3 天模拟完成\n第 4 天模拟完成\n第 5 天模拟完成\nFinal PageRank after 20 iterations: [0.38777626659975784, 0.21479839439841172, 0.3973865794707458]\nILU(0) PCG: iterations=1, residual=7.108895957933346e-15; Jacobi PCG: iterations=8, residual=1.5209650241082524e-14\n=== 医疗病区患者流转稀疏矩阵示例 ===\n本次模拟包含 4 个病区。\n矩阵健康度诊断结果：健康：矩阵对角占优，病区流转网络具有稳定收敛趋势。\n当前患者分布：\n心内科：120 人\n呼吸科：80 人\n康复科：60 人\n急诊观察区：40 人\n下一轮病区患者预测：\n心内科：109 人\n呼吸科：80 人\n康复科：64 人\n急诊观察区：52 人\nPCG 线性方程组求解成功，解向量如下：\nx[0] = 0.2222222222222222\nx[1] = 0.11111111111111113\nx[2] = 1.4444444444444444\n=== 示例执行结束 ===\n=========== 医疗稀疏矩阵演示 ===========\n1. 原始数据已输入 (4x4矩阵)\n2. 数据已极限压缩为 CSR 格式！\n提取出的非零数值: [5, 1, 1, 6, 2, 2, 7, 1, 1, 8]\n对应的列索引: [0, 1, 0, 1, 2, 1, 2, 3, 2, 3]\n3. 智能诊断结果: Good\n4. 今天的各病区人数: [10, 20, 30, 40]\n   第二天的预测人数: [70, 190, 290, 350]\n========================================\nTotal tests: 282, passed: 282, failed: 0.\n"
+    "output_tail": "=== 医院病区 SIR 传播模拟 ===\n初始感染分布: [1, 0, 0, 0]\n第 1 天模拟完成\n第 2 天模拟完成\n第 3 天模拟完成\n第 4 天模拟完成\n第 5 天模拟完成\nFinal PageRank after 20 iterations: [0.38777626659975784, 0.21479839439841172, 0.3973865794707458]\nILU(0) PCG: iterations=1, residual=7.108895957933346e-15; Jacobi PCG: iterations=8, residual=1.5209650241082524e-14\n=== 医疗病区患者流转稀疏矩阵示例 ===\n本次模拟包含 4 个病区。\n矩阵健康度诊断结果：健康：矩阵对角占优，病区流转网络具有稳定收敛趋势。\n当前患者分布：\n心内科：120 人\n呼吸科：80 人\n康复科：60 人\n急诊观察区：40 人\n下一轮病区患者预测：\n心内科：109 人\n呼吸科：80 人\n康复科：64 人\n急诊观察区：52 人\nPCG 线性方程组求解成功，解向量如下：\nx[0] = 0.2222222222222222\nx[1] = 0.11111111111111113\nx[2] = 1.4444444444444444\n=== 示例执行结束 ===\n=========== 医疗稀疏矩阵演示 ===========\n1. 原始数据已输入 (4x4矩阵)\n2. 数据已极限压缩为 CSR 格式！\n提取出的非零数值: [5, 1, 1, 6, 2, 2, 7, 1, 1, 8]\n对应的列索引: [0, 1, 0, 1, 2, 1, 2, 3, 2, 3]\n3. 智能诊断结果: Good\n4. 今天的各病区人数: [10, 20, 30, 40]\n   第二天的预测人数: [70, 190, 290, 350]\n========================================\nTotal tests: 289, passed: 289, failed: 0.\n"
   },
   "total": 70,
   "killed": 70,
@@ -126,14 +126,14 @@
       "operator": "arithmetic",
       "operator_label": "算术",
       "mutation": "+ -> -",
-      "line": 46,
+      "line": 47,
       "original": "acc[b_col] = acc[b_col] + a_value * b.values[b_pos]",
       "mutated": "acc[b_col] = acc[b_col] - a_value * b.values[b_pos]",
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "25000ms",
-      "output_tail": " harness small corpus has no failures\") failed: test/property_harness_test.mbt:8:3-8:30@hp0200/moonbit-sparse-math FAILED: `22 != 0`\ndiff:\n-22 +0\n[hp0200/moonbit-sparse-math] test test/fuzzing_test.mbt:28 (\"fuzzing sparse matmul against brute force\") failed: test/fuzzing_test.mbt:78:5-78:53@hp0200/moonbit-sparse-math FAILED: `[[2]] != [[-2]]`\ndiff:\n-[[2]] +[[-2]]\n[hp0200/moonbit-sparse-math] test test/core_test.mbt:175 (\"spgemm matmul basic\") failed: test/core_test.mbt:184:3-184:56@hp0200/moonbit-sparse-math FAILED: `[[-14, -12], [-15, -18]] != [[14, 12], [15, 18]]`\ndiff:\n-[[-14, -12], [-15, -18]] +[[14, 12], [15, 18]]\n[hp0200/moonbit-sparse-math] test test/core_test.mbt:188 (\"spgemm cancellation to zero\") failed: test/core_test.mbt:196:3-196:42@hp0200/moonbit-sparse-math FAILED: `[-1, 1, -1] != [1, -1, 1]`\ndiff:\n-[-1, 1, -1] +[1, -1, 1]\n[hp0200/moonbit-sparse-math] test test/arithmetic_test.mbt:201 (\"SpGEMM behavior unchanged with local arithmetic layer\") failed: test/arithmetic_test.mbt:209:3-209:49@hp0200/moonbit-sparse-math FAILED: `[[-14, -12], [-15, -18]] != [[14, 12], [15, 18]]`\ndiff:\n-[[-14, -12], [-15, -18]] +[[14, 12], [15, 18]]\nTotal tests: 282, passed: 272, failed: 10.\n"
+      "duration": "4532ms",
+      "output_tail": " harness small corpus has no failures\") failed: test/property_harness_test.mbt:8:3-8:30@hp0200/moonbit-sparse-math FAILED: `22 != 0`\ndiff:\n-22 +0\n[hp0200/moonbit-sparse-math] test test/fuzzing_test.mbt:28 (\"fuzzing sparse matmul against brute force\") failed: test/fuzzing_test.mbt:78:5-78:53@hp0200/moonbit-sparse-math FAILED: `[[2]] != [[-2]]`\ndiff:\n-[[2]] +[[-2]]\n[hp0200/moonbit-sparse-math] test test/core_test.mbt:175 (\"spgemm matmul basic\") failed: test/core_test.mbt:184:3-184:56@hp0200/moonbit-sparse-math FAILED: `[[-14, -12], [-15, -18]] != [[14, 12], [15, 18]]`\ndiff:\n-[[-14, -12], [-15, -18]] +[[14, 12], [15, 18]]\n[hp0200/moonbit-sparse-math] test test/core_test.mbt:188 (\"spgemm cancellation to zero\") failed: test/core_test.mbt:196:3-196:42@hp0200/moonbit-sparse-math FAILED: `[-1, 1, -1] != [1, -1, 1]`\ndiff:\n-[-1, 1, -1] +[1, -1, 1]\n[hp0200/moonbit-sparse-math] test test/arithmetic_test.mbt:201 (\"SpGEMM behavior unchanged with local arithmetic layer\") failed: test/arithmetic_test.mbt:209:3-209:49@hp0200/moonbit-sparse-math FAILED: `[[-14, -12], [-15, -18]] != [[14, 12], [15, 18]]`\ndiff:\n-[[-14, -12], [-15, -18]] +[[14, 12], [15, 18]]\nTotal tests: 289, passed: 279, failed: 10.\n"
     },
     {
       "id": "arith-02",
@@ -141,14 +141,14 @@
       "operator": "arithmetic",
       "operator_label": "算术",
       "mutation": "* -> /",
-      "line": 46,
+      "line": 47,
       "original": "acc[b_col] = acc[b_col] + a_value * b.values[b_pos]",
       "mutated": "acc[b_col] = acc[b_col] + a_value / b.values[b_pos]",
       "status": "killed",
       "failure_kind": "build_failure",
       "exit_code": 1,
-      "duration": "219ms",
-      "output_tail": "Error: [4018]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\src\\ops\\spgemm.mbt:46:43 ]\n    │\n 46 │         acc[b_col] = acc[b_col] + a_value / b.values[b_pos]\n    │                                           ┬  \n    │                                           ╰── Type T does not implement trait Div: Div is missing from its declaration\n────╯\n"
+      "duration": "234ms",
+      "output_tail": "Error: [4018]\n    ╭─[ C:\\Users\\hp\\Desktop\\moonbit-sparse-math\\src\\ops\\spgemm.mbt:47:43 ]\n    │\n 47 │         acc[b_col] = acc[b_col] + a_value / b.values[b_pos]\n    │                                           ┬  \n    │                                           ╰── Type T does not implement trait Div: Div is missing from its declaration\n────╯\n"
     },
     {
       "id": "arith-03",
@@ -216,14 +216,14 @@
       "operator": "relational",
       "operator_label": "关系",
       "mutation": "!= -> ==",
-      "line": 53,
+      "line": 57,
       "original": "if value != @core.Zero::zero() {",
       "mutated": "if value == @core.Zero::zero() {",
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "26735ms",
-      "output_tail": "8]\n[hp0200/moonbit-sparse-math] test test/property_harness_test.mbt:2 (\"property harness small corpus has no failures\") failed: test/property_harness_test.mbt:8:3-8:30@hp0200/moonbit-sparse-math FAILED: `22 != 0`\ndiff:\n-22 +0\n[hp0200/moonbit-sparse-math] test test/fuzzing_test.mbt:28 (\"fuzzing sparse matmul against brute force\") failed: test/fuzzing_test.mbt:78:5-78:53@hp0200/moonbit-sparse-math FAILED: `[[0]] != [[-2]]`\ndiff:\n-[[0]] +[[-2]]\n[hp0200/moonbit-sparse-math] test test/core_test.mbt:175 (\"spgemm matmul basic\") failed: test/core_test.mbt:184:3-184:56@hp0200/moonbit-sparse-math FAILED: `[[], []] != [[14, 12], [15, 18]]`\ndiff:\n-[[], []] +[[14, 12], [15, 18]]\n[hp0200/moonbit-sparse-math] test test/core_test.mbt:188 (\"spgemm cancellation to zero\") failed: test/core_test.mbt:196:3-196:42@hp0200/moonbit-sparse-math FAILED: `[0] != [1, -1, 1]`\ndiff:\n-[0] +[1, -1, 1]\n[hp0200/moonbit-sparse-math] test test/arithmetic_test.mbt:201 (\"SpGEMM behavior unchanged with local arithmetic layer\") failed: test/arithmetic_test.mbt:209:3-209:49@hp0200/moonbit-sparse-math FAILED: `[[], []] != [[14, 12], [15, 18]]`\ndiff:\n-[[], []] +[[14, 12], [15, 18]]\nTotal tests: 282, passed: 271, failed: 11.\n"
+      "duration": "4422ms",
+      "output_tail": "8]\n[hp0200/moonbit-sparse-math] test test/property_harness_test.mbt:2 (\"property harness small corpus has no failures\") failed: test/property_harness_test.mbt:8:3-8:30@hp0200/moonbit-sparse-math FAILED: `22 != 0`\ndiff:\n-22 +0\n[hp0200/moonbit-sparse-math] test test/fuzzing_test.mbt:28 (\"fuzzing sparse matmul against brute force\") failed: test/fuzzing_test.mbt:78:5-78:53@hp0200/moonbit-sparse-math FAILED: `[[0]] != [[-2]]`\ndiff:\n-[[0]] +[[-2]]\n[hp0200/moonbit-sparse-math] test test/core_test.mbt:175 (\"spgemm matmul basic\") failed: test/core_test.mbt:184:3-184:56@hp0200/moonbit-sparse-math FAILED: `[[], []] != [[14, 12], [15, 18]]`\ndiff:\n-[[], []] +[[14, 12], [15, 18]]\n[hp0200/moonbit-sparse-math] test test/core_test.mbt:188 (\"spgemm cancellation to zero\") failed: test/core_test.mbt:196:3-196:42@hp0200/moonbit-sparse-math FAILED: `[0] != [1, -1, 1]`\ndiff:\n-[0] +[1, -1, 1]\n[hp0200/moonbit-sparse-math] test test/arithmetic_test.mbt:201 (\"SpGEMM behavior unchanged with local arithmetic layer\") failed: test/arithmetic_test.mbt:209:3-209:49@hp0200/moonbit-sparse-math FAILED: `[[], []] != [[14, 12], [15, 18]]`\ndiff:\n-[[], []] +[[14, 12], [15, 18]]\nTotal tests: 289, passed: 278, failed: 11.\n"
     },
     {
       "id": "rel-02",
@@ -312,8 +312,8 @@
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "28093ms",
-      "output_tail": "rse-math/src/ops.matmul[Double] (wasm://wasm/005b1f2a:wasm-function[1999]:0x7db88)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.__test_61726974686d657469635f746573742e6d6274_7 (wasm://wasm/005b1f2a:wasm-function[2572]:0x83e15)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.__test_61726974686d657469635f746573742e6d6274_7.dyncall (wasm://wasm/005b1f2a:wasm-function[2515]:0x82d9a)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_catch_error (wasm://wasm/005b1f2a:wasm-function[2559]:0x83787)\n    at impl @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver for @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver_Internal_No_Args with run_test (wasm://wasm/005b1f2a:wasm-function[2557]:0x83738)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_do_execute (wasm://wasm/005b1f2a:wasm-function[2549]:0x83000)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_execute (wasm://wasm/005b1f2a:wasm-function[2548]:0x82eed)\n    at moonbit_test_driver_internal_execute (wasm://wasm/005b1f2a:wasm-function[2547]:0x82ecd)\nTotal tests: 282, passed: 268, failed: 14.\n"
+      "duration": "4531ms",
+      "output_tail": "rse-math/src/ops.matmul[Double] (wasm://wasm/005d5a36:wasm-function[2002]:0x7ef1e)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.__test_61726974686d657469635f746573742e6d6274_7 (wasm://wasm/005d5a36:wasm-function[2596]:0x854d3)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.__test_61726974686d657469635f746573742e6d6274_7.dyncall (wasm://wasm/005d5a36:wasm-function[2537]:0x84446)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_catch_error (wasm://wasm/005d5a36:wasm-function[2583]:0x84e45)\n    at impl @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver for @hp0200/moonbit-sparse-math/test_blackbox_test.MoonBit_Test_Driver_Internal_No_Args with run_test (wasm://wasm/005d5a36:wasm-function[2581]:0x84df6)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_do_execute (wasm://wasm/005d5a36:wasm-function[2573]:0x846be)\n    at @hp0200/moonbit-sparse-math/test_blackbox_test.moonbit_test_driver_internal_execute (wasm://wasm/005d5a36:wasm-function[2572]:0x845ab)\n    at moonbit_test_driver_internal_execute (wasm://wasm/005d5a36:wasm-function[2571]:0x8458b)\nTotal tests: 289, passed: 275, failed: 14.\n"
     },
     {
       "id": "bound-02",
@@ -396,14 +396,14 @@
       "operator": "accumulation",
       "operator_label": "累加",
       "mutation": "acc = acc + x -> acc = x",
-      "line": 46,
+      "line": 47,
       "original": "acc[b_col] = acc[b_col] + a_value * b.values[b_pos]",
       "mutated": "acc[b_col] = a_value * b.values[b_pos]",
       "status": "killed",
       "failure_kind": "test_failure",
       "exit_code": 2,
-      "duration": "25032ms",
-      "output_tail": " test test/property_harness_test.mbt:2 (\"property harness small corpus has no failures\") failed: test/property_harness_test.mbt:8:3-8:30@hp0200/moonbit-sparse-math FAILED: `11 != 0`\ndiff:\n-11 +0\n[hp0200/moonbit-sparse-math] test test/fuzzing_test.mbt:28 (\"fuzzing sparse matmul against brute force\") failed: test/fuzzing_test.mbt:78:5-78:53@hp0200/moonbit-sparse-math FAILED: `[[2]] != [[0]]`\ndiff:\n-[[2]] +[[0]]\n[hp0200/moonbit-sparse-math] test test/core_test.mbt:175 (\"spgemm matmul basic\") failed: test/core_test.mbt:184:3-184:56@hp0200/moonbit-sparse-math FAILED: `[[10, 12], [15, 18]] != [[14, 12], [15, 18]]`\ndiff:\n[[-10 +14, 12], [15, 18]]\n[hp0200/moonbit-sparse-math] test test/core_test.mbt:188 (\"spgemm cancellation to zero\") failed: test/core_test.mbt:196:3-196:42@hp0200/moonbit-sparse-math FAILED: `[-1, 1, -1, 1] != [1, -1, 1]`\ndiff:\n-[-1, 1, -1, 1] +[1, -1, 1]\n[hp0200/moonbit-sparse-math] test test/arithmetic_test.mbt:201 (\"SpGEMM behavior unchanged with local arithmetic layer\") failed: test/arithmetic_test.mbt:209:3-209:49@hp0200/moonbit-sparse-math FAILED: `[[10, 12], [15, 18]] != [[14, 12], [15, 18]]`\ndiff:\n[[-10 +14, 12], [15, 18]]\nTotal tests: 282, passed: 274, failed: 8.\n"
+      "duration": "4547ms",
+      "output_tail": " test test/property_harness_test.mbt:2 (\"property harness small corpus has no failures\") failed: test/property_harness_test.mbt:8:3-8:30@hp0200/moonbit-sparse-math FAILED: `11 != 0`\ndiff:\n-11 +0\n[hp0200/moonbit-sparse-math] test test/fuzzing_test.mbt:28 (\"fuzzing sparse matmul against brute force\") failed: test/fuzzing_test.mbt:78:5-78:53@hp0200/moonbit-sparse-math FAILED: `[[2]] != [[0]]`\ndiff:\n-[[2]] +[[0]]\n[hp0200/moonbit-sparse-math] test test/core_test.mbt:175 (\"spgemm matmul basic\") failed: test/core_test.mbt:184:3-184:56@hp0200/moonbit-sparse-math FAILED: `[[10, 12], [15, 18]] != [[14, 12], [15, 18]]`\ndiff:\n[[-10 +14, 12], [15, 18]]\n[hp0200/moonbit-sparse-math] test test/core_test.mbt:188 (\"spgemm cancellation to zero\") failed: test/core_test.mbt:196:3-196:42@hp0200/moonbit-sparse-math FAILED: `[-1, 1, -1, 1] != [1, -1, 1]`\ndiff:\n-[-1, 1, -1, 1] +[1, -1, 1]\n[hp0200/moonbit-sparse-math] test test/arithmetic_test.mbt:201 (\"SpGEMM behavior unchanged with local arithmetic layer\") failed: test/arithmetic_test.mbt:209:3-209:49@hp0200/moonbit-sparse-math FAILED: `[[10, 12], [15, 18]] != [[14, 12], [15, 18]]`\ndiff:\n[[-10 +14, 12], [15, 18]]\nTotal tests: 289, passed: 281, failed: 8.\n"
     },
     {
       "id": "accum-02",
