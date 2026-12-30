@@ -33,10 +33,11 @@ fn ordering_adjacency(csr : SparseMatrix[Double]) -> Array[Array[Int32]] {
 /// The sparse pattern is interpreted as an undirected graph. Each connected
 /// component starts at its minimum-degree unvisited node, and every BFS
 /// frontier is expanded in ascending neighbor-degree order. The returned array
-/// uses the convention `perm[new_index] = old_index`.
+/// uses the convention `perm[new_index] = old_index`. Malformed CSR storage
+/// returns an empty ordering.
 pub fn rcm_ordering(csr : SparseMatrix[Double]) -> Array[Int32] {
   let nodes = csr.row_ptr.length() - 1
-  if nodes == 0 {
+  if nodes <= 0 || !csr_structure_valid(csr) {
     return []
   }
 
@@ -105,12 +106,16 @@ pub fn rcm_ordering(csr : SparseMatrix[Double]) -> Array[Int32] {
 /// `perm[new_index] = old_index`, and the result satisfies
 /// `new_matrix[i, j] = old_matrix[perm[i], perm[j]]`. Duplicate output columns
 /// are merged, explicit zeros are omitted, and each row is sorted by column.
-/// An invalid permutation or a rectangular/invalid CSR returns an empty matrix.
+/// An invalid permutation, rectangular CSR, or malformed CSR storage returns
+/// an empty matrix.
 pub fn apply_ordering(
   csr : SparseMatrix[Double],
   perm : Array[Int32],
 ) -> SparseMatrix[Double] {
   let nodes = csr.row_ptr.length() - 1
+  if nodes < 0 || !csr_structure_valid(csr) {
+    return ordering_empty_matrix()
+  }
   if perm.length() != nodes {
     return ordering_empty_matrix()
   }

@@ -1,7 +1,41 @@
 ///|
+fn[T] format_csr_valid(csr : @core.SparseMatrix[T]) -> Bool {
+  if csr.row_ptr.length() == 0 {
+    return false
+  }
+  if csr.values.length() != csr.col_indices.length() {
+    return false
+  }
+  let rows = csr.row_ptr.length() - 1
+  if csr.row_ptr[0] != 0 || csr.row_ptr[rows] != csr.values.length() {
+    return false
+  }
+  for row = 0; row < rows; row = row + 1 {
+    let start = csr.row_ptr[row]
+    let end = csr.row_ptr[row + 1]
+    if start < 0 || end < start || end > csr.values.length() {
+      return false
+    }
+  }
+  for col in csr.col_indices {
+    if col < 0 {
+      return false
+    }
+  }
+  true
+}
+
+///|
+/// Converts CSR storage into CSC-style storage (columns as rows).
+///
+/// Malformed CSR storage returns an empty matrix; use `to_csc_checked` to
+/// reject malformed input explicitly.
 pub fn[T : @core.SparseRing] to_csc(
   csr : @core.SparseMatrix[T],
 ) -> @core.SparseMatrix[T] {
+  if !format_csr_valid(csr) {
+    return @core.SparseMatrix::{ values: [], col_indices: [], row_ptr: [0], }
+  }
   let rows = csr.row_ptr.length() - 1
   let mut cols = 0
   // 找最大列索引，确定列数
@@ -44,4 +78,19 @@ pub fn[T : @core.SparseRing] to_csc(
     col_indices: csc_row_indices,
     row_ptr: csc_row_ptr,
   }
+}
+
+///|
+/// Validates CSR storage before converting it to CSC-style storage.
+///
+/// Returns `Err(DimensionMismatch)` for malformed CSR storage. Valid inputs,
+/// including empty and rectangular matrices, produce the same result as
+/// `to_csc`.
+pub fn[T : @core.SparseRing] to_csc_checked(
+  csr : @core.SparseMatrix[T],
+) -> Result[@core.SparseMatrix[T], @core.SparseError] {
+  if !format_csr_valid(csr) {
+    return Err(@core.SparseError::DimensionMismatch)
+  }
+  Ok(to_csc(csr))
 }

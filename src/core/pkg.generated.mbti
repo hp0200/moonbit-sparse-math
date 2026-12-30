@@ -11,19 +11,33 @@ pub fn apply_ordering(SparseMatrix[Double], Array[Int32]) -> SparseMatrix[Double
 
 pub fn bsr_to_csr(BSRMatrix) -> SparseMatrix[Double]
 
+pub fn bsr_to_csr_checked(BSRMatrix) -> Result[SparseMatrix[Double], SparseError]
+
 pub fn[T] cols(SparseMatrix[T]) -> Int32
 
 pub fn[T : SparseRing] coo_to_csc(CooMatrix[T]) -> CscMatrix[T]
 
+pub fn[T : SparseRing] coo_to_csc_checked(CooMatrix[T]) -> Result[CscMatrix[T], SparseError]
+
 pub fn[T] csc_to_coo(CscMatrix[T]) -> CooMatrix[T]
+
+pub fn[T] csc_to_coo_checked(CscMatrix[T]) -> Result[CooMatrix[T], SparseError]
 
 pub fn[T] csc_to_csr(CscMatrix[T]) -> SparseMatrix[T]
 
+pub fn[T] csc_to_csr_checked(CscMatrix[T]) -> Result[SparseMatrix[T], SparseError]
+
 pub fn csr_to_bsr(SparseMatrix[Double], Int32) -> BSRMatrix
+
+pub fn csr_to_bsr_checked(SparseMatrix[Double], Int32) -> Result[BSRMatrix, SparseError]
 
 pub fn[T] csr_to_csc(SparseMatrix[T]) -> CscMatrix[T]
 
+pub fn[T] csr_to_csc_checked(SparseMatrix[T]) -> Result[CscMatrix[T], SparseError]
+
 pub fn csr_to_sell(SparseMatrix[Double], Int32) -> SellMatrix
+
+pub fn csr_to_sell_checked(SparseMatrix[Double], Int32) -> Result[SellMatrix, SparseError]
 
 pub fn from_adjacency_list(Array[Array[Int32]]) -> Result[SparseMatrix[Double], String]
 
@@ -51,11 +65,19 @@ pub fn spmv_simd(SparseMatrix[Double], Array[Double]) -> Array[Double]
 
 pub fn to_adjacency_list(SparseMatrix[Double]) -> Array[Array[Int32]]
 
+pub fn to_adjacency_list_checked(SparseMatrix[Double]) -> Result[Array[Array[Int32]], SparseError]
+
 pub fn[T] to_coo(SparseMatrix[T]) -> CooMatrix[T]
+
+pub fn[T] to_coo_checked(SparseMatrix[T]) -> Result[CooMatrix[T], SparseError]
 
 pub fn[T] to_dense(SparseMatrix[T], T) -> Array[Array[T]]
 
+pub fn[T] to_dense_checked(SparseMatrix[T], T) -> Result[Array[Array[T]], SparseError]
+
 pub fn[T : SparseRing] transpose(SparseMatrix[T]) -> SparseMatrix[T]
+
+pub fn[T : SparseRing] transpose_checked(SparseMatrix[T]) -> Result[SparseMatrix[T], SparseError]
 
 pub fn write_csv_matrix(SparseMatrix[Double], String) -> Result[Unit, SparseError]
 

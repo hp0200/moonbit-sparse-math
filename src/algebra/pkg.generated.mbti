@@ -21,6 +21,8 @@ pub fn is_symmetric(@core.SparseMatrix[Double]) -> Bool
 
 pub fn[T : @core.SparseRing] to_csc(@core.SparseMatrix[T]) -> @core.SparseMatrix[T]
 
+pub fn[T : @core.SparseRing] to_csc_checked(@core.SparseMatrix[T]) -> Result[@core.SparseMatrix[T], @core.SparseError]
+
 // Errors
 
 // Types and methods
