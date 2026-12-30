@@ -1,0 +1,7 @@
+import {
+  "hp0200/moonbit-sparse-math" @root,
+}
+
+supported_targets = "js+native+wasm+wasm-gc+llvm"
+
+pkgtype(kind: "executable")

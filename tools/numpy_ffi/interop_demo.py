@@ -18,7 +18,7 @@ across an FFI boundary:
         double *x_out);
 
 Return status: 0 = success, 1 = invalid argument/dimension,
-2 = numerical breakdown or non-convergence.
+2 = numerical breakdown, non-convergence, or structural singularity.
 
 Modes:
   * ``python tools/numpy_ffi/interop_demo.py``
@@ -52,7 +52,7 @@ except ImportError:  # pragma: no cover - exercised only without NumPy
 STATUS_TEXT = {
     0: "ok",
     1: "DimensionMismatch / invalid argument",
-    2: "NumericalBreakdown / not converged",
+    2: "NumericalBreakdown / NotConverged / StructuralSingular",
 }
 
 DEFAULT_DENSE = [

@@ -6,13 +6,17 @@
 
 📐 [Sell-C-σ 矩形矩阵存储与用法](docs/SELL_RECTANGULAR.md) — 逻辑列推断、CSR 转换与标量 / SIMD SpMV 契约
 
+📘 [公开 API 命名与错误语义约定](docs/API_CONVENTIONS.md) — 根门面重导出、checked / unchecked 边界与 `SparseError` 语义
+
+📘 [无外部泛型依赖的最小可用示例](examples/minimal/) — checked 构造、CSR ↔ COO 转换、SpMV、求解与 `Result` 错误处理
+
 🌐 [在线体验：5000 节点星云交互演示](https://hp0200.github.io/moonbit-sparse-math/examples/showcase.html)
 
 🩻 [端侧医疗图像卷积示例](examples/medical_convolution/) — 上传灰度影像，在 Wasm 端通过 CSR SpMV 执行 Sobel 边缘检测
 
-🐍 [Python / NumPy FFI 互操作示例](tools/numpy_ffi/README.md) — 已实测 Native `ctypes` 与 Wasm `wasmtime` 两条调用路径
+🐍 [Python / NumPy FFI 互操作示例](tools/numpy_ffi/README.md) — Wasm `wasmtime` 复测路径与 Native `ctypes` 工具链说明
 
-> 面向 WebAssembly 的稀疏线性代数库，为 Luna-Flow 数值生态补齐稀疏计算能力
+> 面向 WebAssembly 的稀疏线性代数库，基于 MoonBit rc3 本地算术层提供稀疏存储、算子与求解能力
 
 ## 🚀 快速开始
 
@@ -57,6 +61,27 @@ test "README expert solve" {
 
 `solve` 返回 `Result[SolverReport, SparseError]`。报告包含解向量、实际算法名、迭代次数、残差和路由诊断信息；小规模 SPD 走 Cholesky，大规模 SPD 走 PCG，非 SPD 走 GMRES。
 
+### 最小可用示例（不依赖外部泛型生态）
+
+独立示例位于 [`examples/minimal/`](examples/minimal/)，只使用根门面 `lib.mbt` 与当前本地算术层，覆盖 checked 构造、CSR ↔ COO 转换、SpMV、`quick_solve` 以及 `Result` / `SparseError` 错误处理：
+
+```bash
+moon run examples/minimal --target native
+```
+
+实际运行输出：
+
+```text
+csr nnz = 7, coo nnz = 7
+spmv = [3, 0, 3]
+direct COO spmv = [3, 0, 3]
+quick_solve = [0.2222222222222222, 0.1111111111111111, 1.4444444444444444]
+expected error: DimensionMismatch
+expected error: DimensionMismatch (spmv)
+```
+
+也可执行 `moon check examples/minimal --target all --deny-warn` 做全目标类型检查。
+
 ### CSV 矩阵读写
 
 ```mbt
@@ -74,7 +99,7 @@ match matrix {
 
 ## ✨ 项目简介
 `moonbit-sparse-math` 是基于 MoonBit 开发的高性能稀疏矩阵库，主打 Wasm 原生场景，聚焦有限元、偏微分方程、图计算、稀疏 AI 算子等工程场景。
-本库不重复造通用代数抽象，**作为 Luna-Flow（floating）生态的配套稀疏后端**，与现有稠密数值能力形成互补，补齐生态中缺失的稀疏矩阵运算与稀疏求解能力。
+本库基于 MoonBit rc3 本地算术层（`src/core/arithmetic.mbt` 中的 `Zero` / `One` / `Inverse` 与 `SparseSemiring` / `SparseRing` / `SparseField`）提供稀疏存储、格式转换、SpMV 与求解能力，不依赖外部泛型生态。
 
 当前版本为 **v0.10.0**，已覆盖 CSR / CSC / COO / Sell-C-σ 多格式存储、SpMV / SpGEMM、Cholesky 与 LDL^T 直接法、PCG / GMRES 迭代法、Lanczos / Arnoldi 稀疏特征值求解、CSV / Matrix Market I/O、双轨制求解 API、Hopcroft-Karp 结构秩判定、RCM 重排序、图格式互转、复数、Native 后端编译、Python/NumPy FFI 与 Wasm 零拷贝等能力。
 
@@ -104,7 +129,7 @@ match matrix {
 | `src/algebra/diagnostic.mbt` | 严格对角占优诊断 |
 | `src/algebra/diagnostics.mbt` | 对称性、正定性、连通分量诊断 |
 | `src/algebra/diagnostic_ext.mbt` | 基于 `A^T A` 幂迭代的 2-范数条件数估算与条件性分类 |
-| `src/algebra/complex.mbt` | `Complex` 复数类型及 `Field` / `Ring` 等 Luna-Flow 代数实例 |
+| `src/algebra/complex.mbt` | `Complex` 复数类型及本地 `SparseField` / `SparseRing` 与核心算术 trait 实例 |
 | `src/algebra/format.mbt` | 兼容接口的 CSR → CSC 存储视图转换 |
 | `src/wasm/wasm_api.mbt` | SIR 模拟结果写入 Wasm 线性内存，返回指针 / 元素数供 JS 零拷贝读取 |
 | `src/wasm/demo_wasm.mbt` | 5000 节点星云演示、动态图 CSR 导出与多组 Wasm 线性内存地址接口 |
@@ -114,14 +139,14 @@ match matrix {
 | `test/` | 核心、格式、算子、求解器、CSV 读写、Wasm、医疗卷积与回归测试，共 285 个普通测试（另有 3 个 `@bench` benchmark） |
 | `tools/` | SciPy Oracle / 真实矩阵基准脚本、性能报告生成器、确定性变异测试与 Python/NumPy FFI 示例 |
 | `tools/numpy_ffi/` | 已实测的 Python/NumPy 互操作包：MoonBit 导出、C shim、Native `ctypes` 与 Wasm `wasmtime` 演示及 Pyodide 桥接说明 |
-| `examples/` | 浏览器端交互演示、可视化资源与医疗图像卷积 Wasm 示例 |
+| `examples/` | 浏览器端交互演示、可视化资源、无外部泛型依赖的最小示例与医疗图像卷积 Wasm 示例 |
 | `test_data/` | `bcsstk01.mtx`、SciPy 参考结果与真实矩阵下载脚本 |
 
 ## 📦 当前已实现功能
 - **多格式存储与转换**：CSR / CSC / COO / Sell-C-σ；稠密二维数组与 CSR 互转；CSR↔CSC、CSR↔COO、CSC↔COO、CSR→Sell-C-σ；重复坐标合并、精确零剔除与格式合法性校验。
 - **Matrix Market I/O**：读取 real coordinate `general` / `symmetric` 矩阵并自动展开对称存储，以 `general` coordinate 格式写出；对行号、列号、NNZ 和越界条目等结构边界进行校验。
 - **CSV I/O**：`read_csv_matrix` 支持逗号 / 分号 / 空白分隔、`#` / `%` 注释行与空单元格；`write_csv_matrix` 输出稠密逗号分隔 CSV，便于与 NumPy / pandas / MATLAB 交换数据。
-- **SpMV 与 V128 SIMD**：泛型 CSR SpMV 支持 Luna-Flow `Ring` 类型；`Double` CSR 使用双 `f64x2` 累加器；Sell-C-σ 同时支持方形与矩形矩阵，提供标量与 slice-major V128 SpMV，`sigma=2` 走 SIMD，其他 σ 安全回退到标量路径。
+- **SpMV 与 V128 SIMD**：泛型 CSR SpMV 使用本地 `SparseRing` trait；`Double` CSR 使用双 `f64x2` 累加器；Sell-C-σ 同时支持方形与矩形矩阵，提供标量与 slice-major V128 SpMV，`sigma=2` 走 SIMD，其他 σ 安全回退到标量路径。
 - **SpGEMM 与基础算子**：SPA SpGEMM 复用定长累加器与 `touched` 标记，避免逐行动态分配；基础算子包含加法、标量缩放、Hadamard 积、`A * diag(d)` 列缩放与行切片。
 - **直接法求解引擎**：消去树、符号 Cholesky（含 fill-in 预测）、数值 Cholesky、前代 / 回代与 `cholesky_solve`；非正主元、非有限中间值和结构奇异均返回错误而非产生 NaN。
 - **对称不定 LDL^T**：`ldlt_factor` / `ldlt_solve` 采用完全对称主元与 1x1 / 2x2 块主元处理对称不定矩阵，零主元、非有限、非对称与维度错误均安全返回 `Err`；`LDLTSolver` 复用 `LinearSolver` 抽象。
@@ -131,7 +156,7 @@ match matrix {
 - **结构秩与前置门禁**：`structural_rank` 以行—列二分图最大匹配计算结构秩，`is_structurally_singular` 用于 CG / GMRES / Cholesky 的安全前置检查。
 - **排序与图计算**：RCM 按连通分量、节点度和索引确定性排序，`apply_ordering` 应用置换并规范化 CSR；CSR 与有向图邻接表双向互转，支持自环、孤立节点与重复边合并。
 - **数值诊断**：严格对角占优、结构对称性、正定性、连通分量；条件数通过 `A^T A` 上的幂迭代 / 移位幂迭代估算，对角矩阵使用精确对角比值，并提供 `Good` / `Moderate` / `Ill-conditioned` 分类。`n > 128` 的 SPD 判定采用 O(nnz + n) 的对称性、正对角与严格行对角占优充分条件，未通过时保守返回 `false`（不区分非 SPD 与未判定，不构造 n×n 稠密矩阵）。
-- **数值类型与生态**：泛型 `Int` / `Double` / `Float` SpMV 与 SpGEMM；`Complex` 实现完整字段运算和 Luna-Flow `Field` 实例，可直接用于复 SpMV；已接入 Luna-Flow 泛型代数体系。
+- **数值类型与生态**：泛型 `Int` / `Double` / `Float` SpMV 与 SpGEMM；`Complex` 实现完整字段运算和本地 `SparseField` / `SparseRing` 及核心算术 trait 实例，可直接用于复 SpMV；不依赖外部泛型生态。
 - **WebAssembly 零拷贝**：SIR 模拟结果、5000 节点 × 60 帧星云演示与动态图 CSR 均直接写入 Wasm 线性内存；导出结果指针 / 元素数与 `row_ptr` / `col_indices` 地址，浏览器侧可构造 TypedArray 零拷贝读取。
 - **工程验证**：本地 `moon test` 289/289（`moon test test` 285/285，wasm-gc/js 278/278）、性质 Harness 13 类语料 × 10 性质在 small / medium 各 130/130、4 条形式化证明目标（仅 `FixedArray<Int32>` 独立模型证书；C1-C6 生产 CSR 合约为运行时断言，未自动证明）、70/70 确定性变异体、SciPy 真实矩阵外部对拍、Native/Wasm FFI 实测，以及默认 / `wasm-gc` / `js` / `native` 多 Target CI。
 
@@ -156,13 +181,14 @@ match matrix {
 - [x] CSV 矩阵读写与跨生态数据交换
 - [x] Python / NumPy FFI 互操作：Native `ctypes` 与 Wasm `wasmtime` 已本地实测，附 Pyodide 桥接说明
 - [x] WebAssembly 动态内存零拷贝互通
-- [x] 接入 Luna-Flow 泛型代数生态
+- [x] 本地算术层（`SparseSemiring` / `SparseRing` / `SparseField`）与 `Complex` 类型支持
 - [x] C1-C6 运行时合约与 4 条独立形式化证明证书（`FixedArray<Int32>` 独立模型，非生产 CSR 自动证明；C1-C6 保持运行时断言）
 - [x] 多 Target CI（默认 / wasm-gc / js）、第三方 warning 精准过滤与棘轮式测试门禁
 - [x] Native 后端编译与测试（本地 `moon test --target native` 实测 289/289，并纳入具备 `clang` / `gcc` 的 Linux CI runner）
 - [x] SciPy 真实矩阵 (`bcsstk01`) SpMV 外部基线对拍
 - [x] SpGEMM SPA 优化与 BSR 分块格式双向转换（CSR ↔ BSR；GPU 深度优化留待后续）
 - [x] [端侧医疗图像卷积与处理示例](examples/medical_convolution/)
+- [x] [无外部泛型依赖的最小可用示例](examples/minimal/)
 
 ## 🚀 性能基准测试 (Benchmark)
 
@@ -199,7 +225,7 @@ match matrix {
 
 ## 🐍 Python / NumPy 互操作示例
 
-`tools/numpy_ffi/` 提供不改变主库依赖的独立 `foreign_library` 包与演示胶水，展示如何把 NumPy 中的 0-based CSR 矩阵与稠密向量传给 MoonBit 求解入口；Native `ctypes` 与 Wasm `wasmtime` 两条路径均已在本地验证：
+`tools/numpy_ffi/` 提供不改变主库依赖的独立 `foreign_library` 包与演示胶水，展示如何把 NumPy 中的 0-based CSR 矩阵与稠密向量传给 MoonBit 求解入口。Wasm `wasmtime` 路径已在当前 rc3 工具链复测；Native `ctypes` 路径的 MoonBit 静态库可构建，动态库链接需本机具备完整 C 工具链（见 [`tools/numpy_ffi/README.md`](tools/numpy_ffi/README.md)）：
 
 ```bash
 # 仅验证 CSR 打包、NumPy 参考 SpMV / PCG 与解析解对拍
@@ -261,7 +287,7 @@ CI 使用 `actions/cache@v4` 缓存 MoonBit registry 与 `_build`，cache key �
 ## 🎯 定位与价值
 - 场景明确：面向科学计算、有限元仿真、图神经网络等重度稀疏计算场景
 - Wasm 原生优化：已实现 Wasm 零拷贝互通与端侧 SpMV，避免跨网络数值调用与不必要的数据拷贝
-- 生态互补：对接 Luna-Flow 泛型代数体系，复用其抽象，避免重新设计一套代数 trait
+- 独立可控：基于 MoonBit rc3 本地算术层与核心 trait，不依赖外部泛型生态
 - 可控工程体量：单点深耕稀疏线性代数，以算法深度取胜，而非堆砌大量无关组件
 
 ## 📄 License

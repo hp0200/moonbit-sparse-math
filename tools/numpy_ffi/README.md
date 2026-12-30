@@ -2,11 +2,11 @@
 
 本目录是纯演示用胶水，不改变主库依赖，也不会让核心库依赖 Python、NumPy 或 Wasm 运行时。它通过一层最小的 C ABI 展示：Python/NumPy 如何把 0-based CSR 稀疏矩阵和稠密向量传给 MoonBit 求解入口，再取回结果。
 
-Native `ctypes` 与 Wasm `wasmtime` 两条路径均已在本机实际跑通；Wasm 构建已通过 `wasmtime 51.0.0` 加载并完成 SpMV / PCG 对拍，Native 动态库已通过 `ctypes` 加载并完成同一组对拍。
+Wasm 路径已在当前 rc3 工具链复测通过（`moon build tools/numpy_ffi --target wasm --release` + `wasmtime 51.0.0` 对拍 SpMV / PCG）；Native 路径的 MoonBit 静态库可成功构建，DLL 链接需要本机 C 工具链具备完整的 Windows 运行库/导入库（见下方前提说明）。
 
 ## 目录内容
 
-- `ffi.mbt`：MoonBit 侧参数校验、CSR 构造与求解导出。Native 目标导出 `mbt_spmv_f64` / `mbt_pcg_solve_f64`；Wasm 目标导出 `moonbit_sparse_spmv_f64` / `moonbit_sparse_pcg_solve_f64` / `moonbit_alloc` / `moonbit_free`。
+- `ffi.mbt`：MoonBit 侧参数校验、CSR 构造与求解导出，使用当前 rc3 `#export_name` 写法。Native 目标导出 `mbt_spmv_f64` / `mbt_pcg_solve_f64`；Wasm 目标导出 `moonbit_sparse_spmv_f64` / `moonbit_sparse_pcg_solve_f64` / `moonbit_alloc` / `moonbit_free`。
 - `native_stub.c`：Native 目标使用的指针读写辅助函数，供 `ffi.mbt` 从 C 缓冲区读取/写入数组。
 - `native_shim.c`：薄 C ABI 封装，首次调用时执行 `moonbit_init()`，再转发到 MoonBit 导出符号，向 Python 暴露 `moonbit_sparse_spmv_f64` / `moonbit_sparse_pcg_solve_f64`。
 - `moon.pkg`：`foreign_library` 包配置，支持 `native+wasm`，声明 `native-stub` 与 Wasm 导出内存名 `memory`。
@@ -20,7 +20,7 @@ Native `ctypes` 与 Wasm `wasmtime` 两条路径均已在本机实际跑通；Wa
 - Wasm 路径：`wasmtime` Python 包（`python -m pip install wasmtime`）。
 - Native 路径：MoonBit CLI 与本机 C 工具链。Windows 上已验证的命令使用 Zig 自带 Clang/LLD（`python -m pip install ziglang`）；如果已安装 MSVC / LLVM clang，也可直接使用本机工具链。
 
-本次本地实测环境：Windows 11、MoonBit `0.1.20261207`、Python `3.12.0`、NumPy `2.5.4`、`wasmtime 51.0.0`、Zig `0.17.1`（内置 Clang `22.1.8` / LLD）。
+本次复核环境：Windows 11、MoonBit CLI `0.1.20261218` / `moonc v1.0.0-rc3+59b6157b9`、Python `3.12.0`、NumPy `2.5.4`、`wasmtime 51.0.0`、`ziglang 0.17.1`（内置 Clang `22.1.8` / LLD）。
 
 ## 实测默认用例
 
@@ -57,7 +57,7 @@ python tools/numpy_ffi/interop_demo.py --wasm _build/wasm/release/build/tools/nu
 
 `--wasm` 明确依赖 `wasmtime`；未安装时脚本会输出安装提示并以非零状态退出，不会伪装成跳过成功。
 
-### 3. Native FFI（`ctypes`，Windows 本机实测）
+### 3. Native FFI（`ctypes`，需要完整 C 工具链）
 
 在 PowerShell 中执行：
 
@@ -72,6 +72,8 @@ python -m ziglang cc -target x86_64-windows-gnu -shared -O2 `
   -o _build/native/moonbit_sparse_ffi.dll
 python tools/numpy_ffi/interop_demo.py --library _build/native/moonbit_sparse_ffi.dll
 ```
+
+> 若本机 `python -m ziglang cc -target x86_64-windows-gnu` 因 Zig 安装缺少 MinGW/MSVC 运行库而报 `libLIBCMT.a` / `libOLDNAMES.a` / `libuuid.a` 不存在，请改用完整 Zig 发行版，或使用已配置的 MSVC / LLVM clang 按相同 ABI 链接 `native_shim.c` 与 `_build/native/release/build/tools/numpy_ffi/numpy_ffi.lib`；这不影响 MoonBit 静态库本身的构建与 Wasm 路径。
 
 预期输出包含：
 
@@ -106,8 +108,8 @@ int32_t moonbit_sparse_pcg_solve_f64(
 | 返回值 | 含义 |
 | ---: | --- |
 | `0` | 成功 |
-| `1` | 维度或参数不合法（`DimensionMismatch`） |
-| `2` | 数值异常或不收敛（`NumericalBreakdown` / `NotConverged`） |
+| `1` | 维度或参数不合法（`DimensionMismatch` 或前置参数校验失败） |
+| `2` | 数值异常、不收敛或结构奇异（`NumericalBreakdown` / `NotConverged` / `StructuralSingular`） |
 
 ## Native + ctypes 要点
 
