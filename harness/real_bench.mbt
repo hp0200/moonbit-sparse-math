@@ -11,6 +11,15 @@ const REAL_BENCH_PCG_TOL : Double = 1.0e-8
 const REAL_BENCH_PCG_MAX_ITER : Int32 = 3000
 
 ///|
+const REAL_BENCH_GMRES_TOL : Double = 1.0e-8
+
+///|
+const REAL_BENCH_GMRES_MAX_ITER : Int32 = 300
+
+///|
+const REAL_BENCH_GMRES_RESTART_CAP : Int32 = 30
+
+///|
 const REAL_BENCH_SAMPLE_COUNT : Int32 = 16
 
 ///|
@@ -549,6 +558,154 @@ fn real_bench_pcg_json(
 }
 
 ///|
+fn real_bench_gmres_json(
+  csr : @core.SparseMatrix[Double],
+  spec : RealBenchMatrixSpec,
+) -> @json.Json {
+  if spec.rows != spec.cols {
+    return @json.Json::object({
+      "status": @json.Json::string("not_applicable"),
+      "reason": @json.Json::string(
+        "GMRES requires a square matrix; matrix is rectangular",
+      ),
+    })
+  }
+  if spec.positive_definite {
+    return @json.Json::object({
+      "status": @json.Json::string("not_applicable"),
+      "reason": @json.Json::string(
+        "GMRES baseline is scoped to non-SPD square matrices; SPD matrices use PCG",
+      ),
+    })
+  }
+  let b = real_bench_vector(spec.rows)
+  let restart = if spec.rows < REAL_BENCH_GMRES_RESTART_CAP {
+    spec.rows
+  } else {
+    REAL_BENCH_GMRES_RESTART_CAP
+  }
+  let restart = if restart <= 0 { 1 } else { restart }
+  let trace_iterations : Array[Int32] = []
+  let trace_residuals : Array[Double] = []
+  let started = @env.now()
+  let solved = @solvers.gmres_solve_with_callback(
+    csr,
+    b,
+    restart,
+    REAL_BENCH_GMRES_TOL,
+    REAL_BENCH_GMRES_MAX_ITER,
+    info => {
+      trace_iterations.push(info.iteration)
+      trace_residuals.push(info.relative_residual)
+    },
+  )
+  let elapsed_ms = (@env.now() - started).to_double()
+  let iteration_count = if trace_iterations.length() > 0 {
+    trace_iterations[trace_iterations.length() - 1]
+  } else {
+    0
+  }
+  let restart_cycles = if restart > 0 {
+    (iteration_count + restart - 1) / restart
+  } else {
+    0
+  }
+  let final_estimate = if trace_residuals.length() > 0 {
+    trace_residuals[trace_residuals.length() - 1]
+  } else {
+    1.0
+  }
+  match solved {
+    Err(error) => {
+      let status = match error {
+        @core.SparseError::NotConverged => "not_converged"
+        _ => "failed"
+      }
+      @json.Json::object({
+        "status": @json.Json::string(status),
+        "time_ms": real_bench_double_json(elapsed_ms),
+        "tol": real_bench_double_json(REAL_BENCH_GMRES_TOL),
+        "rtol": real_bench_double_json(REAL_BENCH_GMRES_TOL),
+        "atol": real_bench_double_json(0.0),
+        "restart": real_bench_int_json(restart),
+        "max_iter": real_bench_int_json(REAL_BENCH_GMRES_MAX_ITER),
+        "max_iter_unit": @json.Json::string("total_inner_iterations"),
+        "callback_type": @json.Json::string(
+          "per_iteration_givens_relative_residual",
+        ),
+        "iterations": real_bench_int_json(iteration_count),
+        "restart_cycles": real_bench_int_json(restart_cycles),
+        "final_relative_residual": real_bench_double_json(final_estimate),
+        "residual_source": @json.Json::string("trajectory_estimate"),
+        "error": @json.Json::string(real_bench_sparse_error_label(error)),
+        "trajectory": real_bench_trajectory_json(
+          trace_iterations, trace_residuals,
+        ),
+      })
+    }
+    Ok(solution) => {
+      let residual = match real_bench_relative_residual(csr, solution, b) {
+        Ok(value) => value
+        Err(message) =>
+          return @json.Json::object({
+            "status": @json.Json::string("failed"),
+            "time_ms": real_bench_double_json(elapsed_ms),
+            "tol": real_bench_double_json(REAL_BENCH_GMRES_TOL),
+            "rtol": real_bench_double_json(REAL_BENCH_GMRES_TOL),
+            "atol": real_bench_double_json(0.0),
+            "restart": real_bench_int_json(restart),
+            "max_iter": real_bench_int_json(REAL_BENCH_GMRES_MAX_ITER),
+            "max_iter_unit": @json.Json::string("total_inner_iterations"),
+            "callback_type": @json.Json::string(
+              "per_iteration_givens_relative_residual",
+            ),
+            "iterations": real_bench_int_json(iteration_count),
+            "restart_cycles": real_bench_int_json(restart_cycles),
+            "error": @json.Json::string(message),
+            "trajectory": real_bench_trajectory_json(
+              trace_iterations, trace_residuals,
+            ),
+          })
+      }
+      let fingerprint = real_bench_fingerprint(solution)
+      let converged = fingerprint.finite &&
+        !residual.is_nan() &&
+        !residual.is_inf() &&
+        residual <= 1.0e-6
+      let memory_bytes = real_bench_csr_storage_bytes(csr) +
+        b.length().to_int64() * (restart.to_int64() + 4L) * 8L
+      @json.Json::object({
+        "status": if converged {
+          @json.Json::string("ok")
+        } else {
+          @json.Json::string("failed")
+        },
+        "time_ms": real_bench_double_json(elapsed_ms),
+        "tol": real_bench_double_json(REAL_BENCH_GMRES_TOL),
+        "rtol": real_bench_double_json(REAL_BENCH_GMRES_TOL),
+        "atol": real_bench_double_json(0.0),
+        "restart": real_bench_int_json(restart),
+        "max_iter": real_bench_int_json(REAL_BENCH_GMRES_MAX_ITER),
+        "max_iter_unit": @json.Json::string("total_inner_iterations"),
+        "callback_type": @json.Json::string(
+          "per_iteration_givens_relative_residual",
+        ),
+        "iterations": real_bench_int_json(iteration_count),
+        "restart_cycles": real_bench_int_json(restart_cycles),
+        "final_relative_residual": real_bench_double_json(residual),
+        "residual_source": @json.Json::string("true_residual"),
+        "trajectory": real_bench_trajectory_json(
+          trace_iterations, trace_residuals,
+        ),
+        "solution_fingerprint": real_bench_fingerprint_json(fingerprint),
+        "memory_estimate_bytes": real_bench_int64_json(memory_bytes),
+        "memory_method": @json.Json::string("analytical_working_set"),
+      })
+    }
+  }
+}
+
+///|
 fn real_bench_rcm_json(
   csr : @core.SparseMatrix[Double],
   spec : RealBenchMatrixSpec,
@@ -726,6 +883,7 @@ pub fn real_bench_matrix_json_from_path(
     Err(message) => return Err("\{spec.id}: \{message}")
   }
   let pcg_json = real_bench_pcg_json(csr, spec)
+  let gmres_json = real_bench_gmres_json(csr, spec)
   let rcm_json = real_bench_rcm_json(csr, spec)
   let sell_json = real_bench_sell_json(csr, x, spmv_result, spec)
   Ok(
@@ -740,6 +898,7 @@ pub fn real_bench_matrix_json_from_path(
       "positive_definite": @json.Json::boolean(spec.positive_definite),
       "spmv": spmv_json,
       "pcg": pcg_json,
+      "gmres": gmres_json,
       "rcm": rcm_json,
       "sell_simd": sell_json,
     }),
@@ -887,7 +1046,28 @@ pub fn real_bench_generate(
         "||r|| <= tol * max(||b||, 1) (library pcg_solve threshold)",
       ),
       "trajectory_note": @json.Json::string(
-        "pcg_solve_typed_with_callback records the per-iteration recursive relative residual trajectory; legacy pcg_solve remains available without callback",
+        "pcg_solve_typed_with_callback records the per-iteration recursive relative residual trajectory starting at iteration 0 with 1.0; legacy pcg_solve remains available without callback",
+      ),
+    }),
+    "gmres": @json.Json::object({
+      "tol": real_bench_double_json(REAL_BENCH_GMRES_TOL),
+      "rtol": real_bench_double_json(REAL_BENCH_GMRES_TOL),
+      "atol": real_bench_double_json(0.0),
+      "restart": @json.Json::string("min(rows, 30)"),
+      "restart_cap": real_bench_int_json(REAL_BENCH_GMRES_RESTART_CAP),
+      "max_iter": real_bench_int_json(REAL_BENCH_GMRES_MAX_ITER),
+      "max_iter_unit": @json.Json::string("total_inner_iterations"),
+      "callback_type": @json.Json::string(
+        "per_iteration_givens_relative_residual",
+      ),
+      "iteration_counting": @json.Json::string(
+        "callback iteration 0 reports relative residual 1.0; each subsequent 1-based iteration is one Arnoldi step and continues across restart cycles",
+      ),
+      "stopping_rule": @json.Json::string(
+        "|g_{k+1}| / ||b||_2 <= tol using the Givens-updated residual estimate; final ok additionally requires true relative residual <= 1e-6",
+      ),
+      "scipy_alignment": @json.Json::string(
+        "SciPy gmres uses rtol=1e-8, atol=0.0, restart=min(rows,30), maxiter=ceil(300/restart) restart cycles and callback_type='pr_norm'; both baselines report total inner Arnoldi iterations and a trajectory starting at iteration 0 with relative residual 1.0",
       ),
     }),
     "memory": @json.Json::object({

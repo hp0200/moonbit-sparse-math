@@ -33,6 +33,8 @@ PENDING = "待本地运行"
 SPMV_RTOL = 1.0e-9
 PCG_RESIDUAL_LIMIT = 1.0e-6
 PCG_SOLUTION_RTOL = 1.0e-6
+GMRES_RESIDUAL_LIMIT = 1.0e-6
+GMRES_SOLUTION_RTOL = 1.0e-6
 
 CATEGORY_LABELS = {
     "spd": "对称正定（SPD）",
@@ -491,6 +493,79 @@ def _check_pcg(
         failures.append(f"{matrix_id}: {engine} PCG solution mismatch")
 
 
+def _check_gmres(
+    matrix_id: str,
+    engine: str,
+    scipy_entry: dict[str, Any],
+    baseline_entry: dict[str, Any],
+    failures: list[str],
+) -> None:
+    s_gmres = scipy_entry.get("gmres")
+    b_gmres = baseline_entry.get("gmres")
+    if s_gmres is None and b_gmres is None:
+        return
+    if s_gmres is None or b_gmres is None:
+        failures.append(
+            f"{matrix_id}: {engine} GMRES missing from one of the baseline files"
+        )
+        return
+    s_status = s_gmres.get("status")
+    b_status = b_gmres.get("status")
+    if (
+        s_status == "not_converged"
+        and b_status == "failed"
+        and b_gmres.get("error") == "StructuralSingular"
+    ):
+        if not s_gmres.get("trajectory", {}).get("points"):
+            failures.append(f"{matrix_id}: missing SciPy GMRES trajectory")
+        return
+    if s_status != b_status:
+        failures.append(
+            f"{matrix_id}: {engine} GMRES status mismatch "
+            f"(scipy={s_status}, {engine}={b_status})"
+        )
+        return
+    if s_status == "not_applicable":
+        return
+    if s_status not in ("ok", "not_converged"):
+        failures.append(f"{matrix_id}: {engine} GMRES unexpected status {s_status!r}")
+        return
+    if (
+        s_gmres.get("restart") is not None
+        and b_gmres.get("restart") is not None
+        and s_gmres.get("restart") != b_gmres.get("restart")
+    ):
+        failures.append(f"{matrix_id}: {engine} GMRES restart mismatch")
+    if not s_gmres.get("trajectory", {}).get("points"):
+        failures.append(f"{matrix_id}: missing SciPy GMRES trajectory")
+    if not b_gmres.get("trajectory", {}).get("points"):
+        failures.append(f"{matrix_id}: {engine} GMRES trajectory missing")
+    if s_status == "not_converged":
+        if s_gmres.get("iterations") != b_gmres.get("iterations"):
+            failures.append(f"{matrix_id}: {engine} GMRES iteration count mismatch")
+        return
+    s_res = s_gmres.get("final_relative_residual")
+    b_res = b_gmres.get("final_relative_residual")
+    if s_res is None or b_res is None:
+        failures.append(f"{matrix_id}: missing {engine} GMRES residual")
+    else:
+        if s_res > GMRES_RESIDUAL_LIMIT or b_res > GMRES_RESIDUAL_LIMIT:
+            failures.append(f"{matrix_id}: {engine} GMRES residual exceeds tolerance")
+        if abs(s_res - b_res) > GMRES_RESIDUAL_LIMIT:
+            failures.append(f"{matrix_id}: {engine} GMRES residual diverged from SciPy")
+    s_sol = s_gmres.get("solution_fingerprint", {})
+    b_sol = b_gmres.get("solution_fingerprint", {})
+    if not s_sol.get("finite") or not b_sol.get("finite"):
+        failures.append(f"{matrix_id}: {engine} GMRES solution is non-finite")
+        return
+    norm_scale = max(1.0, abs(s_sol.get("norm2", 0.0)), abs(b_sol.get("norm2", 0.0)))
+    norm_diff = abs(s_sol.get("norm2", 0.0) - b_sol.get("norm2", 0.0)) / norm_scale
+    sum_scale = max(1.0, abs(s_sol.get("sum", 0.0)), abs(b_sol.get("sum", 0.0)))
+    sum_diff = abs(s_sol.get("sum", 0.0) - b_sol.get("sum", 0.0)) / sum_scale
+    if norm_diff > GMRES_SOLUTION_RTOL or sum_diff > GMRES_SOLUTION_RTOL:
+        failures.append(f"{matrix_id}: {engine} GMRES solution mismatch")
+
+
 def _check_rcm(
     matrix_id: str,
     engine: str,
@@ -550,6 +625,7 @@ def _validate_engine_vs_scipy(
             _validate_metadata(matrix_id, "scipy", manifest_entry, s_entry, failures)
             _check_spmv(matrix_id, engine, s_entry, b_entry, failures)
             _check_pcg(matrix_id, engine, s_entry, b_entry, failures)
+            _check_gmres(matrix_id, engine, s_entry, b_entry, failures)
             _check_rcm(matrix_id, engine, s_entry, b_entry, failures)
         _check_sell(matrix_id, engine, b_entry, failures)
     return failures
@@ -647,16 +723,17 @@ def build_correctness_section(
     lines = [
         "## 数值正确性与对拍",
         "",
-        f"判定阈值：SpMV 的 sum / `||y||₂` / 采样值均在相对容差 `{SPMV_RTOL:.0e}` 内一致；PCG 需要两侧均为 `ok`，终残差均不超过 `{PCG_RESIDUAL_LIMIT:.0e}`，且解向量的和与范数相对差不超过 `{PCG_SOLUTION_RTOL:.0e}`；SELL SIMD 必须与 CSR SpMV 在相同容差下对拍通过。",
+        f"判定阈值：SpMV 的 sum / `||y||₂` / 采样值均在相对容差 `{SPMV_RTOL:.0e}` 内一致；PCG 需要两侧均为 `ok`，终残差均不超过 `{PCG_RESIDUAL_LIMIT:.0e}`，且解向量的和与范数相对差不超过 `{PCG_SOLUTION_RTOL:.0e}`；GMRES 需要两侧状态一致（`ok` 或 `not_converged`）：`ok` 时终残差不超过 `{GMRES_RESIDUAL_LIMIT:.0e}` 且解向量的和与范数相对差不超过 `{GMRES_SOLUTION_RTOL:.0e}`，`not_converged` 时如实保留状态与轨迹；SELL SIMD 必须与 CSR SpMV 在相同容差下对拍通过。",
         "",
-        "| 矩阵 | SpMV 范数相对差 | 采样最大相对差 | PCG 状态 | PCG 终残差 SciPy / MoonBit | PCG 解范数相对差 | RCM 带宽 SciPy / MoonBit | SELL 对拍 |",
-        "| --- | ---: | ---: | :---: | :---: | ---: | :---: | :---: |",
+        "| 矩阵 | SpMV 范数相对差 | 采样最大相对差 | PCG 状态 | PCG 终残差 SciPy / MoonBit | PCG 解范数相对差 | GMRES 状态 | GMRES 终残差 SciPy / MoonBit | RCM 带宽 SciPy / MoonBit | SELL 对拍 |",
+        "| --- | ---: | ---: | :---: | :---: | ---: | :---: | :---: | :---: | :---: |",
     ]
     if not scipy or not moonbit:
         for entry in manifest["matrices"]:
             lines.append(
                 f"| `{entry['id']}` | {PENDING} | {PENDING} | {PENDING} | "
-                f"{PENDING} | {PENDING} | {PENDING} | {PENDING} |"
+                f"{PENDING} | {PENDING} | {PENDING} | {PENDING} | "
+                f"{PENDING} | {PENDING} |"
             )
         lines.append("")
         return lines
@@ -670,7 +747,8 @@ def build_correctness_section(
         if s_entry is None or m_entry is None:
             lines.append(
                 f"| `{matrix_id}` | {PENDING} | {PENDING} | {PENDING} | "
-                f"{PENDING} | {PENDING} | {PENDING} | {PENDING} |"
+                f"{PENDING} | {PENDING} | {PENDING} | {PENDING} | "
+                f"{PENDING} | {PENDING} |"
             )
             continue
         diffs = spmv_differences(s_entry, m_entry)
@@ -690,6 +768,41 @@ def build_correctness_section(
             pcg_status = "不适用"
             pcg_residual = "不适用"
             pcg_norm_text = "不适用"
+        gmres_applicable = "gmres" in manifest_entry.get("applicable_solvers", [])
+        s_gmres = s_entry.get("gmres", {})
+        m_gmres = m_entry.get("gmres", {})
+        s_gmres_status = s_gmres.get("status")
+        m_gmres_status = m_gmres.get("status")
+        if not gmres_applicable:
+            gmres_status = "不适用"
+            gmres_residual = "不适用"
+        elif s_gmres_status is None or m_gmres_status is None:
+            gmres_status = PENDING
+            gmres_residual = PENDING
+        elif s_gmres_status == "ok" and m_gmres_status == "ok":
+            gmres_status = "通过"
+            gmres_residual = (
+                f"{fmt_sci(s_gmres.get('final_relative_residual'))} / "
+                f"{fmt_sci(m_gmres.get('final_relative_residual'))}"
+            )
+        elif s_gmres_status == "not_converged" and m_gmres_status == "not_converged":
+            gmres_status = "not_converged"
+            gmres_residual = (
+                f"{fmt_sci(s_gmres.get('final_relative_residual'))} / "
+                f"{fmt_sci(m_gmres.get('final_relative_residual'))}"
+            )
+        elif (
+            s_gmres_status == "not_converged"
+            and m_gmres_status == "failed"
+            and m_gmres.get("error") == "StructuralSingular"
+        ):
+            gmres_status = "not_converged / StructuralSingular"
+            gmres_residual = (
+                f"{fmt_sci(s_gmres.get('final_relative_residual'))} / —"
+            )
+        else:
+            gmres_status = f"{s_gmres_status}/{m_gmres_status}"
+            gmres_residual = PENDING
         s_rcm = s_entry["rcm"]
         m_rcm = m_entry["rcm"]
         if s_rcm["status"] == "ok" and m_rcm["status"] == "ok":
@@ -713,6 +826,8 @@ def build_correctness_section(
                     pcg_status,
                     pcg_residual,
                     pcg_norm_text,
+                    gmres_status,
+                    gmres_residual,
                     rcm_text,
                     sell_text,
                 ]
@@ -959,7 +1074,7 @@ def build_analysis_section(
         "### 局限与后续方向",
         "",
         "- 基线只测计算内核，不包含 Matrix Market 文本解析、矩阵下载和 JSON 序列化；端到端 Web 场景还需要把加载与内存峰值纳入单独测量。",
-        "- MoonBit 侧已提供 additive 的 PCG/GMRES 迭代回调入口（`pcg_solve_typed_with_callback` / `gmres_solve_with_callback`），旧接口签名与默认行为保持不变；当前提交的历史基线 JSON 尚未重新采样逐迭代轨迹，故轨迹对拍列为待本地运行，待重跑基准后自动回填。",
+        "- MoonBit 侧已提供 additive 的 PCG/GMRES 迭代回调入口（`pcg_solve_typed_with_callback` / `gmres_solve_with_callback`），旧接口签名与默认行为保持不变；新回填矩阵的 PCG/GMRES 轨迹与旧矩阵 `turon_m`/`twotone` 的 GMRES 轨迹已按统一口径回填，旧 `thermomech_dM` 的 PCG 历史条目保留原测量字段且轨迹仍待单独重跑。",
         rcm_note,
         f"- SELL-C-2 SIMD：{sell_conclusion}",
         "",
@@ -1048,7 +1163,7 @@ def build_native_section(
         [
             f"- **Native 编译与运行**：`{compiler}`；运行命令 `{runner} -- --output=test_data/native_baseline.json`（{native_build} 构建）。",
             f"- **Wasm 对照**：`moon run harness/real_bench_runner --target wasm --release -- --output=test_data/moonbit_baseline.json`（{wasm_build} 构建）。",
-            "- **本地验证状态**：当前本地测试基线为 `moon test`（250/250）与 `moon test test`（246/246）；`moon check --target native`、`moon test --target native`（250/250）与上述真实矩阵 Native 基准均已在本机实际执行；CI 的 Linux `native` job 继续用于回归覆盖。",
+            "- **本地验证状态**：当前本地测试基线为 `moon test --target native`（289/289）、`moon test test --target native`（285/285）、wasm-gc/js（278/278）；`moon check --target all --deny-warn`、`moon test --target native` 与上述真实矩阵 Native 基准均已在本机实际执行；CI 的 Linux `native` job 继续用于回归覆盖。",
             "",
             "### SpMV：SciPy / Wasm / Native",
             "",
@@ -1122,6 +1237,65 @@ def build_native_section(
             f"{_operation_time(s_entry, 'rcm')} | "
             f"{_operation_time(m_entry, 'rcm')} | {_operation_time(n_entry, 'rcm')} | "
             f"{rcm_ratio_text} |"
+        )
+
+    lines.extend(
+        [
+            "",
+            "### GMRES：SciPy / Wasm / Native",
+            "",
+            "| 矩阵 | SciPy GMRES (ms) | Wasm GMRES (ms) | Native GMRES (ms) | Native / SciPy | 状态 SciPy / Wasm / Native |",
+            "| --- | ---: | ---: | ---: | ---: | :---: |",
+        ]
+    )
+
+    def gmres_time_cell(detail: dict[str, Any]) -> str:
+        status = detail.get("status")
+        if status in ("ok", "not_converged"):
+            return fmt_ms(detail.get("time_ms"))
+        if status == "not_applicable":
+            return "不适用"
+        if status == "failed" and detail.get("error") == "StructuralSingular":
+            return "不适用（门禁）"
+        return PENDING
+
+    def gmres_status_cell(detail: dict[str, Any]) -> str:
+        status = detail.get("status", PENDING)
+        if status == "failed" and detail.get("error") == "StructuralSingular":
+            return "failed(StructuralSingular)"
+        return status
+
+    for entry in manifest["matrices"]:
+        matrix_id = entry["id"]
+        applicable = "gmres" in entry.get("applicable_solvers", [])
+        s_gmres = s_by_id.get(matrix_id, {}).get("gmres", {})
+        m_gmres = m_by_id.get(matrix_id, {}).get("gmres", {})
+        n_gmres = n_by_id.get(matrix_id, {}).get("gmres", {})
+        if not applicable:
+            lines.append(
+                f"| `{matrix_id}` | 不适用 | 不适用 | 不适用 | 不适用 | 不适用 |"
+            )
+            continue
+        s_time = s_gmres.get("time_ms")
+        m_time = m_gmres.get("time_ms")
+        n_time = n_gmres.get("time_ms")
+        n_gate = (
+            n_gmres.get("status") == "failed"
+            and n_gmres.get("error") == "StructuralSingular"
+        )
+        ratio = (
+            fmt_ratio(n_time, s_time)
+            if s_gmres.get("status") in ("ok", "not_converged")
+            and n_gmres.get("status") in ("ok", "not_converged")
+            and s_time
+            and n_time
+            else ("不适用（门禁）" if n_gate else PENDING)
+        )
+        lines.append(
+            f"| `{matrix_id}` | {gmres_time_cell(s_gmres)} | "
+            f"{gmres_time_cell(m_gmres)} | {gmres_time_cell(n_gmres)} | "
+            f"{ratio} | {gmres_status_cell(s_gmres)} / "
+            f"{gmres_status_cell(m_gmres)} / {gmres_status_cell(n_gmres)} |"
         )
 
     lines.extend(
@@ -1209,10 +1383,21 @@ def build_repro_section(
         native_validation_text = (
             f"本次报告中的 Native 数据来自本地实测环境（平台：`{platform_text}`，"
             f"Native 编译工具链：`{compiler_text}`），`moon check --target native`、"
-            "`moon test --target native`（250/250）与真实矩阵基准均已通过。"
+            "`moon test --target native`（289/289）与真实矩阵基准均已通过。"
         )
     else:
         native_validation_text = "本次报告中的 Native 数据待本地运行，复现命令见上。"
+    env = (scipy or {}).get("environment", {})
+    env_text = (
+        f"Python {env.get('python', 'unknown')} / SciPy {env.get('scipy', 'unknown')} / NumPy {env.get('numpy', 'unknown')}"
+        if scipy
+        else f"{PENDING}（需要 SciPy 基线）"
+    )
+    s_gmres_cfg = (scipy or {}).get("gmres", {})
+    gmres_rtol = s_gmres_cfg.get("rtol", 1.0e-8)
+    gmres_atol = s_gmres_cfg.get("atol", 0.0)
+    gmres_restart_cap = s_gmres_cfg.get("restart_cap", 30)
+    gmres_max_iter = s_gmres_cfg.get("max_iter", 300)
     return [
         "## 复现方式与 CI 策略",
         "",
@@ -1225,6 +1410,7 @@ def build_repro_section(
         "```",
         "",
         "- `test_data/real/` 已加入 `.gitignore`，真实矩阵不入仓；清单固定在 `test_data/manifest_real.json`，下载脚本校验归档与 `.mtx` 的 SHA256。",
+        f"- 实测前提与口径：本机环境为 `{env_text}`，矩阵缓存位于 `test_data/real/`，可用 `python tools/fetch_real_matrices.py --check` 校验；GMRES 对比口径为 `restart=min(rows,{gmres_restart_cap})`、`rtol={gmres_rtol:.0e}`（MoonBit `tol={gmres_rtol:.0e}`）、`atol={gmres_atol:.0e}`、总内迭代预算 `max_iter={gmres_max_iter}`，SciPy 侧 `maxiter=ceil(max_iter/restart)` 个 restart 周期并使用 `callback_type=\"pr_norm\"`。`image_interp` 的 SELL 指标仍为 `pending_local`，旧 `thermomech_dM` 的 `pcg.trajectory` 仍待回填；补齐时必须真实运行对应 wasm/native runner 或 `tools/bench_vs_scipy.py`，合并对应矩阵字段后重新执行 `python tools/render_performance_report.py`，不得手写估算数字。",
         "- 默认 `moon test` 不会下载大矩阵：缺少 `test_data/real/*.mtx` 时集成测试打印 skip 并通过；仓库内 `test_data/bcsstk01.mtx` 的小矩阵冒烟测试始终运行。",
         f"- Native 复现需要本机具备可用的 C 编译器（`clang` / `gcc` / `cl`）；{native_validation_text}",
         "- CI 除轻量校验（Python 脚本语法、清单结构、报告与基线一致性检查）外，还包含 `native` job：在具备 `clang` / `gcc` 的 Linux runner 上运行 `moon check --target native` 与 `moon test --target native`；Linux CI 不重跑真实大矩阵基准，跨平台性能可比性未验证，真实大矩阵基准由开发者显式触发后更新基线 JSON 与本报告。",
@@ -1232,9 +1418,9 @@ def build_repro_section(
         "## 验收状态",
         "",
         "- [x] SuiteSparse 真实矩阵清单覆盖 SPD、对称不定、非对称与矩形，各不少于 2 个；SHA256 固定且缓存不入仓。",
-        "- [x] 已提供 additive 迭代回调入口 `pcg_solve_typed_with_callback` / `gmres_solve_with_callback`，旧求解器接口保持不变；轨迹口径与 SciPy callback 对齐前提已记录。",
-        f"- [{baseline_mark}] SciPy 与 MoonBit 双基线脚本输出 JSON，并在容差内完成 SpMV / PCG 对拍。",
-        f"- [{baseline_mark}] SpMV、PCG、RCM、SELL SIMD 对比表与内存口径说明已产出。",
+        "- [x] 已提供 additive 迭代回调入口 `pcg_solve_typed_with_callback` / `gmres_solve_with_callback`，旧求解器接口保持不变；新回填矩阵与旧 `turon_m`/`twotone` 的 GMRES 轨迹已按 SciPy `callback_type=\"pr_norm\"` 口径对齐，未收敛项如实标记 `not_converged`。",
+        f"- [{baseline_mark}] SciPy 与 MoonBit 双基线脚本输出 JSON，并在容差内完成 SpMV / PCG / 适用 GMRES 状态与轨迹对拍。",
+        f"- [{baseline_mark}] SpMV、PCG、GMRES、RCM、SELL SIMD 对比表与内存口径说明已产出。",
         "- [x] 报告链接已加入 `README.md` 顶部。",
         "- [x] Native 与 Wasm 的测量口径差异已记录，并给出可复现命令。",
         f"- [{native_mark}] Native 实测耗时对照（本机 Native release 与同机 SciPy / Wasm release 对照）。",
@@ -1251,7 +1437,7 @@ def build_report(
     lines: list[str] = [
         "# SuiteSparse 真实矩阵性能实证报告",
         "",
-        "> 历史基线: [#76](https://github.com/hp0200/moonbit-sparse-math/issues/76) · 覆盖扩充与回调: [#100](https://github.com/hp0200/moonbit-sparse-math/issues/100) · 分支：`perf/real-bench-coverage-and-iter-callback`",
+        "> 历史基线: [#76](https://github.com/hp0200/moonbit-sparse-math/issues/76) · 覆盖扩充与回调: [#100](https://github.com/hp0200/moonbit-sparse-math/issues/100) · 新矩阵/轨迹回填: [#139](https://github.com/hp0200/moonbit-sparse-math/issues/139) · 分支：`perf/real-matrix-baseline-backfill-v2`",
         "> 本报告由 `tools/render_performance_report.py` 从 `test_data/scipy_baseline.json`、`test_data/moonbit_baseline.json`（Wasm release）与 `test_data/native_baseline.json`（Native release）自动合并生成；未在本地基线中实测的新矩阵明确标注为待运行，不虚构数字。",
         "",
     ]
@@ -1317,6 +1503,19 @@ def build_report(
             ]
             if sell_checked and all(item.get("matches_spmv") for item in sell_checked):
                 correctness_parts.append("SELL SIMD 与 CSR SpMV 对拍通过")
+            gmres_checked = [
+                entry.get("gmres", {})
+                for entry in moonbit.get("matrices", [])
+                if entry.get("gmres", {}).get("status") in ("ok", "not_converged")
+            ]
+            if gmres_checked:
+                correctness_parts.append(
+                    "GMRES 状态与逐迭代轨迹已按统一口径回填（未收敛项如实标记 not_converged）"
+                )
+            gmres_not_converged = any(
+                entry.get("gmres", {}).get("status") == "not_converged"
+                for entry in moonbit.get("matrices", [])
+            )
             sell_pending = _pending_sell_ids(manifest, moonbit)
             if sell_pending:
                 correctness_parts.append(
@@ -1331,7 +1530,15 @@ def build_report(
                     + "。"
                 )
             else:
-                correctness_text = "**全部通过**。" + "；".join(correctness_parts) + "。"
+                correctness_text = (
+                    (
+                        "**校验通过（GMRES 未收敛项如实保留状态）**。"
+                        if gmres_not_converged
+                        else "**全部通过**。"
+                    )
+                    + "；".join(correctness_parts)
+                    + "。"
+                )
 
         ratio_parts: list[str] = []
         if ratios["spmv"]:
@@ -1424,6 +1631,7 @@ def build_report(
     lines.extend(build_correctness_section(manifest, scipy, moonbit))
     lines.extend(build_spmv_performance_section(manifest, scipy, moonbit))
     lines.extend(build_pcg_section(manifest, scipy, moonbit))
+    lines.extend(build_gmres_section(manifest, scipy, moonbit))
     lines.extend(build_rcm_section(manifest, scipy, moonbit))
     lines.extend(build_simd_section(manifest, scipy, moonbit, native))
     lines.extend(build_memory_section(manifest, scipy, moonbit))
@@ -1493,16 +1701,20 @@ def build_applicability_section(
         category = str(entry.get("category", "unknown"))
         category_groups.setdefault(category, []).append(entry["id"])
     boundaries = {
-        "spd": ("适用", "可作通用方阵对照", "仅在 SPD 范围内做 PCG 对比；GMRES 不作为本报告的主要 SPD 性能路径"),
+        "spd": (
+            "适用",
+            "未纳入（主路径 PCG）",
+            "仅在 SPD 范围内做 PCG 对比；GMRES 基线覆盖非 SPD 方阵，不作为 SPD 主路径",
+        ),
         "symmetric_indefinite": (
             "不适用（非正定）",
             "适用（方阵系统）",
-            "仅记录/对比 GMRES 适用范围说明，不进入 PCG 性能表",
+            "进入 GMRES 性能表与轨迹对拍，不进入 PCG 性能表",
         ),
         "nonsymmetric": (
             "不适用（非 SPD）",
             "适用（非对称方阵）",
-            "仅在非对称方阵范围内做 GMRES 对比，不进入 PCG 性能表",
+            "进入 GMRES 性能表与轨迹对拍，不进入 PCG 性能表",
         ),
         "rectangular": (
             "不适用（非方阵）",
@@ -1519,18 +1731,42 @@ def build_applicability_section(
         lines.append(
             f"| {category_label(category)} | {ids_text} | {pcg_scope} | {gmres_scope} | {boundary} |"
         )
+    engine_maps = [
+        ("SciPy", {entry["id"]: entry for entry in (scipy or {}).get("matrices", [])}),
+        (
+            "Wasm",
+            {entry["id"]: entry for entry in (moonbit or {}).get("matrices", [])},
+        ),
+        (
+            "Native",
+            {entry["id"]: entry for entry in (native or {}).get("matrices", [])},
+        ),
+    ]
     gmres_measured: list[str] = []
-    for engine, data in (("SciPy", scipy), ("MoonBit", moonbit), ("Native", native)):
-        for entry in (data or {}).get("matrices", []):
-            if entry.get("gmres", {}).get("status") == "ok":
-                gmres_measured.append(f"{engine}:{entry.get('id')}")
+    for entry in manifest["matrices"]:
+        matrix_id = entry["id"]
+        details: list[str] = []
+        for label, mapping in engine_maps:
+            detail = mapping.get(matrix_id, {}).get("gmres", {})
+            status = detail.get("status")
+            if status in ("ok", "not_converged") or (
+                status == "failed" and detail.get("error") == "StructuralSingular"
+            ):
+                status_text = (
+                    "failed(StructuralSingular)"
+                    if status == "failed"
+                    and detail.get("error") == "StructuralSingular"
+                    else status
+                )
+                details.append(f"{label}:{status_text}")
+        if details:
+            gmres_measured.append(f"`{matrix_id}`（{'、'.join(details)}）")
     lines.append("")
     if gmres_measured:
         lines.append(
-            "- 当前基线中检测到 GMRES 实测记录："
-            + "、".join(gmres_measured[:12])
-            + (" 等" if len(gmres_measured) > 12 else "")
-            + "。"
+            "- 当前基线中 GMRES 实测矩阵："
+            + "、".join(gmres_measured)
+            + "。`not_converged` 表示在固定总内迭代预算内未达到收敛阈值，仍保留真实耗时、残差估计与逐迭代轨迹。"
         )
     else:
         lines.append(
@@ -1539,7 +1775,7 @@ def build_applicability_section(
         )
     lines.extend(
         [
-            "- **适用范围内对比**：SPD 矩阵仅在 PCG 适用范围内对比；非对称方阵仅在 GMRES 适用范围内对比；对称不定方阵仅记录 GMRES 适用性，不与 PCG 比较。",
+            "- **适用范围内对比**：SPD 矩阵仅在 PCG 适用范围内对比；非对称及对称不定方阵仅在 GMRES 适用范围内对比，不进入 PCG 表。",
             "- **不适用范围不对比**：非 SPD 矩阵不进入 PCG 性能表；矩形矩阵不做 PCG/GMRES 迭代求解器性能对比。",
             "",
         ]
@@ -1611,7 +1847,7 @@ def build_pcg_section(
             "",
             "轨迹口径：迭代 `0` 为初始相对残差 `||b||_2 / ||b||_2 = 1.0`，之后每轮记录 `||r_k||_2 / ||b||_2`。SciPy `cg` 的 callback 通过 `b - A x_k` 复算残差；MoonBit `pcg_solve_typed_with_callback` 使用 CG 递推残差 `r_k`。两者在相同容差、迭代计数与停止条件下可在舍入误差内对拍。",
             "",
-            "说明：MoonBit 侧现已提供 additive 回调入口 `pcg_solve_typed_with_callback` 与 `gmres_solve_with_callback`（旧 `pcg_solve` / `pcg_solve_typed` / `gmres_solve` 签名与默认行为保持不变）；`harness/real_bench.mbt` 已改用回调记录 PCG 轨迹。当前提交的历史基线 JSON 由旧版 `pcg_solve` 生成，若 `pcg.trajectory` 缺失则标记为待本地重新运行，不虚构轨迹数据。",
+            "说明：MoonBit 侧现已提供 additive 回调入口 `pcg_solve_typed_with_callback` 与 `gmres_solve_with_callback`（旧 `pcg_solve` / `pcg_solve_typed` / `gmres_solve` 签名与默认行为保持不变）；新回填矩阵的 `pcg.trajectory` 由 `pcg_solve_typed_with_callback` 生成，旧历史条目保留原测量数字；若旧条目的 `pcg.trajectory` 缺失则继续标为待本地重跑补齐，不虚构轨迹数据。",
             "",
         ]
     )
@@ -1635,10 +1871,185 @@ def build_pcg_section(
                     f"| {point['iteration']} | {fmt_sci(point['relative_residual'])} |"
                 )
             lines.append("")
+    missing_pcg_trajectory: list[str] = []
+    for entry in manifest["matrices"]:
+        if "pcg" not in entry.get("applicable_solvers", []):
+            continue
+        matrix_id = entry["id"]
+        m_entry = m_by_id.get(matrix_id)
+        if (
+            m_entry
+            and m_entry.get("pcg", {}).get("status") == "ok"
+            and not m_entry.get("pcg", {}).get("trajectory", {}).get("points")
+        ):
+            missing_pcg_trajectory.append(matrix_id)
     if not moon_trajectory_entries:
         lines.extend(
             [
                 "- 当前 MoonBit 基线未包含逐迭代 `pcg.trajectory`（待本地重新运行基准补齐）；本报告不使用占位数字。",
+                "",
+            ]
+        )
+    elif missing_pcg_trajectory:
+        lines.extend(
+            [
+                "- 以下已实测 PCG 历史条目仍缺少逐迭代 `pcg.trajectory`（保留原测量字段，待单独重跑回填）："
+                + "、".join(f"`{matrix_id}`" for matrix_id in missing_pcg_trajectory)
+                + "。",
+                "",
+            ]
+        )
+    return lines
+
+
+def build_gmres_section(
+    manifest: dict[str, Any],
+    scipy: dict[str, Any] | None,
+    moonbit: dict[str, Any] | None,
+) -> list[str]:
+    target = target_label(moonbit)
+    s_cfg = (scipy or {}).get("gmres", {})
+    m_cfg = (moonbit or {}).get("gmres", {})
+    rtol = m_cfg.get("tol", s_cfg.get("rtol", 1.0e-8))
+    atol = s_cfg.get("atol", m_cfg.get("atol", 0.0))
+    restart_cap = m_cfg.get("restart_cap", s_cfg.get("restart_cap", 30))
+    max_iter = m_cfg.get("max_iter", s_cfg.get("max_iter", 300))
+    lines = [
+        "## GMRES 收敛与性能对比",
+        "",
+        "**GMRES 仅在非 SPD 方阵（对称不定/非对称）范围内实测。** 矩形矩阵不做 GMRES；SPD 矩阵以 PCG 为主路径，不纳入本次 GMRES 基线。",
+        "",
+        f"对比口径：两侧 `restart = min(rows, {restart_cap})`；MoonBit `gmres_solve_with_callback` 使用相对 `tol = {rtol:.0e}` 与总内迭代预算 `max_iter = {max_iter}`；SciPy `gmres` 使用 `rtol = {rtol:.0e}`、`atol = {atol:.0e}`、`maxiter = ceil({max_iter} / restart)` 个 restart 周期（默认 300/30 = 10），并设置 `callback_type=\"pr_norm\"` 记录每个内迭代的相对残差。双方迭代计数均指总内 Arnoldi 迭代次数，轨迹均从迭代 `0` 的相对残差 `1.0` 开始。",
+        "",
+        f"| 矩阵 | 类别 | GMRES 适用性 | 状态 SciPy / MoonBit | 迭代 SciPy / MoonBit | SciPy 耗时 (ms) | {target} 耗时 (ms) | 耗时比 | SciPy 终残差 | MoonBit 终残差 |",
+        "| --- | --- | :---: | :---: | :---: | ---: | ---: | ---: | ---: | ---: |",
+    ]
+    s_by_id = {entry["id"]: entry for entry in (scipy or {}).get("matrices", [])}
+    m_by_id = {entry["id"]: entry for entry in (moonbit or {}).get("matrices", [])}
+    scipy_trajectory_entries: list[tuple[str, dict[str, Any]]] = []
+    moon_trajectory_entries: list[tuple[str, dict[str, Any]]] = []
+    has_not_converged = False
+    structural_gate_ids: list[str] = []
+    for entry in manifest["matrices"]:
+        matrix_id = entry["id"]
+        category = category_label(str(entry.get("category", "unknown")))
+        applicable = "gmres" in entry.get("applicable_solvers", [])
+        s_entry = s_by_id.get(matrix_id)
+        m_entry = m_by_id.get(matrix_id)
+        s_gmres = s_entry.get("gmres", {}) if s_entry else {}
+        m_gmres = m_entry.get("gmres", {}) if m_entry else {}
+        if not applicable:
+            applicability = (
+                "不适用（SPD 走 PCG）"
+                if entry.get("category") == "spd"
+                else "不适用（非方阵）"
+            )
+            lines.append(
+                f"| `{matrix_id}` | {category} | {applicability} | 不适用 | 不适用 | "
+                "不适用 | 不适用 | 不适用 | 不适用 | 不适用 |"
+            )
+            continue
+        s_status = s_gmres.get("status")
+        m_status = m_gmres.get("status")
+        structural_gate = (
+            m_status == "failed"
+            and m_gmres.get("error") == "StructuralSingular"
+            and s_status == "not_converged"
+        )
+        if (
+            not s_entry
+            or not m_entry
+            or (
+                s_status not in ("ok", "not_converged")
+                and not structural_gate
+            )
+            or (
+                m_status not in ("ok", "not_converged")
+                and not structural_gate
+            )
+        ):
+            lines.append(
+                f"| `{matrix_id}` | {category} | GMRES 适用 | "
+                f"{PENDING if s_status is None else s_status} / "
+                f"{PENDING if m_status is None else m_status} | {PENDING} | "
+                f"{PENDING} | {PENDING} | {PENDING} | {PENDING} | {PENDING} |"
+            )
+            continue
+        if structural_gate:
+            structural_gate_ids.append(matrix_id)
+            lines.append(
+                f"| `{matrix_id}` | {category} | GMRES 适用 | "
+                f"{s_status} / failed (StructuralSingular) | "
+                f"{s_gmres.get('iterations', PENDING)} / 0 | "
+                f"{fmt_ms(s_gmres.get('time_ms'))} | 不适用（结构奇异门禁） | 不适用 | "
+                f"{fmt_sci(s_gmres.get('final_relative_residual'))} | — |"
+            )
+            if s_gmres.get("trajectory", {}).get("points"):
+                scipy_trajectory_entries.append((matrix_id, s_gmres["trajectory"]))
+            continue
+        if s_status == "not_converged" or m_status == "not_converged":
+            has_not_converged = True
+        lines.append(
+            f"| `{matrix_id}` | {category} | GMRES 适用 | "
+            f"{s_status} / {m_status} | "
+            f"{s_gmres.get('iterations', PENDING)} / "
+            f"{m_gmres.get('iterations', PENDING)} | "
+            f"{fmt_ms(s_gmres.get('time_ms'))} | "
+            f"{fmt_ms(m_gmres.get('time_ms'))} | "
+            f"{fmt_ratio(m_gmres.get('time_ms'), s_gmres.get('time_ms'))} | "
+            f"{fmt_sci(s_gmres.get('final_relative_residual'))} | "
+            f"{fmt_sci(m_gmres.get('final_relative_residual'))} |"
+        )
+        if s_gmres.get("trajectory", {}).get("points"):
+            scipy_trajectory_entries.append((matrix_id, s_gmres["trajectory"]))
+        if m_gmres.get("trajectory", {}).get("points"):
+            moon_trajectory_entries.append((matrix_id, m_gmres["trajectory"]))
+    lines.extend(
+        [
+            "",
+            "残差口径：SciPy 的 `final_relative_residual` 为 `||b - A x|| / ||b||` 真残差；MoonBit 在 `not_converged`（`gmres_solve_with_callback` 返回 `Err(NotConverged)` 且不返回解向量）时记录最后一次 Givens 相对残差估计（`residual_source = trajectory_estimate`），收敛时记录真残差。轨迹点均为各内迭代的相对残差估计。",
+            "",
+        ]
+    )
+    if has_not_converged:
+        lines.extend(
+            [
+                f"- 当前 `not_converged` 条目表示在无预条件、`restart = min(rows, {restart_cap})`、总内迭代预算 `{max_iter}` 内未满足 `rtol = {rtol:.0e}`；本报告不将其写成收敛，也不虚构解向量对拍，仅如实对齐状态、总内迭代计数、耗时与轨迹。",
+                "",
+            ]
+        )
+    if structural_gate_ids:
+        ids = "、".join(f"`{matrix_id}`" for matrix_id in structural_gate_ids)
+        lines.extend(
+            [
+                f"- {ids} 的 MoonBit 侧由现有 `gmres_solve` 的结构奇异性门禁（Hopcroft-Karp 最大匹配）在迭代前返回 `Err(StructuralSingular)`；SciPy `gmres` 不执行该门禁并运行到内迭代预算，状态为 `not_converged`。此处如实记录双方状态差异，不修改生产 `gmres_solve` 的公开行为或门禁，也不把 SciPy 结果冒充 MoonBit 对拍通过。",
+                "",
+            ]
+        )
+    for label, entries in (
+        ("SciPy GMRES", scipy_trajectory_entries),
+        ("MoonBit GMRES", moon_trajectory_entries),
+    ):
+        for matrix_id, trajectory in entries:
+            lines.extend(
+                [
+                    f"### `{matrix_id}` {label} 收敛轨迹",
+                    "",
+                    f"共 {trajectory.get('total_iterations', PENDING)} 次内迭代；表中展示相对残差估计。",
+                    "",
+                    "| 迭代 | 相对残差 |",
+                    "| ---: | ---: |",
+                ]
+            )
+            for point in trajectory["points"]:
+                lines.append(
+                    f"| {point['iteration']} | {fmt_sci(point['relative_residual'])} |"
+                )
+            lines.append("")
+    if not moon_trajectory_entries:
+        lines.extend(
+            [
+                "- 当前 MoonBit 基线未包含逐迭代 `gmres.trajectory`（待本地重新运行基准补齐）；本报告不使用占位数字。",
                 "",
             ]
         )

@@ -7,6 +7,10 @@ For every matrix in ``test_data/manifest_real.json`` this script records:
 * Jacobi-preconditioned CG timing, convergence trajectory, and final residual
   for symmetric positive definite matrices (other categories are marked
   ``not_applicable`` because CG is not a valid solver for them);
+* restarted GMRES timing, convergence trajectory, and final residual for
+  non-SPD square matrices (SPD and rectangular entries are marked
+  ``not_applicable``; the baseline uses restart=min(rows, 30), rtol/atol,
+  total inner iteration budget, and SciPy callback_type="pr_norm");
 * Reverse Cuthill-McKee ordering timing and bandwidth before/after for square
   matrices;
 * Python-visible peak allocations measured with ``tracemalloc``.
@@ -36,7 +40,7 @@ import scipy
 from scipy import sparse
 from scipy.io import mmread
 from scipy.sparse.csgraph import reverse_cuthill_mckee
-from scipy.sparse.linalg import LinearOperator, cg
+from scipy.sparse.linalg import LinearOperator, cg, gmres
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -88,6 +92,33 @@ def parse_args() -> argparse.Namespace:
         type=int,
         default=3000,
         help="maximum PCG iterations (default: 3000)",
+    )
+    parser.add_argument(
+        "--gmres-rtol",
+        type=float,
+        default=1.0e-8,
+        help="relative residual tolerance for restarted GMRES (default: 1e-8)",
+    )
+    parser.add_argument(
+        "--gmres-atol",
+        type=float,
+        default=0.0,
+        help="absolute residual tolerance for SciPy gmres (default: 0.0)",
+    )
+    parser.add_argument(
+        "--gmres-restart",
+        type=int,
+        default=30,
+        help="restart cycle cap; effective restart is min(rows, cap) (default: 30)",
+    )
+    parser.add_argument(
+        "--gmres-max-iter",
+        type=int,
+        default=300,
+        help=(
+            "total inner Arnoldi iteration budget for GMRES (default: 300); "
+            "SciPy maxiter cycles = ceil(budget / restart)"
+        ),
     )
     return parser.parse_args()
 
@@ -413,6 +444,135 @@ def benchmark_pcg(
     }
 
 
+def benchmark_gmres(
+    csr: sparse.csr_matrix,
+    b: np.ndarray,
+    *,
+    rtol: float,
+    atol: float,
+    restart_cap: int,
+    max_iter: int,
+    positive_definite: bool,
+) -> dict[str, Any]:
+    """Benchmark restarted GMRES with SciPy callback_type='pr_norm'.
+
+    Alignment with MoonBit ``gmres_solve_with_callback``:
+    * restart is ``min(rows, restart_cap)`` on both sides;
+    * ``max_iter`` is a total inner Arnoldi iteration budget; SciPy's
+      ``maxiter`` counts restart cycles when callback_type='pr_norm', so it is
+      set to ``ceil(max_iter / restart)``;
+    * MoonBit uses relative ``tol`` only, matching SciPy ``rtol`` with
+      ``atol=0.0``;
+    * SciPy callback_type='pr_norm' is called after each inner iteration with
+      the relative residual norm. We prepend iteration 0 with 1.0 and count
+      total inner Arnoldi iterations so the trajectory matches MoonBit's
+      iteration 0 + 1-based Givens residual estimate trajectory.
+    """
+    if csr.shape[0] != csr.shape[1]:
+        return {
+            "status": "not_applicable",
+            "reason": "GMRES requires a square matrix; matrix is rectangular",
+        }
+    if positive_definite:
+        return {
+            "status": "not_applicable",
+            "reason": "GMRES baseline is scoped to non-SPD square matrices; SPD matrices use PCG",
+        }
+    if rtol <= 0.0 or atol < 0.0 or restart_cap <= 0 or max_iter <= 0:
+        raise ValueError("invalid GMRES tolerance, restart, or max_iter argument")
+    n = int(csr.shape[0])
+    restart = min(n, restart_cap) if n > 0 else 1
+    restart = max(1, restart)
+    max_iter_cycles = max(1, math.ceil(max_iter / restart))
+    b = np.asarray(b, dtype=np.float64)
+    b_norm = float(np.linalg.norm(b))
+    if b_norm == 0.0:
+        return {
+            "status": "not_applicable",
+            "reason": "right-hand side has zero norm",
+        }
+
+    history: list[float] = [1.0]
+    iteration_count = 0
+
+    def record_relative_residual(relative_residual: float) -> None:
+        nonlocal iteration_count
+        iteration_count += 1
+        history.append(float(relative_residual))
+
+    solution, info = gmres(
+        csr,
+        b,
+        rtol=rtol,
+        atol=atol,
+        restart=restart,
+        maxiter=max_iter_cycles,
+        callback=record_relative_residual,
+        callback_type="pr_norm",
+    )
+    final_residual = float(np.linalg.norm(b - csr @ solution) / b_norm)
+    finite_residual = math.isfinite(final_residual)
+    converged = int(info) == 0 and finite_residual
+
+    for _ in range(2):
+        gmres(
+            csr,
+            b,
+            rtol=rtol,
+            atol=atol,
+            restart=restart,
+            maxiter=max_iter_cycles,
+        )
+    median_ms, min_ms, max_ms = time_call(
+        lambda: gmres(
+            csr,
+            b,
+            rtol=rtol,
+            atol=atol,
+            restart=restart,
+            maxiter=max_iter_cycles,
+        ),
+        number=1,
+        repeat=3,
+    )
+    _, peak = measure_peak_bytes(
+        lambda: gmres(
+            csr,
+            b,
+            rtol=rtol,
+            atol=atol,
+            restart=restart,
+            maxiter=max_iter_cycles,
+        )
+    )
+    restart_cycles = math.ceil(iteration_count / restart) if iteration_count > 0 else 0
+    return {
+        "status": "ok" if converged else ("not_converged" if finite_residual else "failed"),
+        "converged": converged,
+        "info": int(info),
+        "iterations": iteration_count,
+        "restart_cycles": restart_cycles,
+        "time_ms": median_ms,
+        "time_min_ms": min_ms,
+        "time_max_ms": max_ms,
+        "timer_repeats": 3,
+        "memory_peak_bytes": peak,
+        "memory_method": "tracemalloc",
+        "rtol": rtol,
+        "atol": atol,
+        "tol": rtol,
+        "restart": restart,
+        "max_iter": max_iter,
+        "max_iter_cycles": max_iter_cycles,
+        "max_iter_unit": "total_inner_iterations",
+        "callback_type": "pr_norm",
+        "final_relative_residual": final_residual if finite_residual else None,
+        "residual_source": "true_residual",
+        "trajectory": downsample_history(history, iteration_count),
+        "solution_fingerprint": vector_fingerprint(solution),
+    }
+
+
 def benchmark_rcm(csr: sparse.csr_matrix) -> dict[str, Any]:
     if csr.shape[0] != csr.shape[1]:
         return {
@@ -505,6 +665,27 @@ def benchmark_matrix(entry: dict[str, Any], args: argparse.Namespace) -> dict[st
     else:
         print(f"  pcg: {pcg_result['status']}", flush=True)
 
+    gmres_result = benchmark_gmres(
+        csr,
+        b,
+        rtol=args.gmres_rtol,
+        atol=args.gmres_atol,
+        restart_cap=args.gmres_restart,
+        max_iter=args.gmres_max_iter,
+        positive_definite=bool(entry.get("positive_definite", False)),
+    )
+    if gmres_result["status"] in ("ok", "not_converged"):
+        print(
+            f"  gmres: status={gmres_result['status']} "
+            f"iters={gmres_result['iterations']} "
+            f"cycles={gmres_result['restart_cycles']} "
+            f"time={gmres_result['time_ms']:.3f} ms "
+            f"rel={gmres_result['final_relative_residual']:.3e}",
+            flush=True,
+        )
+    else:
+        print(f"  gmres: {gmres_result['status']}", flush=True)
+
     rcm_result = benchmark_rcm(csr)
     if rcm_result["status"] == "ok":
         print(
@@ -530,6 +711,7 @@ def benchmark_matrix(entry: dict[str, Any], args: argparse.Namespace) -> dict[st
         "row_nnz_stats": row_nnz_statistics(csr),
         "spmv": spmv,
         "pcg": pcg_result,
+        "gmres": gmres_result,
         "rcm": rcm_result,
     }
 
@@ -604,6 +786,30 @@ def main() -> int:
             "max_iter": args.pcg_max_iter,
             "preconditioner": "jacobi",
             "stopping_rule": "||r|| <= rtol * ||b||",
+        },
+        "gmres": {
+            "rtol": args.gmres_rtol,
+            "atol": args.gmres_atol,
+            "tol": args.gmres_rtol,
+            "restart": "min(rows, 30)",
+            "restart_cap": args.gmres_restart,
+            "max_iter": args.gmres_max_iter,
+            "max_iter_unit": "total_inner_iterations",
+            "max_iter_cycles": "ceil(max_iter / restart)",
+            "callback_type": "pr_norm",
+            "stopping_rule": "norm(b - A @ x) <= max(rtol * norm(b), atol)",
+            "iteration_counting": (
+                "SciPy callback_type='pr_norm' is called after each inner Arnoldi "
+                "iteration; baseline prepends iteration 0 with relative_residual=1.0 "
+                "and reports total inner Arnoldi iterations (restart cycles are "
+                "ceil(iterations / restart)) to align with MoonBit "
+                "gmres_solve_with_callback"
+            ),
+            "residual_note": (
+                "trajectory points use SciPy pr_norm / MoonBit Givens-updated "
+                "relative residual estimates; final_relative_residual is the true "
+                "norm(b - A @ x) / norm(b) residual"
+            ),
         },
         "rcm": {
             "function": "scipy.sparse.csgraph.reverse_cuthill_mckee",

@@ -6,7 +6,7 @@
 
 | 层级 | 机制 | 当前规模 | 主要作用 |
 | --- | --- | --- | --- |
-| 单元测试 | `moon test test` / `moon test` / CI workspace `moon test`，覆盖核心、格式转换、诊断、排序、算子、求解器、WASM 演示 | **test 包 246/246；本库 `moon test` 250/250；CI workspace 口径由 CI 执行** | 固定已知边界、回归行为与错误路径 |
+| 单元测试 | `moon test test` / `moon test` / CI workspace `moon test`，覆盖核心、格式转换、诊断、排序、算子、求解器、WASM 演示 | **test 包 285/285；本库 `moon test` 289/289；wasm-gc/js 278/278；CI workspace 口径由 CI 执行** | 固定已知边界、回归行为与错误路径 |
 | 性质测试 Harness | 13 个语料生成器 × 10 条数学性质，确定性 seed | **small 130/130，medium 130/130** | 检查线性性、转置对合、格式往返、SpGEMM 等价等代数性质 |
 | 形式化合约 | `src/contracts.mbt` 运行时合约 + `src/contracts_proof` Why3/SMT 独立模型证书 | **4 条 `proven`（仅 `FixedArray<Int32>` 独立模型）；C1-C6 `unknown / runtime-only`** | 表达关键前置/后置条件，并对可建模的 FixedArray 模型做机器证明；生产 CSR 仍为运行时断言 |
 | 变异测试 | `tools/mutate.sh` 注入源码，逐个运行完整 `moon test` | **70 个变异体，70 killed，0 survived** | 量化测试套件发现真实实现缺陷的能力 |
@@ -19,7 +19,7 @@
                   ├────────────────────────────────────┤
                   │ 性质 Harness：130 + 130 cases      │
                   ├────────────────────────────────────┤
-                  │ 单元测试：246 (test) / 250 (moon)  │
+                  │ 单元测试：285 (test) / 289 (moon)  │
                   └────────────────────────────────────┘
 ```
 
@@ -27,8 +27,9 @@
 
 | 验证入口 | 命令 | 实际结果 |
 | --- | --- | --- |
-| 单元测试（test 包） | `moon test test` | `Total tests: 246, passed: 246, failed: 0.` |
-| 单元测试（本库） | `moon test` | `Total tests: 250, passed: 250, failed: 0.`（含 `harness/external_baseline_test.mbt`） |
+| 单元测试（test 包） | `moon test test` | `Total tests: 285, passed: 285, failed: 0.` |
+| 单元测试（本库） | `moon test` | `Total tests: 289, passed: 289, failed: 0.`（含 `harness/external_baseline_test.mbt`） |
+| 单元测试（wasm-gc / js） | `moon test --target all` | wasm-gc / js 均为 `278/278` |
 | 单元测试（CI `moon test`） | CI `build-and-test` / `native` 的 `moon test` | 与本地项目依赖一致；计数以 CI 日志为准，本地不固化旧计数 |
 | Harness small | `moon run harness/runner -- --seed=42 --scale=small` | `total: 130, passed: 130, failed: 0` |
 | Harness medium | `moon run harness/runner -- --seed=42 --scale=medium` | `total: 130, passed: 130, failed: 0` |
@@ -38,8 +39,8 @@ Harness 的 130 个组合来自 13 个确定性语料（`random_sparse`、`diago
 
 三种测试口径的差异来源：
 
-- `moon test test` 只构建并运行 `test` 包的普通测试（246 个）；`test/` 中 3 个 `@bench` benchmark 不计入普通测试数。
-- 本库 `moon test` 还会运行 `harness/external_baseline_test.mbt`，因此为 250/250。
+- `moon test test` 只构建并运行 `test` 包的普通测试（285 个）；`test/` 中 3 个 `@bench` benchmark 不计入普通测试数。
+- 本库 `moon test` 还会运行 `harness/external_baseline_test.mbt`，因此为 289/289；wasm-gc/js 平台条件跳过部分用例后为 278/278。
 - CI 的 setup action 不再生成 `moon.work` 或拉取外部 workspace 成员，CI 与本地使用同一 `moon.mod` / `moon.pkg` 依赖集合。
 
 ## 3. 形式化验证结果
@@ -184,4 +185,4 @@ CI 入口为 `.github/workflows/ci.yml`，包含 `build-and-test`、`native`、`
 
 ## 结论
 
-当前测试套件对 70 个核心算法变异体达到 **100% mutation score**，性质 Harness 在 small/medium 两档各 130/130 通过，本地单元测试口径分别为 test 包 246/246、本库 `moon test` 250/250（CI workspace 口径由 CI 执行）；形式化层有 4 条 `FixedArray<Int32>` 独立模型证书机器证明，C1-C6 生产合约仍如实保持 `unknown / runtime-only`，且已知断言与生产实现不一致处已记录在 [`docsCONTRACTS.md`](docsCONTRACTS.md)。已知限制已在第 5 节完整列出，不以模型证明或脚本分数替代真实工程边界。
+当前测试套件对 70 个核心算法变异体达到 **100% mutation score**，性质 Harness 在 small/medium 两档各 130/130 通过，本地单元测试口径分别为 test 包 285/285、本库 `moon test` 289/289、wasm-gc/js 278/278（CI workspace 口径由 CI 执行）；形式化层有 4 条 `FixedArray<Int32>` 独立模型证书机器证明，C1-C6 生产合约仍如实保持 `unknown / runtime-only`，且已知断言与生产实现不一致处已记录在 [`docsCONTRACTS.md`](docsCONTRACTS.md)。已知限制已在第 5 节完整列出，不以模型证明或脚本分数替代真实工程边界。
