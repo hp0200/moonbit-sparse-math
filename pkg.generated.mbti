@@ -72,6 +72,8 @@ pub fn is_positive_definite(@core.SparseMatrix[Double]) -> Bool
 
 pub fn is_structurally_singular(@core.SparseMatrix[Double]) -> Bool
 
+pub fn is_structurally_singular_checked(@core.SparseMatrix[Double]) -> Result[Bool, @core.SparseError]
+
 pub fn is_symmetric(@core.SparseMatrix[Double]) -> Bool
 
 pub fn lanczos_eigen(@core.SparseMatrix[Double], Int32, Int32, Double) -> Result[Array[(Double, Array[Double])], @core.SparseError]
@@ -121,6 +123,8 @@ pub fn spmv_sell_simd(@core.SellMatrix, Array[Double]) -> Array[Double]
 pub fn spmv_simd(@core.SparseMatrix[Double], Array[Double]) -> Array[Double]
 
 pub fn structural_rank(@core.SparseMatrix[Double]) -> Int32
+
+pub fn structural_rank_checked(@core.SparseMatrix[Double]) -> Result[Int32, @core.SparseError]
 
 pub fn symbolic_cholesky(@core.SparseMatrix[Double]) -> Result[@core.SparseMatrix[Double], @core.SparseError]
 

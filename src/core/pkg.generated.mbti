@@ -27,6 +27,8 @@ pub fn[T] csc_to_csr(CscMatrix[T]) -> SparseMatrix[T]
 
 pub fn[T] csc_to_csr_checked(CscMatrix[T]) -> Result[SparseMatrix[T], SparseError]
 
+pub fn[T] csr_structure_valid(SparseMatrix[T]) -> Bool
+
 pub fn csr_to_bsr(SparseMatrix[Double], Int32) -> BSRMatrix
 
 pub fn csr_to_bsr_checked(SparseMatrix[Double], Int32) -> Result[BSRMatrix, SparseError]

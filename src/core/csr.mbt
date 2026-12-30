@@ -147,7 +147,14 @@ pub fn[T] cols(csr : SparseMatrix[T]) -> Int32 {
 }
 
 ///|
-fn[T] csr_structure_valid(csr : SparseMatrix[T]) -> Bool {
+/// Checks whether CSR storage is structurally valid.
+///
+/// A valid matrix has non-empty `row_ptr` starting at zero, matching
+/// `values`/`col_indices` lengths, monotonic non-negative `row_ptr` bounds
+/// covering all stored values, and non-negative column indices. Empty and
+/// rectangular matrices are accepted, so shared validation can gate checked
+/// conversion and analysis entry points.
+pub fn[T] csr_structure_valid(csr : SparseMatrix[T]) -> Bool {
   if csr.row_ptr.length() == 0 {
     return false
   }
