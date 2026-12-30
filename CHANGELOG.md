@@ -86,7 +86,7 @@
 
 ### Changed
 - **BREAKING**: Restructured project directory into `src/core`, `src/ops`, `src/solvers`, `src/algebra`, and `src/wasm`.
-- Integrated with Luna-Flow ecosystem for generic algebra operations.
+- Integrated local generic algebra traits for generic algebra operations.
 - Optimized SpGEMM using Sparse Accumulator (SPA) for zero-allocation.
 
 ### Fixed

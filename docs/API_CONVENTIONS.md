@@ -1,0 +1,53 @@
+# 公开 API 命名、根门面与错误语义约定
+
+本文记录 I-15 对 `lib.mbt` 根门面、各子包公开接口、checked / unchecked 边界与 `SparseError` 语义的核对结果。本文只记录现状与约定，不改变任何公开签名、默认行为或错误语义；如后续需要新增公开导出或调整 API，应作为独立 API 变更讨论并补充兼容性说明。
+
+## 根门面 `lib.mbt` 的重导出范围
+
+根门面按职责重导出以下主要公开符号：
+
+| 范围 | 代表符号（非穷举） |
+| :--- | :--- |
+| 核心存储与转换 | `SparseMatrix`、`CooMatrix`、`CscMatrix`、`BSRMatrix`、`SellMatrix`、`SparseError`、`from_dense` / `from_dense_checked`、`from_coo` / `from_coo_checked`、`to_coo` / `to_coo_checked`、`to_dense` / `to_dense_checked`、`transpose` / `transpose_checked`、`csr_to_sell` / `csr_to_sell_checked`、`csr_to_csc` / `csr_to_csc_checked`、`csc_to_csr` / `csc_to_csr_checked`、`csc_to_coo` / `csc_to_coo_checked`、`coo_to_csc` / `coo_to_csc_checked`、`csr_to_bsr` / `csr_to_bsr_checked`、`bsr_to_csr` / `bsr_to_csr_checked`、`cols`、`read_mtx`、`write_mtx`、`read_csv_matrix`、`write_csv_matrix` |
+| 稀疏算子与 SpMV | `matmul`、`spmv`、`spmv_simd`、`spmv_sell_scalar`、`spmv_sell_simd` |
+| 求解器 | `cg_solve`、`pcg_solve`、`pcg_solve_typed`、`pcg_solve_typed_with_callback`、`pcg_solve_typed_with_preconditioner`、`pcg_solve_preconditioned_with_iterations`、`gmres_solve`、`gmres_solve_with_callback`、`quick_solve`、`solve`、`SolverConfig`、`SolverReport`、`SolverIteration`、`LinearSolver`、`Preconditioner`、稀疏直接法与特征值接口、结构秩接口 |
+| 诊断与排序 | `apply_ordering`、`rcm_ordering`、`estimate_condition_number`、`estimate_conditioning`、`is_diagonally_dominant`、`is_positive_definite`、`is_symmetric`、`to_csc` / `to_csc_checked` |
+| Wasm（仅在 wasm / wasm-gc 目标） | `run_sir_web_zero_copy`、`sir_result_ptr`、`sir_result_count` |
+
+核对边界：
+
+- 低层结构校验辅助函数 `csr_structure_valid` 未在根门面重导出，仍由 `src/core` 使用/公开；需要直接验证存储结构的调用方应从 `src/core` 导入。
+- 本地算术 trait（`Zero`、`One`、`Inverse`、`SparseSemiring`、`SparseRing`、`SparseField`，定义于 `src/core/arithmetic.mbt`）及 `Complex` 类型（定义于 `src/algebra/complex.mbt`）未列入根门面当前重导出列表；需要使用这些底层类型或为自定义标量实现 trait 的代码应从对应子包导入。这是当前导出边界，本次未擅自改动 `lib.mbt`；若需要根门面统一暴露，建议另开 API 兼容性 Issue 评估。
+- `src/wasm` 的零拷贝导出仅在 `wasm` / `wasm-gc` 目标通过 `#cfg` 暴露；Native/JS 目标不承诺这些符号。
+
+## checked / unchecked 命名与边界
+
+命名约定以 `*_checked` 表示“先校验输入/存储，再返回 `Result[T, SparseError]`”：
+
+- `*_checked` 入口：`from_dense_checked`、`from_coo_checked`、`to_coo_checked`、`to_dense_checked`、`transpose_checked`、各格式转换 `*_to_*_checked`、`csr_to_sell_checked`、`structural_rank_checked`、`is_structurally_singular_checked`、`to_csc_checked` 等。校验失败返回 `Err(DimensionMismatch)` 等结构化错误，不 panic。
+- 同名非 checked 入口保留既有返回类型与调用方式；例如 `from_dense` / `to_coo` / `transpose` 不返回 `Result`，调用方若需要结构校验应使用对应 `_checked` 入口（或共享校验函数）。
+- 泛型 `spmv(csr, x)` 返回 `Result[Array[T], SparseError]`，因为维度、列索引和输入向量长度必须校验；它没有 `spmv_checked` 别名。`spmv_simd` 与 SELL 的 `spmv_sell_scalar` / `spmv_sell_simd` 为保持既有性能/兼容契约，在非法布局或长度时返回空数组 `[]`；调用方若需要结构化错误，应使用 CSR 的 `spmv`（SELL 的构造校验使用 `csr_to_sell_checked`）。
+- `pcg_solve` 是保留的兼容入口，错误类型为 `Result[Array[Double], String]`；`pcg_solve_typed`、`pcg_solve_typed_with_callback` 等 typed 入口使用 `SparseError`。新代码应优先使用 checked / typed 入口并显式匹配 `SparseError`。
+
+## `SparseError` 语义
+
+`SparseError` 是 `pub(all) enum`，包含四个变体（并由 `@core` 提供 `Eq` 与 `Debug`）：
+
+| 变体 | 语义边界 | 典型触发场景 |
+| :--- | :--- | :--- |
+| `DimensionMismatch` | 维度、形状、存储结构或参数与接口要求不兼容 | `from_dense_checked` 行长度不一致；checked 转换遇到非法 CSR/COO/CSC/BSR 存储或 `sigma <= 0`；`spmv` 的 `x` 长度/列索引越界；求解器 `b` 长度或方阵要求不匹配 |
+| `NumericalBreakdown` | 数值参数非法或计算过程中出现非有限值/数值失效 | `tol <= 0`、非有限输入、零/负主元或曲率、Arnoldi/Givens/旋转 breakdown、非有限中间值 |
+| `NotConverged` | 在给定迭代预算内未达到收敛阈值 | PCG/GMRES 达到 `max_iter` 仍未满足容差 |
+| `StructuralSingular` | 稀疏模式不能支持满秩求解/分解的结构门禁拒绝 | Hopcroft-Karp 结构秩不足；CG/PCG/GMRES/Cholesky 等入口的 `is_structurally_singular` 前置门禁 |
+
+补充约定：
+
+- `SparseMatrix` 不保存独立逻辑列数字段；`cols(csr)` 按最大已存储列索引推断列跨度（无存储项为 `0`）。矩形 `spmv` 的 `x` 长度要求与 `cols(csr)` 一致；`SellMatrix` 同样按 `max(col_indices) + 1` 推断逻辑列跨度，详见 [`docs/SELL_RECTANGULAR.md`](SELL_RECTANGULAR.md)。
+- FFI 示例的整数返回码是 ABI 层约定，不是新的 `SparseError` 变体：`0` 成功；`1` 表示 `DimensionMismatch` 或前置参数校验失败；`2` 表示 `NumericalBreakdown`、`NotConverged` 或 `StructuralSingular`。`tools/numpy_ffi/ffi.mbt` 使用 typed PCG 入口并通过 `ffi_error_status` 映射到该返回码；详细 ABI 见 [`tools/numpy_ffi/README.md`](../tools/numpy_ffi/README.md)。
+
+## 本次 I-15 核对结论
+
+- 未发现需要在本 PR 修改公开签名或 `SparseError` 语义的缺陷；`pcg_solve` 与 typed PCG 的错误类型差异为既有兼容边界，已在文档与 FFI 示例中说明。
+- FFI 示例已对齐当前 API：Native/Wasm 导出使用当前 rc3 `#export_name`；PCG 示例改用 `pcg_solve_typed` 并映射 `SparseError`；Wasm 路径已在当前工具链复测，Native 路径的构建与 DLL 链接前提已明确记录。
+- 根门面未重导出 `csr_structure_valid`、算术 trait 与 `Complex` 的现状已记录为导出边界，不在本次擅自扩展公开 API。
+- README 中已移除对已删除外部泛型生态的当前能力描述，改为本地算术层与当前 rc3 工具链说明；最小示例只依赖根门面 `lib.mbt`。

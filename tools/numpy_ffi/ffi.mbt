@@ -52,7 +52,7 @@ fn ffi_validate_csr(
       return Err(2)
     }
   }
-  Ok(@core.SparseMatrix::{ values, col_indices, row_ptr })
+  Ok(@core.SparseMatrix::{ values, col_indices, row_ptr, })
 }
 
 ///|
@@ -119,7 +119,7 @@ fn ffi_run_pcg(
       return Err(2)
     }
   }
-  match @solvers.pcg_solve(matrix, b, tol, max_iter) {
+  match @solvers.pcg_solve_typed(matrix, b, tol, max_iter) {
     Ok(result) => {
       for value in result {
         if value.is_nan() || value.is_inf() {
@@ -128,27 +128,25 @@ fn ffi_run_pcg(
       }
       Ok(result)
     }
-    Err(_) => Err(2)
+    Err(error) => Err(ffi_error_status(error))
   }
 }
 
 ///|
-#cfg(target = "native")
+#cfg(target="native")
 #external
 type RawPtr
 
 ///|
-#cfg(target = "native")
-extern "C" fn native_load_i32(ptr : RawPtr, index : Int32) -> Int32 =
-  "moonbit_sparse_ffi_load_i32"
+#cfg(target="native")
+extern "C" fn native_load_i32(ptr : RawPtr, index : Int32) -> Int32 = "moonbit_sparse_ffi_load_i32"
 
 ///|
-#cfg(target = "native")
-extern "C" fn native_load_f64(ptr : RawPtr, index : Int32) -> Double =
-  "moonbit_sparse_ffi_load_f64"
+#cfg(target="native")
+extern "C" fn native_load_f64(ptr : RawPtr, index : Int32) -> Double = "moonbit_sparse_ffi_load_f64"
 
 ///|
-#cfg(target = "native")
+#cfg(target="native")
 extern "C" fn native_store_f64(
   ptr : RawPtr,
   index : Int32,
@@ -156,7 +154,7 @@ extern "C" fn native_store_f64(
 ) -> Unit = "moonbit_sparse_ffi_store_f64"
 
 ///|
-#cfg(target = "native")
+#cfg(target="native")
 fn native_read_i32_array(ptr : RawPtr, length : Int32) -> Array[Int32] {
   let result = Array::make(length, 0)
   for index = 0; index < length; index = index + 1 {
@@ -166,7 +164,7 @@ fn native_read_i32_array(ptr : RawPtr, length : Int32) -> Array[Int32] {
 }
 
 ///|
-#cfg(target = "native")
+#cfg(target="native")
 fn native_read_f64_array(ptr : RawPtr, length : Int32) -> Array[Double] {
   let result = Array::make(length, 0.0)
   for index = 0; index < length; index = index + 1 {
@@ -176,18 +174,15 @@ fn native_read_f64_array(ptr : RawPtr, length : Int32) -> Array[Double] {
 }
 
 ///|
-#cfg(target = "native")
-fn native_write_f64_array(
-  ptr : RawPtr,
-  values : Array[Double],
-) -> Unit {
+#cfg(target="native")
+fn native_write_f64_array(ptr : RawPtr, values : Array[Double]) -> Unit {
   for index = 0; index < values.length(); index = index + 1 {
     native_store_f64(ptr, index, values[index])
   }
 }
 
 ///|
-#cfg(target = "native")
+#cfg(target="native")
 #export_name("mbt_spmv_f64")
 pub fn native_spmv(
   rows : Int32,
@@ -209,9 +204,10 @@ pub fn native_spmv(
   let col_values = native_read_i32_array(col_indices, nnz)
   let matrix_values = native_read_f64_array(values, nnz)
   let x_values = native_read_f64_array(x, cols)
-  match ffi_run_spmv(
-    rows, cols, nnz, row_ptr_values, col_values, matrix_values, x_values,
-  ) {
+  match
+    ffi_run_spmv(
+      rows, cols, nnz, row_ptr_values, col_values, matrix_values, x_values,
+    ) {
     Ok(result) => {
       native_write_f64_array(y_out, result)
       0
@@ -221,7 +217,7 @@ pub fn native_spmv(
 }
 
 ///|
-#cfg(target = "native")
+#cfg(target="native")
 #export_name("mbt_pcg_solve_f64")
 pub fn native_pcg_solve(
   rows : Int32,
@@ -245,17 +241,11 @@ pub fn native_pcg_solve(
   let col_values = native_read_i32_array(col_indices, nnz)
   let matrix_values = native_read_f64_array(values, nnz)
   let b_values = native_read_f64_array(b, rows)
-  match ffi_run_pcg(
-    rows,
-    cols,
-    nnz,
-    row_ptr_values,
-    col_values,
-    matrix_values,
-    b_values,
-    tol,
-    max_iter,
-  ) {
+  match
+    ffi_run_pcg(
+      rows, cols, nnz, row_ptr_values, col_values, matrix_values, b_values, tol,
+      max_iter,
+    ) {
     Ok(result) => {
       native_write_f64_array(x_out, result)
       0
@@ -265,32 +255,32 @@ pub fn native_pcg_solve(
 }
 
 ///|
-#cfg(target = "wasm")
+#cfg(target="wasm")
 extern "wasm" fn wasm_load_i32(address : Int32) -> Int32 =
   #|(func (param i32) (result i32) (i32.load (local.get 0)))
 
 ///|
-#cfg(target = "wasm")
+#cfg(target="wasm")
 extern "wasm" fn wasm_load_f64(address : Int32) -> Double =
   #|(func (param i32) (result f64) (f64.load (local.get 0)))
 
 ///|
-#cfg(target = "wasm")
+#cfg(target="wasm")
 extern "wasm" fn wasm_store_f64(address : Int32, value : Double) =
   #|(func (param i32 f64) (f64.store (local.get 0) (local.get 1)))
 
 ///|
-#cfg(target = "wasm")
+#cfg(target="wasm")
 extern "wasm" fn wasm_memory_grow(delta : Int32) -> Int32 =
   #|(func (param i32) (result i32) (memory.grow (local.get 0)))
 
 ///|
-#cfg(target = "wasm")
+#cfg(target="wasm")
 extern "wasm" fn wasm_memory_size() -> Int32 =
   #|(func (result i32) (memory.size))
 
 ///|
-#cfg(target = "wasm")
+#cfg(target="wasm")
 fn wasm_read_i32_array(ptr : Int32, length : Int32) -> Array[Int32] {
   let result = Array::make(length, 0)
   for index = 0; index < length; index = index + 1 {
@@ -300,7 +290,7 @@ fn wasm_read_i32_array(ptr : Int32, length : Int32) -> Array[Int32] {
 }
 
 ///|
-#cfg(target = "wasm")
+#cfg(target="wasm")
 fn wasm_read_f64_array(ptr : Int32, length : Int32) -> Array[Double] {
   let result = Array::make(length, 0.0)
   for index = 0; index < length; index = index + 1 {
@@ -310,7 +300,7 @@ fn wasm_read_f64_array(ptr : Int32, length : Int32) -> Array[Double] {
 }
 
 ///|
-#cfg(target = "wasm")
+#cfg(target="wasm")
 fn wasm_write_f64_array(ptr : Int32, values : Array[Double]) -> Unit {
   for index = 0; index < values.length(); index = index + 1 {
     wasm_store_f64(ptr + index * 8, values[index])
@@ -318,7 +308,7 @@ fn wasm_write_f64_array(ptr : Int32, values : Array[Double]) -> Unit {
 }
 
 ///|
-#cfg(target = "wasm")
+#cfg(target="wasm")
 #export_name("moonbit_alloc")
 pub fn wasm_alloc(byte_count : Int32) -> Int32 {
   if byte_count <= 0 {
@@ -333,14 +323,14 @@ pub fn wasm_alloc(byte_count : Int32) -> Int32 {
 }
 
 ///|
-#cfg(target = "wasm")
+#cfg(target="wasm")
 #export_name("moonbit_free")
 pub fn wasm_free(_ptr : Int32) -> Unit {
   ()
 }
 
 ///|
-#cfg(target = "wasm")
+#cfg(target="wasm")
 #export_name("moonbit_sparse_spmv_f64")
 pub fn wasm_spmv(
   rows : Int32,
@@ -362,9 +352,10 @@ pub fn wasm_spmv(
   let col_values = wasm_read_i32_array(col_indices, nnz)
   let matrix_values = wasm_read_f64_array(values, nnz)
   let x_values = wasm_read_f64_array(x, cols)
-  match ffi_run_spmv(
-    rows, cols, nnz, row_ptr_values, col_values, matrix_values, x_values,
-  ) {
+  match
+    ffi_run_spmv(
+      rows, cols, nnz, row_ptr_values, col_values, matrix_values, x_values,
+    ) {
     Ok(result) => {
       wasm_write_f64_array(y_out, result)
       0
@@ -374,7 +365,7 @@ pub fn wasm_spmv(
 }
 
 ///|
-#cfg(target = "wasm")
+#cfg(target="wasm")
 #export_name("moonbit_sparse_pcg_solve_f64")
 pub fn wasm_pcg_solve(
   rows : Int32,
@@ -398,17 +389,11 @@ pub fn wasm_pcg_solve(
   let col_values = wasm_read_i32_array(col_indices, nnz)
   let matrix_values = wasm_read_f64_array(values, nnz)
   let b_values = wasm_read_f64_array(b, rows)
-  match ffi_run_pcg(
-    rows,
-    cols,
-    nnz,
-    row_ptr_values,
-    col_values,
-    matrix_values,
-    b_values,
-    tol,
-    max_iter,
-  ) {
+  match
+    ffi_run_pcg(
+      rows, cols, nnz, row_ptr_values, col_values, matrix_values, b_values, tol,
+      max_iter,
+    ) {
     Ok(result) => {
       wasm_write_f64_array(x_out, result)
       0
