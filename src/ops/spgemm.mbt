@@ -27,7 +27,7 @@ pub fn[T : @core.SparseRing + Eq] matmul(
   let result_row_ptr : Array[Int32] = [0]
 
   let acc : Array[T] = Array::make(b_col_count, @core.Zero::zero())
-  let touched : Array[Bool] = Array::make(b_col_count, false)
+  let touched : Array[UInt64] = Array::make((b_col_count + 63) / 64, 0UL)
 
   let a_row_count = a.row_ptr.length() - 1
   for a_row = 0; a_row < a_row_count; a_row = a_row + 1 {
@@ -42,20 +42,26 @@ pub fn[T : @core.SparseRing + Eq] matmul(
 
       for b_pos = b_start; b_pos < b_end; b_pos = b_pos + 1 {
         let b_col = b.col_indices[b_pos]
-        touched[b_col] = true
+        let word = b_col >> 6
+        touched[word] = touched[word] | (1UL << (b_col & 63))
         acc[b_col] = acc[b_col] + a_value * b.values[b_pos]
       }
     }
 
-    for b_col = 0; b_col < b_col_count; b_col = b_col + 1 {
-      if touched[b_col] {
-        let value = acc[b_col]
-        if value != @core.Zero::zero() {
-          result_values.push(value)
-          result_col_indices.push(b_col)
+    for word = 0; word < touched.length(); word = word + 1 {
+      let mut bits = touched[word]
+      if bits != 0UL {
+        while bits != 0UL {
+          let b_col = word * 64 + bits.ctz()
+          let value = acc[b_col]
+          if value != @core.Zero::zero() {
+            result_values.push(value)
+            result_col_indices.push(b_col)
+          }
+          acc[b_col] = @core.Zero::zero()
+          bits = bits & (bits - 1UL)
         }
-        acc[b_col] = @core.Zero::zero()
-        touched[b_col] = false
+        touched[word] = 0UL
       }
     }
 
