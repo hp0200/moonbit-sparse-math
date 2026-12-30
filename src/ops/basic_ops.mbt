@@ -33,13 +33,27 @@ fn basic_ops_normalized_row(
   a : @core.SparseMatrix[Double],
   row : Int32,
 ) -> Array[(Int32, Double)] {
-  let entries : Array[(Int32, Double)] = []
-  for k = a.row_ptr[row]; k < a.row_ptr[row + 1]; k = k + 1 {
-    entries.push((a.col_indices[k], a.values[k]))
+  let start = a.row_ptr[row]
+  let end = a.row_ptr[row + 1]
+  let capacity = if end > start { end - start } else { 0 }
+  let entries : Array[(Int32, Double)] = Array(capacity~)
+  let mut already_normalized = true
+  let mut previous_col : Int32 = -1
+  for k = start; k < end; k = k + 1 {
+    let col = a.col_indices[k]
+    let value = a.values[k]
+    if col <= previous_col || value == 0.0 {
+      already_normalized = false
+    }
+    previous_col = col
+    entries.push((col, value))
+  }
+  if already_normalized {
+    return entries
   }
   entries.sort_by((left, right) => left.0.compare(right.0))
 
-  let normalized : Array[(Int32, Double)] = []
+  let mut write_index = 0
   let mut entry_index = 0
   while entry_index < entries.length() {
     let col = entries[entry_index].0
@@ -50,10 +64,12 @@ fn basic_ops_normalized_row(
       entry_index = entry_index + 1
     }
     if value != 0.0 {
-      normalized.push((col, value))
+      entries[write_index] = (col, value)
+      write_index = write_index + 1
     }
   }
-  normalized
+  entries.truncate(write_index)
+  entries
 }
 
 ///|

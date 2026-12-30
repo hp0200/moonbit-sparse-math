@@ -169,12 +169,10 @@ pub fn bsr_to_csr(bsr : BSRMatrix) -> SparseMatrix[Double] {
   if padded_rows < 0 {
     return SparseMatrix::{ values: [], col_indices: [], row_ptr: [0], }
   }
-  let row_values : Array[Array[Double]] = []
-  let row_cols : Array[Array[Int32]] = []
-  for _row = 0; _row < padded_rows; _row = _row + 1 {
-    row_values.push([])
-    row_cols.push([])
-  }
+  let values : Array[Double] = []
+  let col_indices : Array[Int32] = []
+  let row_ptr : Array[Int32] = [0]
+  let mut last_nonempty_row = -1
 
   for block_row = 0; block_row < block_rows; block_row = block_row + 1 {
     let start = bsr.block_row_ptr[block_row]
@@ -189,44 +187,40 @@ pub fn bsr_to_csr(bsr : BSRMatrix) -> SparseMatrix[Double] {
       if block.length() < block_area {
         return SparseMatrix::{ values: [], col_indices: [], row_ptr: [0], }
       }
-      let block_col = bsr.block_col_indices[block_position]
-      if block_col < 0 {
+      if bsr.block_col_indices[block_position] < 0 {
         return SparseMatrix::{ values: [], col_indices: [], row_ptr: [0], }
       }
-      for local_row = 0; local_row < block_size; local_row = local_row + 1 {
-        let row = block_row * block_size + local_row
+    }
+    for local_row = 0; local_row < block_size; local_row = local_row + 1 {
+      let row = block_row * block_size + local_row
+      let row_start = values.length()
+      for block_position = start
+          block_position < end
+          block_position = block_position + 1 {
+        let block = bsr.blocks[block_position]
+        let block_col = bsr.block_col_indices[block_position]
         for local_col = 0; local_col < block_size; local_col = local_col + 1 {
           let value = block[local_row * block_size + local_col]
           if value != 0.0 {
-            row_values[row].push(value)
-            row_cols[row].push(block_col * block_size + local_col)
+            values.push(value)
+            col_indices.push(block_col * block_size + local_col)
           }
         }
       }
+      if values.length() > row_start {
+        last_nonempty_row = row
+      }
+      row_ptr.push(values.length())
     }
   }
 
-  let mut last_nonempty_row = -1
-  for row = 0; row < padded_rows; row = row + 1 {
-    if row_values[row].length() > 0 {
-      last_nonempty_row = row
-    }
-  }
   let rows = if last_nonempty_row >= 0 {
     last_nonempty_row + 1
   } else {
     padded_rows
   }
-
-  let values : Array[Double] = []
-  let col_indices : Array[Int32] = []
-  let row_ptr : Array[Int32] = [0]
-  for row = 0; row < rows; row = row + 1 {
-    for i = 0; i < row_values[row].length(); i = i + 1 {
-      values.push(row_values[row][i])
-      col_indices.push(row_cols[row][i])
-    }
-    row_ptr.push(values.length())
+  if rows < padded_rows {
+    row_ptr.truncate(rows + 1)
   }
 
   SparseMatrix::{ values, col_indices, row_ptr, }
