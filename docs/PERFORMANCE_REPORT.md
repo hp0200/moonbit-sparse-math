@@ -6,9 +6,9 @@
 ## 结论摘要
 
 - 真实矩阵：**8 个 SuiteSparse 矩阵**，覆盖 对称正定（SPD）（`thermomech_dM`、`bcsstk03`）、对称不定（`turon_m`、`laser`）、非对称（`twotone`、`gre_1107`）、矩形（`image_interp`、`well1033`），规模 112–240,000 行、640–1,690,876 展开非零元。 当前基线实测 4 个；其余 4 个 （`bcsstk03`、`laser`、`gre_1107`、`well1033`）标记为待本地运行，不虚构性能数字。
-- 数值一致性：**已实测矩阵通过**（4 个已实测；4 个待本地运行未纳入一致性判定）。SpMV 的和、范数与采样值在 `1e-09` 相对容差内一致；`thermomech_dM` 的 Jacobi-PCG 终残差为 `8.094e-09`（MoonBit `8.094e-09`，解范数相对差约 `1.331e-14`）；SELL SIMD 与 CSR SpMV 对拍通过。
+- 数值一致性：**已实测矩阵通过**（4 个已实测；4 个待本地运行未纳入一致性判定）。SpMV 的和、范数与采样值在 `1e-09` 相对容差内一致；`thermomech_dM` 的 Jacobi-PCG 终残差为 `8.094e-09`（MoonBit `8.094e-09`，解范数相对差约 `1.331e-14`）；SELL SIMD 与 CSR SpMV 对拍通过；`image_interp` 的矩形 SELL 基线待本地运行。
 - 性能：MoonBit Wasm 相对同机原生 SciPy，SpMV 耗时约 **4.4x–5.9x**，PCG 约 **2.8x**，RCM 约 **2.2x–3.7x**。 以上性能数字仅覆盖当前基线中已实测的 4 个矩阵。 MoonBit Native 相对同机原生 SciPy：SpMV 耗时约 **2.5x–2.9x**，PCG 约 **1.1x**，RCM 约 **2.0x–2.4x**。
-- SIMD：Wasm release 上 `spmv_sell_simd` 耗时为 CSR 标量的 **0.79x–0.85x**；Native release 上为 **0.66x–0.74x**，真实矩阵上观察到 SELL SIMD 收益。
+- SIMD：Wasm release 上 `spmv_sell_simd` 耗时为 CSR 标量的 **0.79x–0.85x**；Native release 上为 **0.66x–0.74x**，真实矩阵上观察到 SELL SIMD 收益；`image_interp` 的 SELL 基线待本地运行。
 
 ## 实测环境
 
@@ -59,7 +59,7 @@
 | `thermomech_dM` | 1.388e-17 | 0.000e+00 | 通过 | 8.094e-09 / 8.094e-09 | 1.331e-14 | 427 / 253 | 通过 |
 | `turon_m` | 4.047e-15 | 0.000e+00 | 不适用 | 不适用 | 不适用 | 4353 / 4353 | 通过 |
 | `twotone` | 7.100e-15 | 0.000e+00 | 不适用 | 不适用 | 不适用 | 90714 / 48924 | 通过 |
-| `image_interp` | 6.609e-15 | 0.000e+00 | 不适用 | 不适用 | 不适用 | 不适用 | 不适用 |
+| `image_interp` | 6.609e-15 | 0.000e+00 | 不适用 | 不适用 | 不适用 | 不适用 | 待本地运行 |
 | `bcsstk03` | 待本地运行 | 待本地运行 | 待本地运行 | 待本地运行 | 待本地运行 | 待本地运行 | 待本地运行 |
 | `laser` | 待本地运行 | 待本地运行 | 待本地运行 | 待本地运行 | 待本地运行 | 待本地运行 | 待本地运行 |
 | `gre_1107` | 待本地运行 | 待本地运行 | 待本地运行 | 待本地运行 | 待本地运行 | 待本地运行 | 待本地运行 |
@@ -148,7 +148,7 @@
 | `thermomech_dM` | 4/6.97/10 | 0.10 | 5.771 | 4.886 | 0.85x | 0.0000% | 2.711e-20 | 通过 |
 | `turon_m` | 1/8.90/11 | 0.31 | 6.414 | 5.172 | 0.81x | 0.0002% | 7.105e-15 | 通过 |
 | `twotone` | 1/10.14/185 | 1.48 | 4.475 | 3.550 | 0.79x | 0.0025% | 7.276e-12 | 通过 |
-| `image_interp` | 0/2.97/5 | 0.69 | 3.029 | 不适用 | 不适用 | 不适用 | 不适用 | 不适用 |
+| `image_interp` | 0/2.97/5 | 0.69 | 3.029 | 待本地运行 | 待本地运行 | 待本地运行 | 待本地运行 | 待本地运行 |
 | `bcsstk03` | 待本地运行 | 待本地运行 | 待本地运行 | 待本地运行 | 待本地运行 | 待本地运行 | 待本地运行 | 待本地运行 |
 | `laser` | 待本地运行 | 待本地运行 | 待本地运行 | 待本地运行 | 待本地运行 | 待本地运行 | 待本地运行 | 待本地运行 |
 | `gre_1107` | 待本地运行 | 待本地运行 | 待本地运行 | 待本地运行 | 待本地运行 | 待本地运行 | 待本地运行 | 待本地运行 |
@@ -156,10 +156,10 @@
 
 **SIMD 收益与衰减原因**：
 
-- 可运行的矩阵（`thermomech_dM`、`turon_m`、`twotone`）上，`spmv_sell_simd` 均快于 CSR 标量 `spmv`（耗时比 0.79x–0.85x）；跳过的矩阵：`image_interp`（不适用，原因：SellMatrix stores only row count in the current API; rectangular SELL SpMV is not exposed）。
+- 可运行的矩阵（`thermomech_dM`、`turon_m`、`twotone`）上，`spmv_sell_simd` 均快于 CSR 标量 `spmv`（耗时比 0.79x–0.85x）；待本地运行的矩阵：`image_interp`（待本地运行，原因：Rectangular SELL SpMV is supported; rerun local real-matrix benchmark to populate SELL metrics）。
 - SpMV 是低算术强度、访存受限的内核；本组矩阵平均每行 6.97–10.14 个非零元，padding 比率仅 0.0000%–0.0025%。release 构建下 2-lane `f64x2` 的连续 slice-major 读取降低了循环与索引开销，因此快于 CSR 标量；剩余成本主要来自块控制流、行重排/逆置换以及 `sorted_y` 与 `y` 两次输出写回。
 - 各矩阵均实现净收益，但幅度不同：Wasm release 上收益最小的是 `thermomech_dM`（SELL / CSR = 0.85x，行 nnz CV 0.10、平均 6.97 nnz/行），原因是每行较短、块内可并行迭代轮次少，固定块切换与两次写回占比更高；行方差最高的 `twotone`（CV 1.48、最长行 185）在 Wasm release 上仍有 20.7% 加速，但其 padding 为 0.0025%，高行方差会放大块内不均衡与离散访存开销。
-- Native release 上全部适用矩阵同样获益，收益最小的是 `twotone`（SELL / CSR = 0.74x，行 nnz CV 1.48、最长行 185、padding 0.0025%）。其 padding 本身极低，收益衰减主要来自高行方差导致的块长不均衡与尾部向量利用率下降，而不是填充零元；`image_interp` 因当前 SELL API 仅支持方阵而标为不适用。
+- Native release 上全部适用矩阵同样获益，收益最小的是 `twotone`（SELL / CSR = 0.74x，行 nnz CV 1.48、最长行 185、padding 0.0025%）。其 padding 本身极低，收益衰减主要来自高行方差导致的块长不均衡与尾部向量利用率下降，而不是填充零元。
 - 后续优化方向：继续尝试 CSR 原生向量化（免行重排）、复用输出缓冲区、减少临时写回，以及对高行方差矩阵做负载均衡；当前 SELL-C-2 在 release 真实矩阵上已有正收益，但高行方差矩阵的边际收益仍需重点跟踪。
 
 ## 内存占用对比
@@ -218,15 +218,15 @@ Native 后端使用宿主 CPU 与 C 工具链直接编译为原生代码，Wasm 
 | `thermomech_dM` | 5.771 | 4.886 | 0.85x | 3.543 | 2.343 | 0.66x |
 | `turon_m` | 6.414 | 5.172 | 0.81x | 3.276 | 2.207 | 0.67x |
 | `twotone` | 4.475 | 3.550 | 0.79x | 2.025 | 1.500 | 0.74x |
-| `image_interp` | 3.029 | 不适用 | 不适用 | 1.943 | 不适用 | 不适用 |
-| `bcsstk03` | 待本地运行 | 不适用 | 不适用 | 待本地运行 | 不适用 | 不适用 |
-| `laser` | 待本地运行 | 不适用 | 不适用 | 待本地运行 | 不适用 | 不适用 |
-| `gre_1107` | 待本地运行 | 不适用 | 不适用 | 待本地运行 | 不适用 | 不适用 |
-| `well1033` | 待本地运行 | 不适用 | 不适用 | 待本地运行 | 不适用 | 不适用 |
+| `image_interp` | 3.029 | 待本地运行 | 待本地运行 | 1.943 | 待本地运行 | 待本地运行 |
+| `bcsstk03` | 待本地运行 | 待本地运行 | 待本地运行 | 待本地运行 | 待本地运行 | 待本地运行 |
+| `laser` | 待本地运行 | 待本地运行 | 待本地运行 | 待本地运行 | 待本地运行 | 待本地运行 |
+| `gre_1107` | 待本地运行 | 待本地运行 | 待本地运行 | 待本地运行 | 待本地运行 | 待本地运行 |
+| `well1033` | 待本地运行 | 待本地运行 | 待本地运行 | 待本地运行 | 待本地运行 | 待本地运行 |
 
 - **与 SciPy 的正面差距**：同机同矩阵同输入下，Native 后端 SpMV 为同机 SciPy 的 2.51x–2.89x（Wasm 为 4.44x–5.87x），PCG 为 1.14x，RCM 为 1.97x–2.44x。
 - **Native 相对 Wasm 的加速**：同口径下 Native SpMV 耗时约为 Wasm 的 0.45x–0.64x（即约 1.56x–2.21x 倍速）。
-- **SELL SIMD 收益**：Wasm release 上 SELL / CSR 为 0.79x–0.85x，Native release 上为 0.66x–0.74x；两种构建均观察到 SIMD 收益，但收益大小受每行 nnz 方差、平均行长与后端代码生成影响。
+- **SELL SIMD 收益**：Wasm release 上 SELL / CSR 为 0.79x–0.85x，Native release 上为 0.66x–0.74x；两种构建均观察到 SIMD 收益，但收益大小受每行 nnz 方差、平均行长与后端代码生成影响；`image_interp` 的 SELL 基线待本地运行。
 - **优势边界**：Native 消除了 Wasm 运行时与线性内存层开销，但仍为纯 MoonBit 单线程算法，没有 SuiteSparse/BLAS 的多线程、手工 SIMD 与厂商数学库调优；因此不能把它宣传为原生 CPU 大规模 HPC 场景全面优于 C/Fortran。
 
 ## 优势边界与工程结论
@@ -249,7 +249,7 @@ Native 后端使用宿主 CPU 与 C 工具链直接编译为原生代码，Wasm 
 - 基线只测计算内核，不包含 Matrix Market 文本解析、矩阵下载和 JSON 序列化；端到端 Web 场景还需要把加载与内存峰值纳入单独测量。
 - MoonBit 侧已提供 additive 的 PCG/GMRES 迭代回调入口（`pcg_solve_typed_with_callback` / `gmres_solve_with_callback`），旧接口签名与默认行为保持不变；当前提交的历史基线 JSON 尚未重新采样逐迭代轨迹，故轨迹对拍列为待本地运行，待重跑基准后自动回填。
 - 非对称矩阵上的 RCM 带宽可能上升（本次为 `twotone`）；RCM 数学上面向结构对称图，非对称场景应改用 `A + Aᵀ` 的图结构或专门的带宽/填充减少策略。
-- SELL-C-2 SIMD：本组可运行矩阵上 `spmv_sell_simd` 在 Wasm release 上耗时为 CSR 标量的 0.79x–0.85x（约 15%–21% 加速）；Native release 上为 0.66x–0.74x，观察到收益。
+- SELL-C-2 SIMD：本组可运行矩阵上 `spmv_sell_simd` 在 Wasm release 上耗时为 CSR 标量的 0.79x–0.85x（约 15%–21% 加速）；Native release 上为 0.66x–0.74x，观察到收益。 矩形矩阵 `image_interp` 的 SELL 基线待本地运行，待重跑本地真实基准后回填。
 
 ## 复现方式与 CI 策略
 

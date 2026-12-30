@@ -4,6 +4,8 @@
 
 📊 [SuiteSparse 真实矩阵性能实证报告](docs/PERFORMANCE_REPORT.md) — 同机对比 SciPy，并给出 Wasm release 与 Native release 实测
 
+📐 [Sell-C-σ 矩形矩阵存储与用法](docs/SELL_RECTANGULAR.md) — 逻辑列推断、CSR 转换与标量 / SIMD SpMV 契约
+
 🌐 [在线体验：5000 节点星云交互演示](https://hp0200.github.io/moonbit-sparse-math/examples/showcase.html)
 
 🩻 [端侧医疗图像卷积示例](examples/medical_convolution/) — 上传灰度影像，在 Wasm 端通过 CSR SpMV 执行 Sobel 边缘检测
@@ -83,7 +85,7 @@ match matrix {
 | `src/core/csr.mbt` | CSR `SparseMatrix`、稠密矩阵互转、泛型 SpMV、`Double` V128 SIMD SpMV、CSR 转置与 `SparseError` |
 | `src/core/csc.mbt` | CSC 存储，以及 CSR / CSC / COO 之间的确定性转换与重复坐标合并 |
 | `src/core/coo.mbt` | COO 存储，CSR 与 COO 双向转换，坐标排序、重复项累加与精确零剔除 |
-| `src/core/sell_matrix.mbt` | Sell-C-σ 布局：按行非零数排序、分块、slice-major 填充，以及标量 / `f64x2` SIMD SpMV |
+| `src/core/sell_matrix.mbt` | Sell-C-σ 布局：支持方阵与矩形矩阵，按行非零数排序、分块、slice-major 填充，以及标量 / `f64x2` SIMD SpMV |
 | `src/core/io.mbt` | Matrix Market real coordinate `general` / `symmetric` 读取、`general` 写出、对称展开、格式校验与错误定位 |
 | `src/core/csv.mbt` | CSV 矩阵读写：自动识别逗号 / 分号 / 空白分隔，支持注释与空单元格，校验维度与非有限值 |
 | `src/core/ordering.mbt` | RCM（Reverse Cuthill-McKee）排序，以及按 `perm[new_index] = old_index` 应用置换 |
@@ -119,7 +121,7 @@ match matrix {
 - **多格式存储与转换**：CSR / CSC / COO / Sell-C-σ；稠密二维数组与 CSR 互转；CSR↔CSC、CSR↔COO、CSC↔COO、CSR→Sell-C-σ；重复坐标合并、精确零剔除与格式合法性校验。
 - **Matrix Market I/O**：读取 real coordinate `general` / `symmetric` 矩阵并自动展开对称存储，以 `general` coordinate 格式写出；对行号、列号、NNZ 和越界条目等结构边界进行校验。
 - **CSV I/O**：`read_csv_matrix` 支持逗号 / 分号 / 空白分隔、`#` / `%` 注释行与空单元格；`write_csv_matrix` 输出稠密逗号分隔 CSV，便于与 NumPy / pandas / MATLAB 交换数据。
-- **SpMV 与 V128 SIMD**：泛型 CSR SpMV 支持 Luna-Flow `Ring` 类型；`Double` CSR 使用双 `f64x2` 累加器；Sell-C-σ 同时提供标量与 slice-major V128 SpMV，`sigma=2` 走 SIMD，其他 σ 安全回退到标量路径。
+- **SpMV 与 V128 SIMD**：泛型 CSR SpMV 支持 Luna-Flow `Ring` 类型；`Double` CSR 使用双 `f64x2` 累加器；Sell-C-σ 同时支持方形与矩形矩阵，提供标量与 slice-major V128 SpMV，`sigma=2` 走 SIMD，其他 σ 安全回退到标量路径。
 - **SpGEMM 与基础算子**：SPA SpGEMM 复用定长累加器与 `touched` 标记，避免逐行动态分配；基础算子包含加法、标量缩放、Hadamard 积、`A * diag(d)` 列缩放与行切片。
 - **直接法求解引擎**：消去树、符号 Cholesky（含 fill-in 预测）、数值 Cholesky、前代 / 回代与 `cholesky_solve`；非正主元、非有限中间值和结构奇异均返回错误而非产生 NaN。
 - **对称不定 LDL^T**：`ldlt_factor` / `ldlt_solve` 采用完全对称主元与 1x1 / 2x2 块主元处理对称不定矩阵，零主元、非有限、非对称与维度错误均安全返回 `Err`；`LDLTSolver` 复用 `LinearSolver` 抽象。

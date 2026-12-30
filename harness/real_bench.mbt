@@ -630,14 +630,6 @@ fn real_bench_sell_json(
   csr_result : Array[Double],
   spec : RealBenchMatrixSpec,
 ) -> @json.Json {
-  if spec.rows != spec.cols {
-    return @json.Json::object({
-      "status": @json.Json::string("not_applicable"),
-      "reason": @json.Json::string(
-        "SellMatrix stores only row count in the current API; rectangular SELL SpMV is not exposed",
-      ),
-    })
-  }
   let conversion_started = @env.now()
   let sell = @core.csr_to_sell(csr, 2)
   let conversion_ms = (@env.now() - conversion_started).to_double()
