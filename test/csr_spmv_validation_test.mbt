@@ -13,10 +13,7 @@ fn spmv_bounds_assert_rejected(
 
 ///|
 test "csr cols infers stored columns without changing the matrix" {
-  let rectangular = @core.from_dense(
-    [[1.0, 2.0, 0.0], [0.0, 3.0, 4.0]],
-    0.0,
-  )
+  let rectangular = @core.from_dense([[1.0, 2.0, 0.0], [0.0, 3.0, 4.0]], 0.0)
   assert_eq(@core.cols(rectangular), 3)
   assert_eq(@core.spmv(rectangular, [1.0, 2.0, 3.0]).unwrap(), [5.0, 18.0])
 

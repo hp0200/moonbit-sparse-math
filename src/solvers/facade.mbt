@@ -180,8 +180,7 @@ pub fn solve(
           }
       }
     }
-    match
-      pcg_solve_typed_with_iterations(csr, b, config.tol, config.max_iter) {
+    match pcg_solve_typed_with_iterations(csr, b, config.tol, config.max_iter) {
       Ok((solution, iterations)) =>
         return Ok(
           facade_report(

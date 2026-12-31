@@ -143,7 +143,7 @@ C1–C5 的生产实现使用 panic 型 `contract_assert` 检查运行时语义�
 6. **并发与平台未覆盖**：当前 Harness 和变异执行是单进程确定性流程；未覆盖并发调用、线程安全、WASM 浏览器运行时差异或文件系统异常。
 7. **Harness 语料有限**：small/medium 各 13 类生成矩阵、固定 seed 42；不能替代真实工业矩阵集或随机长时间性质测试。
 8. **CI 已覆盖证明、Harness 与变异测试，但仍是单平台、单进程流程**：GitHub Actions 现会执行 `moon prove src/contracts_proof`、small/medium Harness 与 70 个变异体，并上传带 commit SHA 的报告 artifact；尚未覆盖其他平台矩阵、并发执行或浏览器运行时差异。
-9. **全仓格式检查存在历史漂移**：仓库既有文件（如 `harness/runner/main.mbt`、`src/wasm/demo_wasm.mbt`）仍会被当前格式化器报告差异，其中包含无关的 `Int`/`Int32` 重写建议。CI 会展示漂移文件数与清单但不阻塞；清理工作由 #44 统一跟踪。
+9. **全仓格式检查已清理历史漂移**：全仓 `moon fmt --check` 已通过（0 漂移）；此前由 #44 跟踪的历史格式漂移已在 T-03/#145 中清账，CI lint 统一执行全仓严格格式检查。
 10. **Backlog 边界（仅文档说明，A-02 / S-02 / L-04）**：`src/contracts.mbt::pcg`
     仍为独立的 Jacobi-only 实现（固定对角逆预条件，未接入自定义预条件器，A-02）；
     默认 `PCGSolver::new/default`、legacy `pcg_solve`、`pcg_solve_typed` 固定走
@@ -179,7 +179,7 @@ python tools/mutate.py --label final --output tools/mutation-report.json
 bash tools/mutate.sh --dry-run
 ```
 
-CI 入口为 `.github/workflows/ci.yml`，包含 `build-and-test`、`native`、`lint`、`unit-test`、`harness`、`prove`、`mutation` 七个 job。`mutation-report.json` 与两份 `property-report-*.json` 会以包含 commit SHA 的 artifact 名称上传；全仓 fmt 漂移只做可见展示，清理进度以 #44 为准。
+CI 入口为 `.github/workflows/ci.yml`，包含 `build-and-test`、`native`、`lint`、`unit-test`、`harness`、`prove`、`mutation` 七个 job。`mutation-report.json` 与两份 `property-report-*.json` 会以包含 commit SHA 的 artifact 名称上传；lint job 对全仓执行 `moon fmt --check` 严格检查，历史格式漂移已清理并完成 #44 清账（T-03/#145）。
 
 变异脚本会先运行一次基线 `moon test`，逐个注入变异体并运行完整测试，无论成功或失败都在 `finally` 路径恢复源码，然后写入包含 `{file, operator, line, original, mutated, status}` 的 JSON 报告。
 

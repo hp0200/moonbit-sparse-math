@@ -80,10 +80,7 @@ fn cholesky_minimum_degree_ordering(
     adjacency[chosen] = []
   }
 
-  Ok(CholeskyOrdering::{
-    permutation,
-    inverse_permutation,
-  })
+  Ok(CholeskyOrdering::{ permutation, inverse_permutation, })
 }
 
 ///|
@@ -134,7 +131,8 @@ fn numeric_cholesky_ordered(
     Ok(value) => value
     Err(error) => return Err(error)
   }
-  let factor = match numeric_cholesky_from_pattern(ordered.permuted, ordered.pattern) {
+  let factor = match
+    numeric_cholesky_from_pattern(ordered.permuted, ordered.pattern) {
     Ok(value) => value
     Err(error) => return Err(error)
   }

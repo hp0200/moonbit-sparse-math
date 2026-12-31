@@ -1,5 +1,7 @@
 ///|
-fn from_dense_checked_assert_rejected(matrix : Array[Array[Double]]) -> Unit raise {
+fn from_dense_checked_assert_rejected(
+  matrix : Array[Array[Double]],
+) -> Unit raise {
   match @core.from_dense_checked(matrix, 0.0) {
     Err(@core.SparseError::DimensionMismatch) => ()
     Ok(_) => fail("ragged matrix must be rejected")
@@ -8,7 +10,9 @@ fn from_dense_checked_assert_rejected(matrix : Array[Array[Double]]) -> Unit rai
 }
 
 ///|
-fn from_dense_checked_assert_matches(matrix : Array[Array[Double]]) -> Unit raise {
+fn from_dense_checked_assert_matches(
+  matrix : Array[Array[Double]],
+) -> Unit raise {
   let expected = @core.from_dense(matrix, 0.0)
   match @core.from_dense_checked(matrix, 0.0) {
     Ok(actual) => {
@@ -62,10 +66,7 @@ test "from_dense_checked accepts consistently empty rows" {
 
 ///|
 test "from_dense_checked matches from_dense for rectangular matrices" {
-  let matrix : Array[Array[Double]] = [
-    [1.0, 0.0, 2.0],
-    [0.0, 3.0, 0.0],
-  ]
+  let matrix : Array[Array[Double]] = [[1.0, 0.0, 2.0], [0.0, 3.0, 0.0]]
   from_dense_checked_assert_matches(matrix)
   match @core.from_dense_checked(matrix, 0.0) {
     Ok(csr) => {

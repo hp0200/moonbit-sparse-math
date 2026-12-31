@@ -92,11 +92,7 @@ fn contract_value_at(
 ///|
 /// Compares a stored entry with its mirror using a caller-supplied tolerance.
 /// C5 passes the same global tolerance used by `@algebra.is_symmetric`.
-fn contract_close(
-  left : Double,
-  right : Double,
-  tolerance : Double,
-) -> Bool {
+fn contract_close(left : Double, right : Double, tolerance : Double) -> Bool {
   (left - right).abs() <= tolerance
 }
 
