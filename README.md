@@ -279,7 +279,7 @@ CI 使用 `actions/cache@v4` 缓存 MoonBit registry 与 `_build`，cache key �
 - 单元测试：`moon test`（289/289）、`moon test test`（285/285）、wasm-gc/js（278/278）
 - 性质测试：`moon run harness/runner -- --scale=small --output=property-report-small.json`
 - 性质测试：`moon run harness/runner -- --scale=medium --output=property-report-medium.json`
-- 形式化证明：`Z3PATH=<path-to-z3> moon prove src/contracts_proof`（4 goals 为 `FixedArray<Int32>` 独立模型证书，不代表生产 CSR 已证明；CI 在 Ubuntu 上通过 Z3 校验 `>= 4 goals proved`）
+- 形式化证明：`Z3PATH=<path-to-z3> moon prove src/contracts_proof`（4 goals 为 `FixedArray<Int32>` 独立模型证书，不代表生产 CSR 已证明；CI 在 Ubuntu 上通过 Z3 校验 `>= 4 goals proved`）。Windows 上当前 rc3 工具链若触发 Why3 `\\?\` `mkdir` 路径异常，可使用 `powershell -NoProfile -ExecutionPolicy Bypass -File tools/prove_windows.ps1` 等价复算（需同一 MoonBit 工具链与 Z3，输出 `valid: 4 / invalid: 0`）
 - 变异测试：`python3 tools/mutate.py --label ci --output tools/mutation-report.json`（当前 70 个变异体）
 - Native 检查与测试：`moon check --target native`、`moon test --target native`（Native 目标由 CI `native` job 覆盖；Windows 上使用 Zig 0.17.1 内置 Clang 22.1.8 / LLD）
 - Python 互操作：`python tools/numpy_ffi/interop_demo.py` 及 `--library` / `--wasm` 路径（需安装 NumPy；Wasm 路径需 `wasmtime`）
