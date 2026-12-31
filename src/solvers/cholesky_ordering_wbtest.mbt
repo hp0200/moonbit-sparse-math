@@ -62,7 +62,10 @@ test "ordered symbolic cholesky reduces star fill and uses permuted layout" {
   assert_eq(ordered.pattern.row_ptr, [0, 1, 2, 5, 7])
   assert_eq(ordered.pattern.col_indices, [0, 1, 0, 1, 2, 2, 3])
   assert_eq(ordered.permutation, [1, 2, 0, 3])
-  assert_eq(ordered.pattern.values.length(), ordered.pattern.col_indices.length())
+  assert_eq(
+    ordered.pattern.values.length(),
+    ordered.pattern.col_indices.length(),
+  )
 }
 
 ///|

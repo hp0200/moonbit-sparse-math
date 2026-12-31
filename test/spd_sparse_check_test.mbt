@@ -1,5 +1,8 @@
 ///|
-fn spd_sparse_large_diagonal(n : Int32, diagonal : Double) -> @core.SparseMatrix[Double] {
+fn spd_sparse_large_diagonal(
+  n : Int32,
+  diagonal : Double,
+) -> @core.SparseMatrix[Double] {
   let values : Array[Double] = Array::make(n, diagonal)
   let col_indices : Array[Int32] = Array::make(n, 0)
   let row_ptr : Array[Int32] = Array::make(n + 1, 0)
@@ -7,7 +10,7 @@ fn spd_sparse_large_diagonal(n : Int32, diagonal : Double) -> @core.SparseMatrix
     col_indices[i] = i
     row_ptr[i + 1] = i + 1
   }
-  @core.SparseMatrix::{ values, col_indices, row_ptr }
+  @core.SparseMatrix::{ values, col_indices, row_ptr, }
 }
 
 ///|
@@ -28,25 +31,43 @@ fn spd_sparse_tridiagonal(n : Int32) -> @core.SparseMatrix[Double] {
     }
     row_ptr[row + 1] = values.length()
   }
-  @core.SparseMatrix::{ values, col_indices, row_ptr }
+  @core.SparseMatrix::{ values, col_indices, row_ptr, }
 }
 
 ///|
 test "small SPD diagnostic keeps existing true/false edge behavior" {
   let spd = @core.from_dense([[4.0, 1.0], [1.0, 3.0]], 0.0)
   assert_true(@algebra.is_positive_definite(spd))
-  assert_false(@algebra.is_positive_definite(@core.from_dense([[1.0, 1.0], [1.0, 1.0]], 0.0)))
-  assert_false(@algebra.is_positive_definite(@core.from_dense([[2.0, 1.0], [0.0, 2.0]], 0.0)))
-  assert_false(@algebra.is_positive_definite(@core.from_dense([[-1.0, 0.0], [0.0, 2.0]], 0.0)))
-  assert_false(@algebra.is_positive_definite(@core.from_dense([
-    [1.0, 0.0 / 0.0], [0.0, 1.0],
-  ], 0.0)))
-  assert_true(@algebra.is_positive_definite(@core.from_dense([
-    [1.0, 1.0], [1.0, 1.0 + 1.0e-6],
-  ], 0.0)))
-  assert_false(@algebra.is_positive_definite(@core.from_dense([
-    [1.0, 1.0], [1.0, 1.0 + 1.0e-14],
-  ], 0.0)))
+  assert_false(
+    @algebra.is_positive_definite(
+      @core.from_dense([[1.0, 1.0], [1.0, 1.0]], 0.0),
+    ),
+  )
+  assert_false(
+    @algebra.is_positive_definite(
+      @core.from_dense([[2.0, 1.0], [0.0, 2.0]], 0.0),
+    ),
+  )
+  assert_false(
+    @algebra.is_positive_definite(
+      @core.from_dense([[-1.0, 0.0], [0.0, 2.0]], 0.0),
+    ),
+  )
+  assert_false(
+    @algebra.is_positive_definite(
+      @core.from_dense([[1.0, 0.0 / 0.0], [0.0, 1.0]], 0.0),
+    ),
+  )
+  assert_true(
+    @algebra.is_positive_definite(
+      @core.from_dense([[1.0, 1.0], [1.0, 1.0 + 1.0e-6]], 0.0),
+    ),
+  )
+  assert_false(
+    @algebra.is_positive_definite(
+      @core.from_dense([[1.0, 1.0], [1.0, 1.0 + 1.0e-14]], 0.0),
+    ),
+  )
 }
 
 ///|

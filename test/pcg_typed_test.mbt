@@ -10,7 +10,10 @@ fn pcg_typed_assert_error(
 }
 
 ///|
-fn pcg_typed_assert_close(actual : Array[Double], expected : Array[Double]) -> Unit raise {
+fn pcg_typed_assert_close(
+  actual : Array[Double],
+  expected : Array[Double],
+) -> Unit raise {
   assert_eq(actual.length(), expected.length())
   for i = 0; i < actual.length(); i = i + 1 {
     assert_true((actual[i] - expected[i]).abs() < 1.0e-8)
@@ -90,7 +93,8 @@ test "legacy pcg keeps its existing string error behavior" {
 
   let zero_diagonal = @core.from_dense([[0.0, 1.0], [1.0, 0.0]], 0.0)
   match @solvers.pcg_solve(zero_diagonal, [1.0, 1.0], 1.0e-10, 100) {
-    Err(message) => assert_eq(message, "Matrix is singular or dimension mismatch")
+    Err(message) =>
+      assert_eq(message, "Matrix is singular or dimension mismatch")
     Ok(_) => fail("legacy pcg accepted a zero diagonal matrix")
   }
 }

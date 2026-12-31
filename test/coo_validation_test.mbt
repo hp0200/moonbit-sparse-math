@@ -8,7 +8,9 @@ fn coo_validation_assert_rejected(coo : @core.CooMatrix[Double]) -> Unit raise {
 }
 
 ///|
-fn coo_validation_assert_matches_legacy(coo : @core.CooMatrix[Double]) -> Unit raise {
+fn coo_validation_assert_matches_legacy(
+  coo : @core.CooMatrix[Double],
+) -> Unit raise {
   let expected = @core.from_coo(coo)
   match @core.from_coo_checked(coo) {
     Ok(actual) => {

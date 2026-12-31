@@ -263,7 +263,7 @@ python tools/numpy_ffi/interop_demo.py --library _build/native/moonbit_sparse_ff
 | :--- | :--- | :--- |
 | `build-and-test` | 执行默认 / `wasm-gc` / `js` 三目标 `moon check` 与完整 `moon test`（含 bcsstk01 外部对拍） | 任一目标检查失败或测试失败 |
 | `native` | 在具备 `clang` / `gcc` 的 Linux runner 上执行 `moon check --target native` 与 `moon test --target native` | 编译器可用时任一检查或测试失败 |
-| `lint` | 执行格式检查与 `moon check --deny-warn`，精准过滤第三方依赖警告 | 变更文件格式错误、本库源码出现 warning 或 error |
+| `lint` | 执行全仓 `moon fmt --check` 与 `moon check --deny-warn`，精准过滤第三方依赖警告 | 全仓格式漂移、本库源码出现 warning 或 error |
 | `unit-test` | 运行 `moon test test`，以 91 条为棘轮下限 | 测试非全绿或总数低于 91 |
 | `harness` | 运行 small / medium 性质测试并校验 JSON 报告 | 退出码非 0、字段缺失或存在失败用例 |
 | `prove` | 安装 Z3 后运行 `moon prove src/contracts_proof`（4 goals 仅 `FixedArray<Int32>` 独立模型证书） | 少于 4 goals proved（门槛不降低） |
