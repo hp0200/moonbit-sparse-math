@@ -88,6 +88,7 @@ fn contract_duplicate_and_zero_matrix() -> @core.SparseMatrix[Double] {
     values: [2.0, 0.0, 3.0, 1.0, 0.0, 0.0, 1.0, 2.0],
     col_indices: [0, 1, 1, 2, 2, 0, 1, 2],
     row_ptr: [0, 2, 5, 8],
+    cols: 3,
   }
 }
 
@@ -97,6 +98,7 @@ fn contract_cancellation_matrix() -> @core.SparseMatrix[Double] {
     values: [2.0, 0.5, -0.5, 1.0, 3.0, 0.0],
     col_indices: [0, 1, 1, 0, 1, 1],
     row_ptr: [0, 3, 6],
+    cols: 2,
   }
 }
 
@@ -151,6 +153,7 @@ test "contracts: C1 csr_to_coo handles zero nnz, empty, and trailing empty colum
     values: [],
     col_indices: [],
     row_ptr: [0, 0, 0, 0],
+    cols: 0,
   }
   let zero_coo = @contracts.csr_to_coo(zero_nnz)
   assert_eq(zero_coo.rows, 3)
@@ -159,7 +162,12 @@ test "contracts: C1 csr_to_coo handles zero nnz, empty, and trailing empty colum
   assert_eq(zero_coo.row_indices.length(), 0)
   assert_eq(zero_coo.col_indices.length(), 0)
 
-  let empty = @core.SparseMatrix::{ values: [], col_indices: [], row_ptr: [0], }
+  let empty = @core.SparseMatrix::{
+    values: [],
+    col_indices: [],
+    row_ptr: [0],
+    cols: 0,
+  }
   let empty_coo = @contracts.csr_to_coo(empty)
   assert_eq(empty_coo.rows, 0)
   assert_eq(empty_coo.cols, 0)
@@ -169,6 +177,7 @@ test "contracts: C1 csr_to_coo handles zero nnz, empty, and trailing empty colum
     values: [2.0],
     col_indices: [1],
     row_ptr: [0, 0, 1, 1],
+    cols: 2,
   }
   let trailing_coo = @contracts.csr_to_coo(trailing_empty_columns)
   assert_eq(trailing_coo.rows, 3)
@@ -184,6 +193,7 @@ test "contracts: C2 transpose handles zero nnz and trailing empty rows" {
     values: [],
     col_indices: [],
     row_ptr: [0, 0, 0, 0],
+    cols: 0,
   }
   let zero_transposed = @contracts.transpose(zero_nnz)
   assert_eq(zero_transposed.row_ptr, [0])
@@ -194,6 +204,7 @@ test "contracts: C2 transpose handles zero nnz and trailing empty rows" {
     values: [1.0],
     col_indices: [0],
     row_ptr: [0, 1, 1, 1],
+    cols: 1,
   }
   let transposed = @contracts.transpose(trailing_empty_rows)
   assert_eq(transposed.row_ptr, [0, 1])

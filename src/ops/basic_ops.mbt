@@ -5,26 +5,23 @@ fn basic_ops_row_count(a : @core.SparseMatrix[Double]) -> Int32 {
 
 ///|
 fn basic_ops_col_count(a : @core.SparseMatrix[Double]) -> Int32 {
-  let rows = basic_ops_row_count(a)
-  let mut max_col = -1
-  for col in a.col_indices {
-    if col > max_col {
-      max_col = col
-    }
-  }
-  if max_col < 0 {
-    rows
+  if a.cols > 0 {
+    a.cols
   } else {
-    max_col + 1
+    0
   }
 }
 
 ///|
-fn basic_ops_empty_rows(rows : Int32) -> @core.SparseMatrix[Double] {
+fn basic_ops_empty_rows(
+  rows : Int32,
+  cols : Int32,
+) -> @core.SparseMatrix[Double] {
   @core.SparseMatrix::{
     values: [],
     col_indices: [],
     row_ptr: Array::make(rows + 1, 0),
+    cols,
   }
 }
 
@@ -129,7 +126,12 @@ pub fn add(
     row_ptr[row + 1] = values.length()
   }
 
-  Ok(@core.SparseMatrix::{ values, col_indices, row_ptr, })
+  Ok(@core.SparseMatrix::{
+    values,
+    col_indices,
+    row_ptr,
+    cols: basic_ops_col_count(a),
+  })
 }
 
 ///|
@@ -143,7 +145,7 @@ pub fn scale(
 ) -> @core.SparseMatrix[Double] {
   let rows = basic_ops_row_count(a)
   if alpha == 0.0 {
-    return basic_ops_empty_rows(rows)
+    return basic_ops_empty_rows(rows, basic_ops_col_count(a))
   }
 
   let values : Array[Double] = []
@@ -159,7 +161,12 @@ pub fn scale(
     }
     row_ptr[row + 1] = values.length()
   }
-  @core.SparseMatrix::{ values, col_indices, row_ptr, }
+  @core.SparseMatrix::{
+    values,
+    col_indices,
+    row_ptr,
+    cols: basic_ops_col_count(a),
+  }
 }
 
 ///|
@@ -203,13 +210,18 @@ pub fn elementwise_mul(
     row_ptr[row + 1] = values.length()
   }
 
-  Ok(@core.SparseMatrix::{ values, col_indices, row_ptr, })
+  Ok(@core.SparseMatrix::{
+    values,
+    col_indices,
+    row_ptr,
+    cols: basic_ops_col_count(a),
+  })
 }
 
 ///|
 /// Computes `A * diag(d)` by scaling column `j` by `d[j]`.
 ///
-/// The diagonal length must equal the inferred matrix column count.
+/// The diagonal length must equal the explicit matrix column count.
 pub fn diag_scale(
   a : @core.SparseMatrix[Double],
   d : Array[Double],
@@ -232,7 +244,12 @@ pub fn diag_scale(
     }
     row_ptr[row + 1] = values.length()
   }
-  Ok(@core.SparseMatrix::{ values, col_indices, row_ptr, })
+  Ok(@core.SparseMatrix::{
+    values,
+    col_indices,
+    row_ptr,
+    cols: basic_ops_col_count(a),
+  })
 }
 
 ///|
@@ -260,5 +277,10 @@ pub fn get_row_slice(
     }
     row_ptr.push(values.length())
   }
-  Ok(@core.SparseMatrix::{ values, col_indices, row_ptr, })
+  Ok(@core.SparseMatrix::{
+    values,
+    col_indices,
+    row_ptr,
+    cols: basic_ops_col_count(a),
+  })
 }

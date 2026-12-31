@@ -42,6 +42,9 @@ fn validate_cg_input(
       return Err(@core.SparseError::NumericalBreakdown)
     }
   }
+  if a.cols != rows {
+    return Err(@core.SparseError::DimensionMismatch)
+  }
   for pos = 0; pos < a.values.length(); pos = pos + 1 {
     let col = a.col_indices[pos]
     if col < 0 || col >= rows || !solver_is_finite(a.values[pos]) {
@@ -297,6 +300,9 @@ fn validate_pcg_input(
     if start < 0 || end < start || end > a.values.length() {
       return Err(@core.SparseError::NumericalBreakdown)
     }
+  }
+  if a.cols != rows {
+    return Err(@core.SparseError::DimensionMismatch)
   }
   for pos = 0; pos < a.values.length(); pos = pos + 1 {
     let col = a.col_indices[pos]

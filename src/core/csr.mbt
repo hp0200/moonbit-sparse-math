@@ -18,6 +18,7 @@ pub(all) struct SparseMatrix[T] {
   values : Array[T]
   col_indices : Array[Int32]
   row_ptr : Array[Int32]
+  cols : Int32
 }
 
 ///|
@@ -28,9 +29,13 @@ pub fn[T : Eq] from_dense(
   let values : Array[T] = []
   let col_indices : Array[Int32] = []
   let row_ptr = [0]
+  let mut cols : Int32 = 0
 
   for i = 0; i < matrix.length(); i = i + 1 {
     let row = matrix[i]
+    if row.length() > cols {
+      cols = row.length()
+    }
     for col_idx, val in row {
       if val != zero_val {
         values.push(val)
@@ -40,7 +45,7 @@ pub fn[T : Eq] from_dense(
     row_ptr.push(values.length())
   }
 
-  SparseMatrix::{ values, col_indices, row_ptr, }
+  SparseMatrix::{ values, col_indices, row_ptr, cols, }
 }
 
 ///|
@@ -65,17 +70,31 @@ pub fn[T : Eq] from_dense_checked(
 }
 
 ///|
+/// Validates raw CSR arrays and an explicit logical column count.
+///
+/// Returns `Err(DimensionMismatch)` for malformed storage, negative `cols`,
+/// or any stored column outside `0..<cols`. Valid inputs produce a matrix with
+/// the exact supplied arrays and logical column count.
+pub fn[T] from_csr_checked(
+  values : Array[T],
+  col_indices : Array[Int32],
+  row_ptr : Array[Int32],
+  cols : Int32,
+) -> Result[SparseMatrix[T], SparseError] {
+  let matrix = SparseMatrix::{ values, col_indices, row_ptr, cols, }
+  if !csr_structure_valid(matrix) {
+    return Err(DimensionMismatch)
+  }
+  Ok(matrix)
+}
+
+///|
 pub fn[T] to_dense(csr : SparseMatrix[T], zero_val : T) -> Array[Array[T]] {
   let rows = csr.row_ptr.length() - 1
   if rows <= 0 {
     return []
   }
-  let mut cols = 0
-  for idx in csr.col_indices {
-    if idx >= 0 && idx + 1 > cols {
-      cols = idx + 1
-    }
-  }
+  let cols = if csr.cols > 0 { csr.cols } else { 0 }
 
   let dense : Array[Array[T]] = []
   for i = 0; i < rows; i = i + 1 {
@@ -127,22 +146,15 @@ pub fn[T] to_dense_checked(
 }
 
 ///|
-/// Infers the number of stored columns from the largest column index.
+/// Returns the explicit logical column count stored on the matrix.
 ///
-/// `SparseMatrix` does not store a logical column count. A matrix without any
-/// stored column indices reports `0`; malformed indices are not modified or
-/// rejected by this read-only accessor.
+/// The returned value is clamped to non-negative values for defensive reads
+/// of malformed literals; checked entry points reject negative `cols`.
 pub fn[T] cols(csr : SparseMatrix[T]) -> Int32 {
-  let mut max_col : Int32 = -1
-  for col in csr.col_indices {
-    if col > max_col {
-      max_col = col
-    }
-  }
-  if max_col < 0 {
-    0
+  if csr.cols > 0 {
+    csr.cols
   } else {
-    (max_col + 1).to_int()
+    0
   }
 }
 
@@ -155,7 +167,7 @@ pub fn[T] cols(csr : SparseMatrix[T]) -> Int32 {
 /// rectangular matrices are accepted, so shared validation can gate checked
 /// conversion and analysis entry points.
 pub fn[T] csr_structure_valid(csr : SparseMatrix[T]) -> Bool {
-  if csr.row_ptr.length() == 0 {
+  if csr.row_ptr.length() == 0 || csr.cols < 0 {
     return false
   }
   if csr.values.length() != csr.col_indices.length() {
@@ -173,7 +185,7 @@ pub fn[T] csr_structure_valid(csr : SparseMatrix[T]) -> Bool {
     }
   }
   for col in csr.col_indices {
-    if col < 0 {
+    if col < 0 || col >= csr.cols {
       return false
     }
   }
@@ -185,36 +197,15 @@ fn[T] spmv_input_valid(csr : SparseMatrix[T], x_len : Int32) -> Bool {
   if !csr_structure_valid(csr) {
     return false
   }
-  let rows = csr.row_ptr.length() - 1
-  if x_len == rows {
-    for col in csr.col_indices {
-      if col >= x_len {
-        return false
-      }
-    }
-    return true
-  }
-  if x_len <= 0 {
-    return false
-  }
-  let mut observed_columns : Int32 = 0
-  for col in csr.col_indices {
-    if col >= x_len {
-      return false
-    }
-    if col + 1 > observed_columns {
-      observed_columns = col + 1
-    }
-  }
-  observed_columns == x_len
+  x_len == csr.cols
 }
 
 ///|
 /// Computes `y = A x` for a CSR matrix.
 ///
-/// `SparseMatrix` does not store a separate logical column count, so the input
-/// vector must match either the row count (the square/common case) or the
-/// observed column span `max(col_indices) + 1` (rectangular matrices).
+/// `x` must have length equal to the explicit logical column count `csr.cols`.
+/// Stored column indices must lie in `0..<cols`; malformed CSR storage or a
+/// length mismatch returns `Err(DimensionMismatch)`.
 pub fn[T : SparseRing] spmv(
   csr : SparseMatrix[T],
   x : Array[T],
@@ -290,12 +281,7 @@ pub fn spmv_simd(
 ///|
 pub fn[T : SparseRing] transpose(csr : SparseMatrix[T]) -> SparseMatrix[T] {
   let rows = csr.row_ptr.length() - 1
-  let mut cols = 0
-  for idx in csr.col_indices {
-    if idx >= 0 && idx + 1 > cols {
-      cols = idx + 1
-    }
-  }
+  let cols = if csr.cols > 0 { csr.cols } else { 0 }
 
   let max_entries = if csr.values.length() < csr.col_indices.length() {
     csr.values.length()
@@ -339,10 +325,12 @@ pub fn[T : SparseRing] transpose(csr : SparseMatrix[T]) -> SparseMatrix[T] {
     }
   }
 
+  let result_cols = if rows > 0 { rows } else { 0 }
   SparseMatrix::{
     values: t_values,
     col_indices: t_col_indices,
     row_ptr: t_row_ptr,
+    cols: result_cols,
   }
 }
 

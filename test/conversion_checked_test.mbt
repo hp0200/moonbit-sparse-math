@@ -16,7 +16,13 @@ fn conversion_csr(
   col_indices : Array[Int32],
   row_ptr : Array[Int32],
 ) -> @core.SparseMatrix[Double] {
-  @core.SparseMatrix::{ values, col_indices, row_ptr, }
+  let mut cols = 0
+  for col in col_indices {
+    if col >= 0 && col + 1 > cols {
+      cols = col + 1
+    }
+  }
+  @core.SparseMatrix::{ values, col_indices, row_ptr, cols, }
 }
 
 ///|
@@ -48,7 +54,22 @@ fn conversion_bsr(
   block_col_indices : Array[Int32],
   blocks : Array[Array[Double]],
 ) -> @core.BSRMatrix {
-  @core.BSRMatrix::{ block_size, block_row_ptr, block_col_indices, blocks, }
+  let mut cols = 0
+  for block_col in block_col_indices {
+    if block_col >= 0 {
+      let width = (block_col + 1) * block_size
+      if width > cols {
+        cols = width
+      }
+    }
+  }
+  @core.BSRMatrix::{
+    block_size,
+    block_row_ptr,
+    block_col_indices,
+    blocks,
+    cols,
+  }
 }
 
 ///|

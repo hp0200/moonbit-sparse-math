@@ -31,7 +31,7 @@ fn build_nebula_graph(node_count : Int32) -> @core.SparseMatrix[Double] {
     row_ptr.push(values.length())
   }
 
-  @core.SparseMatrix::{ values, col_indices, row_ptr, }
+  @core.SparseMatrix::{ values, col_indices, row_ptr, cols: node_count, }
 }
 
 ///|
@@ -251,7 +251,10 @@ fn build_dynamic_graph(
     row_ptr[row + 1] = values.length()
   }
 
-  (@core.SparseMatrix::{ values, col_indices, row_ptr, }, degree)
+  (
+    @core.SparseMatrix::{ values, col_indices, row_ptr, cols: nodes_count, },
+    degree,
+  )
 }
 
 ///|

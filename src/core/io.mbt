@@ -229,14 +229,17 @@ pub fn write_mtx(
     return Err("invalid CSR matrix: row_ptr must start at zero")
   }
   let rows = csr.row_ptr.length() - 1
-  let mut cols : Int32 = 0
+  if csr.cols < 0 {
+    return Err("invalid CSR matrix: negative column count")
+  }
+  let cols = csr.cols
   for pos = 0; pos < csr.values.length(); pos = pos + 1 {
     let col = csr.col_indices[pos]
     if col < 0 {
       return Err("invalid CSR matrix: negative column index")
     }
-    if col + 1 > cols {
-      cols = col + 1
+    if col >= cols {
+      return Err("invalid CSR matrix: column index out of range")
     }
   }
   for row = 0; row < rows; row = row + 1 {

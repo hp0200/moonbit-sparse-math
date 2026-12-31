@@ -1,10 +1,10 @@
 ///|
-/// Validates structural-rank CSR input and infers its shape.
+/// Validates structural-rank CSR input and reads its explicit shape.
 ///
 /// Reuses the shared core CSR validator, so malformed storage (empty
-/// `row_ptr`, mismatched lengths, non-monotonic or out-of-range row bounds, or
-/// negative columns) is rejected. The column count is inferred from the
-/// largest stored column index, matching other storage-inferred formats.
+/// `row_ptr`, mismatched lengths, non-monotonic or out-of-range row bounds,
+/// negative columns, or columns outside `0..<cols`) is rejected. The column
+/// count is taken directly from `csr.cols`.
 fn structural_rank_is_valid(
   csr : @core.SparseMatrix[Double],
 ) -> (Bool, Int32, Int32) {
@@ -12,13 +12,7 @@ fn structural_rank_is_valid(
     return (false, 0, 0)
   }
   let rows = csr.row_ptr.length() - 1
-  let mut cols : Int32 = 0
-  for col in csr.col_indices {
-    if col + 1 > cols {
-      cols = col + 1
-    }
-  }
-  (true, rows, cols)
+  (true, rows, csr.cols)
 }
 
 ///|

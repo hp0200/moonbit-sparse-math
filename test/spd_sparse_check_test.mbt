@@ -10,7 +10,7 @@ fn spd_sparse_large_diagonal(
     col_indices[i] = i
     row_ptr[i + 1] = i + 1
   }
-  @core.SparseMatrix::{ values, col_indices, row_ptr, }
+  @core.SparseMatrix::{ values, col_indices, row_ptr, cols: n, }
 }
 
 ///|
@@ -31,7 +31,7 @@ fn spd_sparse_tridiagonal(n : Int32) -> @core.SparseMatrix[Double] {
     }
     row_ptr[row + 1] = values.length()
   }
-  @core.SparseMatrix::{ values, col_indices, row_ptr, }
+  @core.SparseMatrix::{ values, col_indices, row_ptr, cols: n, }
 }
 
 ///|
@@ -135,6 +135,7 @@ test "is_positive_definite_checked covers empty, singleton, asymmetric, rectangu
     values: [],
     col_indices: [],
     row_ptr: [0],
+    cols: 0,
   }
   match @algebra.is_positive_definite_checked(empty) {
     Ok(@algebra.PositiveDefiniteStatus::NotPositiveDefinite) => ()
@@ -181,6 +182,7 @@ test "is_positive_definite_checked covers empty, singleton, asymmetric, rectangu
     values: [1.0, 2.0],
     col_indices: [0],
     row_ptr: [0, 1, 2],
+    cols: 1,
   }
   match @algebra.is_positive_definite_checked(malformed) {
     Err(@core.SparseError::DimensionMismatch) => ()

@@ -264,13 +264,7 @@ fn real_bench_csr_storage_bytes(csr : @core.SparseMatrix[Double]) -> Int64 {
 
 ///|
 fn real_bench_observed_columns(csr : @core.SparseMatrix[Double]) -> Int32 {
-  let mut columns = 0
-  for col in csr.col_indices {
-    if col >= 0 && col + 1 > columns {
-      columns = col + 1
-    }
-  }
-  columns
+  @core.cols(csr)
 }
 
 ///|

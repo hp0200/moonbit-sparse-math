@@ -54,6 +54,9 @@ pub fn JacobiPreconditioner::from_matrix(
   if a.row_ptr[rows] != a.values.length() {
     return Err(@core.SparseError::NumericalBreakdown)
   }
+  if a.cols != rows {
+    return Err(@core.SparseError::DimensionMismatch)
+  }
   let inv_diag = Array::make(rows, 0.0)
   for row = 0; row < rows; row = row + 1 {
     let start = a.row_ptr[row]

@@ -33,8 +33,8 @@ let medical_state : Array[Int32] = [0, 0, 0, 0, 0, 0, 0, 0, 0]
 
 ///|
 let medical_matrices : Array[@core.SparseMatrix[Double]] = [
-  @core.SparseMatrix::{ values: [], col_indices: [], row_ptr: [0], },
-  @core.SparseMatrix::{ values: [], col_indices: [], row_ptr: [0], },
+  @core.SparseMatrix::{ values: [], col_indices: [], row_ptr: [0], cols: 0, },
+  @core.SparseMatrix::{ values: [], col_indices: [], row_ptr: [0], cols: 0, },
 ]
 
 ///|

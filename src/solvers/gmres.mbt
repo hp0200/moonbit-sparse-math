@@ -52,6 +52,9 @@ fn gmres_validate(
       return Err(@core.SparseError::NumericalBreakdown)
     }
   }
+  if a.cols != n {
+    return Err(@core.SparseError::DimensionMismatch)
+  }
   for position = 0; position < a.values.length(); position = position + 1 {
     let col = a.col_indices[position]
     if col < 0 || !gmres_is_finite(a.values[position]) {

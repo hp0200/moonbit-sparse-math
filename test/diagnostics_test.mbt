@@ -25,6 +25,7 @@ test "is_symmetric ignores explicitly stored zero entries" {
     values: [2.0, 0.0, 3.0],
     col_indices: [0, 1, 1],
     row_ptr: [0, 2, 3],
+    cols: 2,
   }
   assert_eq(@algebra.is_symmetric(csr), true)
 }
@@ -41,6 +42,7 @@ test "is_symmetric merges duplicate coordinates when checking mirrors" {
     values: [1.0, 1.0, 0.0],
     col_indices: [1, 0, 0],
     row_ptr: [0, 1, 3],
+    cols: 2,
   }
   assert_eq(@algebra.is_symmetric(csr), true)
 }
@@ -136,6 +138,7 @@ test "get_connected_components ignores explicitly stored zero entries" {
     values: [1.0, 0.0, 1.0, 1.0, 1.0],
     col_indices: [0, 1, 1, 2, 3],
     row_ptr: [0, 2, 3, 4, 5],
+    cols: 4,
   }
   assert_eq(@algebra.get_connected_components(csr), [0, 1, 2, 3])
 }
@@ -151,17 +154,10 @@ fn diagnostics_test_next_random(state : Int64) -> Int64 {
 
 ///|
 fn diagnostics_test_column_count(csr : @core.SparseMatrix[Double]) -> Int32 {
-  let rows = csr.row_ptr.length() - 1
-  let mut max_col : Int32 = -1
-  for col in csr.col_indices {
-    if col > max_col {
-      max_col = col
-    }
-  }
-  if max_col < 0 {
-    rows
+  if csr.cols > 0 {
+    csr.cols
   } else {
-    max_col + 1
+    0
   }
 }
 
@@ -254,7 +250,7 @@ fn diagnostics_test_random_matrix(
     }
     row_ptr.push(values.length())
   }
-  @core.SparseMatrix::{ values, col_indices, row_ptr, }
+  @core.SparseMatrix::{ values, col_indices, row_ptr, cols, }
 }
 
 ///|
@@ -263,6 +259,7 @@ test "is_symmetric preserves legacy semantics on unsorted and duplicate coordina
     values: [1.0, 2.0, 3.0, 1.0, 4.0],
     col_indices: [2, 0, 1, 0, 2],
     row_ptr: [0, 2, 3, 5],
+    cols: 3,
   }
   assert_true(diagnostics_test_legacy_is_symmetric(unsorted))
   assert_true(@algebra.is_symmetric(unsorted))
@@ -271,6 +268,7 @@ test "is_symmetric preserves legacy semantics on unsorted and duplicate coordina
     values: [0.25, 0.75, 1.0],
     col_indices: [1, 1, 0],
     row_ptr: [0, 2, 3],
+    cols: 2,
   }
   assert_false(diagnostics_test_legacy_is_symmetric(duplicate_nonzero))
   assert_false(@algebra.is_symmetric(duplicate_nonzero))
@@ -279,6 +277,7 @@ test "is_symmetric preserves legacy semantics on unsorted and duplicate coordina
     values: [2.0, 0.0, 3.0, -1.0],
     col_indices: [0, 1, 1, -1],
     row_ptr: [0, 2, 3, 4],
+    cols: 2,
   }
   assert_false(diagnostics_test_legacy_is_symmetric(zero_and_negative))
   assert_false(@algebra.is_symmetric(zero_and_negative))
@@ -301,6 +300,7 @@ test "is_symmetric handles empty and single-node matrices" {
     values: [],
     col_indices: [],
     row_ptr: [0],
+    cols: 0,
   }
   assert_true(@algebra.is_symmetric(empty))
   let single = @core.from_dense([[5.0]], 0.0)
@@ -321,7 +321,7 @@ test "is_symmetric stays linear on large dense unsorted rows" {
     }
     row_ptr.push(values.length())
   }
-  let csr = @core.SparseMatrix::{ values, col_indices, row_ptr, }
+  let csr = @core.SparseMatrix::{ values, col_indices, row_ptr, cols: n, }
   assert_true(@algebra.is_symmetric(csr))
   values[values.length() - 1] = 10.0
   assert_false(@algebra.is_symmetric(csr))

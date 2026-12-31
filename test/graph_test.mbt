@@ -57,6 +57,7 @@ test "to_adjacency_list ignores zeros and normalizes duplicates" {
     values: [2.0, -2.0, 0.0, 3.0, 1.0, 4.0],
     col_indices: [2, 2, 0, 1, 0, 2],
     row_ptr: [0, 4, 6],
+    cols: 3,
   }
   assert_eq(@core.to_adjacency_list(csr), [[1], [0, 2]])
 }

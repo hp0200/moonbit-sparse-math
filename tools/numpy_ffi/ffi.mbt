@@ -52,7 +52,7 @@ fn ffi_validate_csr(
       return Err(2)
     }
   }
-  Ok(@core.SparseMatrix::{ values, col_indices, row_ptr, })
+  Ok(@core.SparseMatrix::{ values, col_indices, row_ptr, cols, })
 }
 
 ///|

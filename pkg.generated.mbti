@@ -58,6 +58,8 @@ pub fn[T : @core.SparseRing] from_coo(@core.CooMatrix[T]) -> @core.SparseMatrix[
 
 pub fn[T : @core.SparseRing] from_coo_checked(@core.CooMatrix[T]) -> Result[@core.SparseMatrix[T], @core.SparseError]
 
+pub fn[T] from_csr_checked(Array[T], Array[Int32], Array[Int32], Int32) -> Result[@core.SparseMatrix[T], @core.SparseError]
+
 pub fn[T : Eq] from_dense(Array[Array[T]], T) -> @core.SparseMatrix[T]
 
 pub fn[T : Eq] from_dense_checked(Array[Array[T]], T) -> Result[@core.SparseMatrix[T], @core.SparseError]

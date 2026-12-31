@@ -4,7 +4,16 @@ fn rect_sell_csr(
   col_indices : Array[Int32],
   row_ptr : Array[Int32],
 ) -> @core.SparseMatrix[Double] {
-  @core.SparseMatrix::{ values, col_indices, row_ptr, }
+  let mut cols = 0
+  for col in col_indices {
+    if col >= 0 && col + 1 > cols {
+      cols = col + 1
+    }
+  }
+  if cols == 0 && row_ptr.length() > 1 {
+    cols = row_ptr.length() - 1
+  }
+  @core.SparseMatrix::{ values, col_indices, row_ptr, cols, }
 }
 
 ///|
@@ -28,6 +37,7 @@ fn rect_sell_make(
     row_permutation,
     inverse_permutation,
     rows,
+    cols: 2,
     sigma,
   }
 }

@@ -1,18 +1,9 @@
 ///|
 fn diagnostics_column_count(csr : @core.SparseMatrix[Double]) -> Int32 {
-  let rows = csr.row_ptr.length() - 1
-  let mut max_col : Int32 = -1
-  for col in csr.col_indices {
-    if col > max_col {
-      max_col = col
-    }
-  }
-  if max_col < 0 {
-    // CSR does not store an explicit column count. An all-zero matrix is
-    // treated as square; otherwise the width is inferred from the pattern.
-    rows
+  if csr.cols > 0 {
+    csr.cols
   } else {
-    max_col + 1
+    0
   }
 }
 

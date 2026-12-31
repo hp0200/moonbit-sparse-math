@@ -17,7 +17,7 @@ pub fn symbolic_cholesky(
   let col_indices : Array[Int32] = []
   let row_ptr : Array[Int32] = Array::make(n + 1, 0)
   if n == 0 {
-    return Ok(@core.SparseMatrix::{ values, col_indices, row_ptr, })
+    return Ok(@core.SparseMatrix::{ values, col_indices, row_ptr, cols: 0, })
   }
 
   let parent = build_elimination_tree(a)
@@ -43,5 +43,5 @@ pub fn symbolic_cholesky(
     row_ptr[k + 1] = values.length()
   }
 
-  Ok(@core.SparseMatrix::{ values, col_indices, row_ptr, })
+  Ok(@core.SparseMatrix::{ values, col_indices, row_ptr, cols: n, })
 }

@@ -10,12 +10,7 @@ pub(all) struct CooMatrix[T] {
 ///|
 pub fn[T] to_coo(csr : SparseMatrix[T]) -> CooMatrix[T] {
   let rows = csr.row_ptr.length() - 1
-  let mut cols = 0
-  for col in csr.col_indices {
-    if col >= 0 && col + 1 > cols {
-      cols = col + 1
-    }
-  }
+  let cols = if csr.cols > 0 { csr.cols } else { 0 }
 
   let values : Array[T] = []
   let row_indices : Array[Int32] = []
@@ -59,7 +54,7 @@ pub fn[T] to_coo_checked(
 ///|
 pub fn[T : SparseRing] from_coo(coo : CooMatrix[T]) -> SparseMatrix[T] {
   if coo.rows < 0 {
-    return SparseMatrix::{ values: [], col_indices: [], row_ptr: [0], }
+    return SparseMatrix::{ values: [], col_indices: [], row_ptr: [0], cols: 0, }
   }
   let entries : Array[(Int32, Int32, T)] = []
   let mut entry_count = if coo.values.length() < coo.row_indices.length() {
@@ -102,7 +97,8 @@ pub fn[T : SparseRing] from_coo(coo : CooMatrix[T]) -> SparseMatrix[T] {
     row_ptr[row + 1] = values.length()
   }
 
-  SparseMatrix::{ values, col_indices, row_ptr, }
+  let cols = if coo.cols >= 0 { coo.cols } else { 0 }
+  SparseMatrix::{ values, col_indices, row_ptr, cols, }
 }
 
 ///|

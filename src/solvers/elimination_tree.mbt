@@ -10,6 +10,9 @@ fn symbolic_matrix_size(
   }
 
   let n = a.row_ptr.length() - 1
+  if a.cols != n {
+    return Err(@core.SparseError::DimensionMismatch)
+  }
   if a.row_ptr[0] != 0 || a.row_ptr[n] != a.values.length() {
     return Err(@core.SparseError::NumericalBreakdown)
   }

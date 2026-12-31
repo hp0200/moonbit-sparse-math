@@ -163,6 +163,7 @@ test "apply_ordering merges duplicate CSR coordinates" {
     values: [1.0, 2.0],
     col_indices: [0, 0],
     row_ptr: [0, 2, 2],
+    cols: 2,
   }
   let reordered = @core.apply_ordering(csr, [0, 1])
 

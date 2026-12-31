@@ -9,21 +9,23 @@ pub(all) struct BSRMatrix {
   block_row_ptr : Array[Int32]
   block_col_indices : Array[Int32]
   blocks : Array[Array[Double]]
+  cols : Int32
 }
 
 ///|
-fn bsr_empty(block_size : Int32) -> BSRMatrix {
+fn bsr_empty(block_size : Int32, cols : Int32) -> BSRMatrix {
   BSRMatrix::{
     block_size,
     block_row_ptr: [0],
     block_col_indices: [],
     blocks: [],
+    cols,
   }
 }
 
 ///|
 fn bsr_structure_valid(bsr : BSRMatrix) -> Bool {
-  if bsr.block_size <= 0 || bsr.block_row_ptr.length() == 0 {
+  if bsr.block_size <= 0 || bsr.block_row_ptr.length() == 0 || bsr.cols < 0 {
     return false
   }
   let block_area = bsr.block_size * bsr.block_size
@@ -48,7 +50,12 @@ fn bsr_structure_valid(bsr : BSRMatrix) -> Bool {
       if bsr.blocks[block_position].length() < block_area {
         return false
       }
-      if bsr.block_col_indices[block_position] < 0 {
+      let block_col = bsr.block_col_indices[block_position]
+      if block_col < 0 {
+        return false
+      }
+      let block_start_col = block_col * bsr.block_size
+      if block_start_col < 0 || block_start_col >= bsr.cols {
         return false
       }
     }
@@ -64,15 +71,15 @@ fn bsr_structure_valid(bsr : BSRMatrix) -> Bool {
 /// `0.0`, so every stored block has exactly `block_size * block_size` values.
 pub fn csr_to_bsr(csr : SparseMatrix[Double], block_size : Int32) -> BSRMatrix {
   if block_size <= 0 {
-    return bsr_empty(block_size)
+    return bsr_empty(block_size, 0)
   }
 
   let rows = csr.row_ptr.length() - 1
-  if rows <= 0 {
-    return bsr_empty(block_size)
+  if rows < 0 || !csr_structure_valid(csr) {
+    return bsr_empty(block_size, 0)
   }
-  if !csr_structure_valid(csr) {
-    return bsr_empty(block_size)
+  if rows == 0 {
+    return bsr_empty(block_size, csr.cols)
   }
 
   let block_row_ptr : Array[Int32] = [0]
@@ -123,7 +130,13 @@ pub fn csr_to_bsr(csr : SparseMatrix[Double], block_size : Int32) -> BSRMatrix {
     block_row_ptr.push(block_col_indices.length())
   }
 
-  BSRMatrix::{ block_size, block_row_ptr, block_col_indices, blocks, }
+  BSRMatrix::{
+    block_size,
+    block_row_ptr,
+    block_col_indices,
+    blocks,
+    cols: csr.cols,
+  }
 }
 
 ///|
@@ -149,25 +162,25 @@ pub fn csr_to_bsr_checked(
 /// Trailing all-zero rows introduced by row padding are also removed.
 pub fn bsr_to_csr(bsr : BSRMatrix) -> SparseMatrix[Double] {
   if bsr.block_size <= 0 || bsr.block_row_ptr.length() == 0 {
-    return SparseMatrix::{ values: [], col_indices: [], row_ptr: [0], }
+    return SparseMatrix::{ values: [], col_indices: [], row_ptr: [0], cols: 0, }
   }
 
   let block_size = bsr.block_size
   let block_area = block_size * block_size
   if block_area <= 0 {
-    return SparseMatrix::{ values: [], col_indices: [], row_ptr: [0], }
+    return SparseMatrix::{ values: [], col_indices: [], row_ptr: [0], cols: 0, }
   }
   let block_rows = bsr.block_row_ptr.length() - 1
   if block_rows < 0 ||
     bsr.block_row_ptr[0] != 0 ||
     bsr.block_row_ptr[block_rows] != bsr.block_col_indices.length() ||
     bsr.block_col_indices.length() != bsr.blocks.length() {
-    return SparseMatrix::{ values: [], col_indices: [], row_ptr: [0], }
+    return SparseMatrix::{ values: [], col_indices: [], row_ptr: [0], cols: 0, }
   }
 
   let padded_rows = block_rows * block_size
   if padded_rows < 0 {
-    return SparseMatrix::{ values: [], col_indices: [], row_ptr: [0], }
+    return SparseMatrix::{ values: [], col_indices: [], row_ptr: [0], cols: 0, }
   }
   let values : Array[Double] = []
   let col_indices : Array[Int32] = []
@@ -178,17 +191,32 @@ pub fn bsr_to_csr(bsr : BSRMatrix) -> SparseMatrix[Double] {
     let start = bsr.block_row_ptr[block_row]
     let end = bsr.block_row_ptr[block_row + 1]
     if start < 0 || end < start || end > bsr.blocks.length() {
-      return SparseMatrix::{ values: [], col_indices: [], row_ptr: [0], }
+      return SparseMatrix::{
+        values: [],
+        col_indices: [],
+        row_ptr: [0],
+        cols: 0,
+      }
     }
     for block_position = start
         block_position < end
         block_position = block_position + 1 {
       let block = bsr.blocks[block_position]
       if block.length() < block_area {
-        return SparseMatrix::{ values: [], col_indices: [], row_ptr: [0], }
+        return SparseMatrix::{
+          values: [],
+          col_indices: [],
+          row_ptr: [0],
+          cols: 0,
+        }
       }
       if bsr.block_col_indices[block_position] < 0 {
-        return SparseMatrix::{ values: [], col_indices: [], row_ptr: [0], }
+        return SparseMatrix::{
+          values: [],
+          col_indices: [],
+          row_ptr: [0],
+          cols: 0,
+        }
       }
     }
     for local_row = 0; local_row < block_size; local_row = local_row + 1 {
@@ -223,7 +251,8 @@ pub fn bsr_to_csr(bsr : BSRMatrix) -> SparseMatrix[Double] {
     row_ptr.truncate(rows + 1)
   }
 
-  SparseMatrix::{ values, col_indices, row_ptr, }
+  let cols = if bsr.cols > 0 { bsr.cols } else { 0 }
+  SparseMatrix::{ values, col_indices, row_ptr, cols, }
 }
 
 ///|

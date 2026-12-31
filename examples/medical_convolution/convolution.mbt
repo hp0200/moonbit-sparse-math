@@ -2,7 +2,7 @@
 
 ///|
 fn medical_empty_csr() -> @core.SparseMatrix[Double] {
-  @core.SparseMatrix::{ values: [], col_indices: [], row_ptr: [0], }
+  @core.SparseMatrix::{ values: [], col_indices: [], row_ptr: [0], cols: 0, }
 }
 
 ///|
@@ -66,7 +66,7 @@ fn make_convolution_matrix(
       row_ptr.push(values.length())
     }
   }
-  @core.SparseMatrix::{ values, col_indices, row_ptr, }
+  @core.SparseMatrix::{ values, col_indices, row_ptr, cols: height * width, }
 }
 
 ///|

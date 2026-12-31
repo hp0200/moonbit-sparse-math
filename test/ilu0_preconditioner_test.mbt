@@ -133,6 +133,7 @@ test "ILU0Preconditioner rejects non-square matrices and malformed CSR" {
     values: [1.0, 2.0],
     col_indices: [0],
     row_ptr: [0, 1, 2],
+    cols: 1,
   }
   ilu0_expect_error(
     @solvers.ILU0Preconditioner::from_matrix(length_mismatch),
@@ -142,6 +143,7 @@ test "ILU0Preconditioner rejects non-square matrices and malformed CSR" {
     values: [1.0, 2.0],
     col_indices: [0, 1],
     row_ptr: [0, 1, 3],
+    cols: 2,
   }
   ilu0_expect_error(
     @solvers.ILU0Preconditioner::from_matrix(bad_row_ptr),
