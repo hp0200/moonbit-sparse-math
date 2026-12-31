@@ -17,21 +17,6 @@ fn diagnostics_column_count(csr : @core.SparseMatrix[Double]) -> Int32 {
 }
 
 ///|
-fn diagnostics_value_at(
-  csr : @core.SparseMatrix[Double],
-  row : Int32,
-  col : Int32,
-) -> Double {
-  let mut value = 0.0
-  for k = csr.row_ptr[row]; k < csr.row_ptr[row + 1]; k = k + 1 {
-    if csr.col_indices[k] == col {
-      value = value + csr.values[k]
-    }
-  }
-  value
-}
-
-///|
 fn diagnostics_scale(csr : @core.SparseMatrix[Double]) -> Double {
   let mut scale = 0.0
   for value in csr.values {
@@ -51,6 +36,9 @@ fn diagnostics_scale(csr : @core.SparseMatrix[Double]) -> Double {
 ///
 /// Values are compared with a relative tolerance of `1e-12` based on the
 /// largest stored magnitude. Explicitly stored zeros are treated as absent.
+/// Duplicate coordinates are summed in row order, matching the original
+/// mirror-lookup semantics. Runs in O(rows + nnz) time and O(rows + nnz)
+/// temporary space.
 pub fn is_symmetric(csr : @core.SparseMatrix[Double]) -> Bool {
   let rows = csr.row_ptr.length() - 1
   if diagnostics_column_count(csr) != rows {
@@ -62,21 +50,84 @@ pub fn is_symmetric(csr : @core.SparseMatrix[Double]) -> Bool {
     return false
   }
   let tolerance = scale * 1.0e-12
+  if rows <= 0 {
+    return true
+  }
 
-  for i = 0; i < rows; i = i + 1 {
-    for k = csr.row_ptr[i]; k < csr.row_ptr[i + 1]; k = k + 1 {
-      let j = csr.col_indices[k]
-      if j < 0 || j >= rows {
+  // First pass: validate column indices and count entries per column for a
+  // column-major view of the stored entries.
+  let column_counts = Array::make(rows, 0)
+  let mut covered_entries = 0
+  for row = 0; row < rows; row = row + 1 {
+    let start = csr.row_ptr[row]
+    let end = csr.row_ptr[row + 1]
+    for pos = start; pos < end; pos = pos + 1 {
+      let col = csr.col_indices[pos]
+      if col < 0 || col >= rows {
         return false
       }
-      let value = csr.values[k]
+      column_counts[col] = column_counts[col] + 1
+      covered_entries += 1
+    }
+  }
+  if covered_entries == 0 {
+    return true
+  }
+
+  // Build the column-major list of original entry positions once. Rows are
+  // visited in ascending order, so each column preserves the same accumulation
+  // order that the old per-row mirror lookup used for duplicate coordinates.
+  let column_offsets = Array::make(rows + 1, 0)
+  let mut total = 0
+  for col = 0; col < rows; col = col + 1 {
+    column_offsets[col] = total
+    let count = column_counts[col]
+    column_counts[col] = total
+    total += count
+  }
+  column_offsets[rows] = total
+
+  let column_rows = Array::make(total, 0)
+  let column_positions = Array::make(total, 0)
+  for row = 0; row < rows; row = row + 1 {
+    let start = csr.row_ptr[row]
+    let end = csr.row_ptr[row + 1]
+    for pos = start; pos < end; pos = pos + 1 {
+      let col = csr.col_indices[pos]
+      let destination = column_counts[col]
+      column_rows[destination] = row
+      column_positions[destination] = pos
+      column_counts[col] = destination + 1
+    }
+  }
+
+  // Aggregate column i by source row into mirror_by_row, then check every
+  // stored entry of row i against its mirror sum.
+  let mirror_by_row = Array::make(rows, 0.0)
+  for row = 0; row < rows; row = row + 1 {
+    let column_start = column_offsets[row]
+    let column_end = column_offsets[row + 1]
+    for index = column_start; index < column_end; index = index + 1 {
+      let source_row = column_rows[index]
+      let source_value = csr.values[column_positions[index]]
+      mirror_by_row[source_row] = mirror_by_row[source_row] + source_value
+    }
+
+    let start = csr.row_ptr[row]
+    let end = csr.row_ptr[row + 1]
+    for pos = start; pos < end; pos = pos + 1 {
+      let value = csr.values[pos]
       if value.abs() <= tolerance {
         continue
       }
-      let mirror = diagnostics_value_at(csr, j, i)
+      let mirror = mirror_by_row[csr.col_indices[pos]]
       if (value - mirror).abs() > tolerance {
         return false
       }
+    }
+
+    for index = column_start; index < column_end; index = index + 1 {
+      mirror_by_row[column_rows[index]] = 0.0
     }
   }
   true
