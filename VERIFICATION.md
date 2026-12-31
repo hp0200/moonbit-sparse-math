@@ -67,7 +67,7 @@ Harness 的 130 个组合来自 13 个确定性语料（`random_sparse`、`diago
 {"result":"success","summary":{"valid":4,"invalid":0,"timeout":0,"oom":0,"step_limit":0,"unknown":0,"failure":0},"failures":[],"slow_goals":[]}
 ```
 
-CI 的 `prove` job 在 Ubuntu 上安装 Z3 后运行 `Z3PATH=/usr/bin/z3 moon prove src/contracts_proof`，解析 `N goals proved` 并要求 `N >= 4`（门槛未降低）。本机 Windows 上当前工具链的 `moon prove` 客户端因生成 `//?/` Why3 路径触发 `mkdir` 异常，故使用同一 `.mlw` 的等价底层命令复算；详见 [`docsCONTRACTS.md`](docsCONTRACTS.md)。
+CI 的 `prove` job 在 Ubuntu 上安装 Z3 后运行 `Z3PATH=/usr/bin/z3 moon prove src/contracts_proof`，解析 `N goals proved` 并要求 `N >= 4`（门槛未降低）。本机 Windows 上当前 rc3 工具链的 `moon prove` 调用链中使用 `\\?\`（verbatim）路径（生成配置带 `//?/` 前缀，且直接以 verbatim `-prove-whyml` 路径调用 `moonc-prove` 可复现同一异常），触发 `Unix.Unix_error(Unix.EINVAL, "mkdir", "\\\\?")`；测试 `--why3-config`、`MOON_HOME`、`MOON_PROVE_PRELUDE_OVERRIDE` 等配置/环境变量规避仍会复现，属于工具链 Windows 路径封装限制。仓库提供等价复算脚本 `tools/prove_windows.ps1`：使用普通相对路径重新调用 `moonc-prove -prove-whyml`，输出 `_build/verif/src/contracts_proof/contracts_proof.proof.json`，并要求 `result=success`、`valid >= 4`、`invalid=0`；当前实测 `4 valid / 0 invalid`。Linux CI 仍直接运行 `moon prove`，未改变门槛；详见 [`docsCONTRACTS.md`](docsCONTRACTS.md)。
 
 C1–C5 的生产实现使用 panic 型 `contract_assert` 检查运行时语义（失败时打印 `contract violation: ...` 并 `panic()`）；C6 `pcg` 的参数/数值/迭代失败返回 `Err(String)`，仅成功路径执行 `contract_assert`，调用方无法统一按 `Result` 处理（A-03 仅做文档/状态表对齐，panic→Result 记为 Backlog，不在本轮实现）。当前证明后端不能直接建模生产 CSR 的 `Array<T>`，因此 C1-C6 均不标记为 `proven`；C5 已对齐 `@algebra.is_symmetric` 的全局容差口径（诊断返回 `true` 时 C5 复核不再 panic，诊断数值策略未改变），C1/C2 已对齐存储推断形状语义，C3/C4 已对齐 `apply_ordering` 归一化 nnz 语义（均仍为 runtime-only，不修改生产形状推断或归一化行为）。
 
@@ -135,7 +135,7 @@ C1–C5 的生产实现使用 panic 型 `contract_assert` 检查运行时语义�
 
 ## 5. 验证边界与已知限制
 
-1. **`moon prove` 的存储模型限制**：证明后端当前不能直接建模生产 CSR 的 `Array<T>`、结构体字段、`Double` 浮点/容差、归一化与图算法，因此 C1-C6 仍是运行时合约；4 条 `proven` 来自 `FixedArray<Int32>` / `Int32` 独立模型证书（各 1 个目标），不能等同于生产实现已被自动证明。C5 已对齐 `@algebra.is_symmetric` 的全局容差口径并记录于 [`docsCONTRACTS.md`](docsCONTRACTS.md)；C1/C2 已对齐存储推断形状语义，C3/C4 已对齐归一化 nnz 语义（均仍为 runtime-only）。此外当前工具链在 Windows 上运行 `moon prove` 存在 `//?/` Why3 路径异常，本地使用 `moonc-prove -prove-whyml` 等价复算（proof report `valid: 4`），CI Linux `moon prove` 门槛保持 `>= 4 goals proved`。
+1. **`moon prove` 的存储模型限制**：证明后端当前不能直接建模生产 CSR 的 `Array<T>`、结构体字段、`Double` 浮点/容差、归一化与图算法，因此 C1-C6 仍是运行时合约；4 条 `proven` 来自 `FixedArray<Int32>` / `Int32` 独立模型证书（各 1 个目标），不能等同于生产实现已被自动证明。C5 已对齐 `@algebra.is_symmetric` 的全局容差口径并记录于 [`docsCONTRACTS.md`](docsCONTRACTS.md)；C1/C2 已对齐存储推断形状语义，C3/C4 已对齐归一化 nnz 语义（均仍为 runtime-only）。此外当前 rc3 工具链在 Windows 上运行 `moon prove` 存在 `\\?\` Why3 verbatim 路径异常；本地使用仓库脚本 `tools/prove_windows.ps1` 通过 `moonc-prove -prove-whyml` 等价复算（proof report `valid: 4` / `invalid: 0`），脚本仅在已知 Windows 路径异常时回退，其它失败仍返回非零；CI Linux `moon prove` 门槛保持 `>= 4 goals proved`。
 2. **变异测试为脚本降级方案**：MoonBit 没有原生 mutation testing 框架，`moon test --help` 也没有相应选项；本项目使用确定性的 70 条变异目录，不是任意随机变异生成器。
 3. **构建失败/超时计分口径**：`arith-02` 将泛型 `*` 改成 `/` 后因 `T` 未实现 `Div` 而构建失败；`data-04`（`src/core/coo.mbt:42`）触发超时；两者按“非零退出/超时即 killed”计分，其余 68 个变异体由测试失败捕获。报告保留了 `failure_kind` 字段，便于区分。
 4. **变异范围有限**：当前覆盖 14 个文件，包括 `src/ops/spgemm.mbt`、`src/core/csr.mbt`、`src/core/coo.mbt`、`src/core/ordering.mbt`、`src/ops/basic_ops.mbt`、`src/algebra/diagnostics.mbt`、`src/solvers/solver.mbt`、`src/solvers/gmres.mbt`、`src/core/io.mbt`、`src/solvers/ilu0.mbt`、`src/solvers/interfaces.mbt`、`src/solvers/numeric_cholesky.mbt`、`src/solvers/ldlt.mbt`、`src/solvers/structural_rank.mbt`；未覆盖 CSC/BSR/SELL/CSV、eigen/facade/plugins、符号 Cholesky/消去树/诊断扩展、`src/wasm` 和测试代码本身，也未做跨包变异。
@@ -164,6 +164,8 @@ moon test test
 # 2. 形式化证明（需要可用的 Z3）
 $env:Z3PATH = '<path-to-z3.exe>'
 moon prove src/contracts_proof
+# Windows 上如遇到 Why3 \\?\ 路径异常，使用等价复算脚本
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/prove_windows.ps1
 
 # 3. 性质测试 Harness
 moon run harness/runner -- --scale=small --output=property-report-small.json
