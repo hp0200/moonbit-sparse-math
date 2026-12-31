@@ -17,6 +17,8 @@ pub fn is_diagonally_dominant(@core.SparseMatrix[Double]) -> Bool
 
 pub fn is_positive_definite(@core.SparseMatrix[Double]) -> Bool
 
+pub fn is_positive_definite_checked(@core.SparseMatrix[Double]) -> Result[PositiveDefiniteStatus, @core.SparseError]
+
 pub fn is_symmetric(@core.SparseMatrix[Double]) -> Bool
 
 pub fn[T : @core.SparseRing] to_csc(@core.SparseMatrix[T]) -> @core.SparseMatrix[T]
@@ -54,6 +56,13 @@ pub impl Div for Complex
 pub impl Mul for Complex
 pub impl Neg for Complex
 pub impl Sub for Complex
+
+#derive(Eq, @debug.Debug)
+pub(all) enum PositiveDefiniteStatus {
+  PositiveDefinite
+  NotPositiveDefinite
+  Undecidable
+}
 
 // Type aliases
 

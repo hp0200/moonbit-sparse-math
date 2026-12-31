@@ -70,6 +70,8 @@ pub fn is_diagonally_dominant(@core.SparseMatrix[Double]) -> Bool
 
 pub fn is_positive_definite(@core.SparseMatrix[Double]) -> Bool
 
+pub fn is_positive_definite_checked(@core.SparseMatrix[Double]) -> Result[@algebra.PositiveDefiniteStatus, @core.SparseError]
+
 pub fn is_structurally_singular(@core.SparseMatrix[Double]) -> Bool
 
 pub fn is_structurally_singular_checked(@core.SparseMatrix[Double]) -> Result[Bool, @core.SparseError]
@@ -180,6 +182,8 @@ pub using @solvers {type LanczosEigenpair}
 pub using @solvers {type LanczosOptions}
 
 pub using @solvers {type PCGSolver}
+
+pub using @algebra {type PositiveDefiniteStatus}
 
 pub using @core {type SellMatrix}
 

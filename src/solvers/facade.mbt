@@ -131,11 +131,38 @@ fn facade_report(
 }
 
 ///|
+fn facade_solve_gmres(
+  csr : @core.SparseMatrix[Double],
+  b : Array[Double],
+  rows : Int32,
+  config : SolverConfig,
+  diagnostic_msg : String,
+) -> Result[SolverReport, @core.SparseError] {
+  let restart = if rows < FACADE_GMRES_RESTART {
+    rows
+  } else {
+    FACADE_GMRES_RESTART
+  }
+  match
+    gmres_solve_with_iterations(csr, b, restart, config.tol, config.max_iter) {
+    Ok((solution, iterations)) =>
+      Ok(
+        facade_report(
+          csr, b, solution, "GMRES", iterations, diagnostic_msg, config,
+        ),
+      )
+    Err(error) => Err(error)
+  }
+}
+
+///|
 /// Solves `A x = b` through a single expert entry point.
 ///
 /// Structurally singular systems are rejected before numerical work starts.
-/// Small symmetric positive-definite systems use sparse Cholesky, larger SPD
-/// systems use Jacobi PCG, and non-SPD systems use restarted GMRES.
+/// Small certified symmetric positive-definite systems use sparse Cholesky,
+/// larger certified SPD systems use Jacobi PCG, and non-SPD or undecidable SPD
+/// systems use restarted GMRES. Matrices whose SPD status is undecidable never
+/// enter the Cholesky path.
 pub fn solve(
   csr : @core.SparseMatrix[Double],
   b : Array[Double],
@@ -154,59 +181,60 @@ pub fn solve(
     return Err(@core.SparseError::StructuralSingular)
   }
 
-  let symmetric = @algebra.is_symmetric(csr)
-  let spd = symmetric && @algebra.is_positive_definite(csr)
-  if spd {
-    if rows <= FACADE_DIRECT_LIMIT {
-      match cholesky_solve(csr, b) {
-        Ok(solution) =>
+  let spd_status = match @algebra.is_positive_definite_checked(csr) {
+    Ok(status) => status
+    Err(error) => return Err(error)
+  }
+  match spd_status {
+    @algebra.PositiveDefiniteStatus::PositiveDefinite => {
+      if rows <= FACADE_DIRECT_LIMIT {
+        match cholesky_solve(csr, b) {
+          Ok(solution) =>
+            return Ok(
+              facade_report(
+                csr, b, solution, "Cholesky", 0, "对称正定矩阵：使用 Cholesky 直接法",
+                config,
+              ),
+            )
+          Err(cholesky_error) =>
+            match
+              pcg_solve_typed_with_iterations(
+                csr,
+                b,
+                config.tol,
+                config.max_iter,
+              ) {
+              Ok((solution, iterations)) =>
+                return Ok(
+                  facade_report(
+                    csr, b, solution, "PCG", iterations, "Cholesky 路径失败，已回退到 Jacobi PCG",
+                    config,
+                  ),
+                )
+              Err(_) => return Err(cholesky_error)
+            }
+        }
+      }
+      match
+        pcg_solve_typed_with_iterations(csr, b, config.tol, config.max_iter) {
+        Ok((solution, iterations)) =>
           return Ok(
             facade_report(
-              csr, b, solution, "Cholesky", 0, "对称正定矩阵：使用 Cholesky 直接法",
+              csr, b, solution, "PCG", iterations, "对称正定矩阵：规模超过直接法阈值，使用 Jacobi PCG",
               config,
             ),
           )
-        Err(cholesky_error) =>
-          match
-            pcg_solve_typed_with_iterations(csr, b, config.tol, config.max_iter) {
-            Ok((solution, iterations)) =>
-              return Ok(
-                facade_report(
-                  csr, b, solution, "PCG", iterations, "Cholesky 路径失败，已回退到 Jacobi PCG",
-                  config,
-                ),
-              )
-            Err(_) => return Err(cholesky_error)
-          }
+        Err(error) => return Err(error)
       }
     }
-    match pcg_solve_typed_with_iterations(csr, b, config.tol, config.max_iter) {
-      Ok((solution, iterations)) =>
-        return Ok(
-          facade_report(
-            csr, b, solution, "PCG", iterations, "对称正定矩阵：规模超过直接法阈值，使用 Jacobi PCG",
-            config,
-          ),
-        )
-      Err(error) => return Err(error)
-    }
-  }
-
-  let restart = if rows < FACADE_GMRES_RESTART {
-    rows
-  } else {
-    FACADE_GMRES_RESTART
-  }
-  match
-    gmres_solve_with_iterations(csr, b, restart, config.tol, config.max_iter) {
-    Ok((solution, iterations)) =>
-      Ok(
-        facade_report(
-          csr, b, solution, "GMRES", iterations, "非对称或非正定矩阵：使用重启 GMRES",
-          config,
-        ),
+    @algebra.PositiveDefiniteStatus::NotPositiveDefinite =>
+      facade_solve_gmres(
+        csr, b, rows, config, "非对称或非正定矩阵：使用重启 GMRES",
       )
-    Err(error) => Err(error)
+    @algebra.PositiveDefiniteStatus::Undecidable =>
+      facade_solve_gmres(
+        csr, b, rows, config, "正定性不可判定：使用重启 GMRES 安全路径",
+      )
   }
 }
 
