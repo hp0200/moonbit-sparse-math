@@ -20,6 +20,8 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_OUTPUT = "tools/mutation-report.json"
+DEFAULT_MINIMUM_KILLED = 70
+DEFAULT_MINIMUM_SCORE = 0.8
 
 CATALOG: list[dict[str, Any]] = [
     {
@@ -802,6 +804,18 @@ def main() -> int:
     parser.add_argument("--label", default="final")
     parser.add_argument("--timeout", type=int, default=180)
     parser.add_argument("--only", nargs="*", default=None)
+    parser.add_argument(
+        "--minimum-killed",
+        type=int,
+        default=None,
+        help="Minimum killed mutants required (default 70 for full catalog runs)",
+    )
+    parser.add_argument(
+        "--minimum-score",
+        type=float,
+        default=None,
+        help="Minimum mutation score required (default 0.8 for full catalog runs)",
+    )
     parser.add_argument("--skip-baseline", action="store_true")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
@@ -917,6 +931,25 @@ def main() -> int:
                 f"survived: {mutant['id']} {mutant['file']}:{mutant['line']} "
                 f"{mutant['mutation']}"
             )
+    minimum_killed = args.minimum_killed
+    minimum_score = args.minimum_score
+    if not args.only:
+        if minimum_killed is None:
+            minimum_killed = DEFAULT_MINIMUM_KILLED
+        if minimum_score is None:
+            minimum_score = DEFAULT_MINIMUM_SCORE
+    gate_failures: list[str] = []
+    if minimum_killed is not None and final_report["killed"] < minimum_killed:
+        gate_failures.append(
+            f"killed {final_report['killed']} < minimum {minimum_killed}"
+        )
+    if minimum_score is not None and final_report["mutation_score"] < minimum_score:
+        gate_failures.append(
+            f"mutation_score {final_report['mutation_score']} < minimum {minimum_score}"
+        )
+    if gate_failures:
+        print("mutation gate failed: " + "; ".join(gate_failures), file=sys.stderr)
+        return 1
     return 0
 
 

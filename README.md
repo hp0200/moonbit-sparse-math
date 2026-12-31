@@ -267,7 +267,7 @@ python tools/numpy_ffi/interop_demo.py --library _build/native/moonbit_sparse_ff
 | `unit-test` | 运行 `moon test test`，以 91 条为棘轮下限 | 测试非全绿或总数低于 91 |
 | `harness` | 运行 small / medium 性质测试并校验 JSON 报告 | 退出码非 0、字段缺失或存在失败用例 |
 | `prove` | 安装 Z3 后运行 `moon prove src/contracts_proof`（4 goals 仅 `FixedArray<Int32>` 独立模型证书） | 少于 4 goals proved（门槛不降低） |
-| `mutation` | 真实执行 70 个源码变异体并校验报告 | killed 低于 69（当前 CI 棘轮下限；实际 70/70）或 score 低于 0.8 |
+| `mutation` | 真实执行 70 个源码变异体并校验报告 | killed 低于 70（当前 CI 棘轮下限；实际 70/70）或 score 低于 0.8 |
 
 CI 使用 `actions/cache@v4` 缓存 MoonBit registry 与 `_build`，cache key 包含 OS、MoonBit 版本和 `hashFiles`。变异报告与性质测试报告会作为带 commit SHA 的 artifact 上传，便于直接下载核对。
 
