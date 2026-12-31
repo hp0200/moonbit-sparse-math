@@ -87,7 +87,7 @@ C1–C5 的生产实现使用 panic 型 `contract_assert` 检查运行时语义�
 | Survived | 0 |
 | Mutation score | **100.00%** |
 
-> 初始基线报告（36 个变异体）保留在 [`tools/mutation-report.initial.json`](tools/mutation-report.initial.json)；当前 70 个变异体由 CI `mutation` job 每次重新执行并校验下限（CI 棘轮下限 `minimum_killed=69`、`minimum_score=0.8`；当前实际 70/70 killed）。
+> 初始基线报告（36 个变异体）保留在 [`tools/mutation-report.initial.json`](tools/mutation-report.initial.json)；当前 70 个变异体由 CI `mutation` job 每次重新执行并校验下限（CI/本地默认棘轮下限 `minimum_killed=70`、`minimum_score=0.8`；当前实际 70/70 killed）。
 
 ### 4.1 按算子分类
 
