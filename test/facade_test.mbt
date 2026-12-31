@@ -98,3 +98,59 @@ test "quick_solve solves a well-conditioned dense system" {
   let solution = @solvers.quick_solve([[4.0, 1.0], [1.0, 3.0]], [6.0, 7.0]).unwrap()
   assert_true(facade_test_max_abs_error(solution, [1.0, 2.0]) < 1.0e-8)
 }
+
+///|
+test "solve routes near-tolerance undecidable SPD away from Cholesky" {
+  let matrix = @core.from_dense([[1.0, 1.0], [1.0, 1.0 + 1.0e-14]], 0.0)
+  match @solvers.solve(matrix, [1.0, 1.0], @solvers.SolverConfig::default()) {
+    Ok(report) => {
+      assert_eq(report.method_used, "GMRES")
+      assert_true(report.diagnostic_msg.contains("不可判定"))
+    }
+    Err(@core.SparseError::NotConverged) => ()
+    Err(_) => fail("unexpected error for near-tolerance undecidable SPD")
+  }
+}
+
+///|
+test "solve routes large undecidable SPD to GMRES safely" {
+  let size = 129
+  let dense : Array[Array[Double]] = []
+  for row_index = 0; row_index < size; row_index = row_index + 1 {
+    let row = Array::make(size, 0.0)
+    if row_index == 0 {
+      row[0] = 1.0
+      row[1] = 2.0
+    } else if row_index == 1 {
+      row[0] = 2.0
+      row[1] = 5.0
+    } else {
+      row[row_index] = 2.0
+    }
+    dense.push(row)
+  }
+  let matrix = @core.from_dense(dense, 0.0)
+  let expected = Array::make(size, 1.0)
+  let b = @core.spmv(matrix, expected).unwrap()
+  let report = @solvers.solve(
+    matrix,
+    b,
+    @solvers.SolverConfig::new(1.0e-10, 300, false),
+  ).unwrap()
+  assert_eq(report.method_used, "GMRES")
+  assert_true(report.diagnostic_msg.contains("不可判定"))
+  assert_true(report.residual < 1.0e-8)
+  assert_true(facade_test_max_abs_error(report.solution, expected) < 1.0e-6)
+}
+
+///|
+test "solve routes symmetric non-SPD system to GMRES without Cholesky" {
+  let matrix = @core.from_dense([[1.0, 2.0], [2.0, 1.0]], 0.0)
+  let expected = [1.0, -1.0]
+  let b = @core.spmv(matrix, expected).unwrap()
+  let report = @solvers.solve(matrix, b, @solvers.SolverConfig::default()).unwrap()
+  assert_eq(report.method_used, "GMRES")
+  assert_true(report.diagnostic_msg.contains("非正定"))
+  assert_true(report.residual < 1.0e-8)
+  assert_true(facade_test_max_abs_error(report.solution, expected) < 1.0e-6)
+}

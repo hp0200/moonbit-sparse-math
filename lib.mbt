@@ -96,9 +96,11 @@ pub using @algebra {
   estimate_conditioning,
   is_diagonally_dominant,
   is_positive_definite,
+  is_positive_definite_checked,
   is_symmetric,
   to_csc,
   to_csc_checked,
+  type PositiveDefiniteStatus,
 }
 
 ///|

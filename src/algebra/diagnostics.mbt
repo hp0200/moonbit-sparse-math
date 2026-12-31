@@ -134,17 +134,33 @@ pub fn is_symmetric(csr : @core.SparseMatrix[Double]) -> Bool {
 }
 
 ///|
+/// Three-valued result for symmetric positive-definite classification.
+///
+/// `PositiveDefinite` means SPD was certified by the bounded diagnostic;
+/// `NotPositiveDefinite` means a symmetry/shape/non-positive-pivot condition
+/// proved that the matrix is not SPD; `Undecidable` means the diagnostic could
+/// not certify or disprove SPD within its tolerance/sparse-check limits.
+#derive(Eq, Debug)
+pub(all) enum PositiveDefiniteStatus {
+  PositiveDefinite
+  NotPositiveDefinite
+  Undecidable
+}
+
+///|
 const SPD_DENSE_CHECK_LIMIT : Int32 = 128
 
 ///|
-fn is_positive_definite_dense(csr : @core.SparseMatrix[Double]) -> Bool {
+fn is_positive_definite_dense_status(
+  csr : @core.SparseMatrix[Double],
+) -> PositiveDefiniteStatus {
   if !is_symmetric(csr) {
-    return false
+    return NotPositiveDefinite
   }
 
   let n = csr.row_ptr.length() - 1
   if n == 0 {
-    return false
+    return NotPositiveDefinite
   }
 
   let scale = diagnostics_scale(csr)
@@ -167,20 +183,29 @@ fn is_positive_definite_dense(csr : @core.SparseMatrix[Double]) -> Bool {
         sum = sum - matrix[i][k] * matrix[j][k]
       }
       if i == j {
-        if sum.is_nan() || sum.is_inf() || sum <= tolerance {
-          return false
+        if sum.is_nan() || sum.is_inf() {
+          return Undecidable
+        }
+        if sum <= 0.0 {
+          return NotPositiveDefinite
+        }
+        if sum <= tolerance {
+          return Undecidable
         }
         matrix[i][j] = sum.sqrt()
       } else {
         let pivot = matrix[j][j]
-        if pivot.is_nan() || pivot.is_inf() || pivot.abs() <= tolerance {
-          return false
+        if pivot.is_nan() || pivot.is_inf() {
+          return Undecidable
+        }
+        if pivot.abs() <= tolerance {
+          return Undecidable
         }
         matrix[i][j] = sum / pivot
       }
     }
   }
-  true
+  PositiveDefinite
 }
 
 ///|
@@ -188,16 +213,16 @@ fn is_positive_definite_dense(csr : @core.SparseMatrix[Double]) -> Bool {
 ///
 /// A symmetric matrix with strictly positive diagonal entries that is strictly
 /// row diagonally dominant is positive definite by Gershgorin's theorem.
-/// This check is O(nnz + n) and allocates no n-by-n storage. A false result is
-/// conservative: it means either the matrix is not SPD or it was not certified
-/// by this lightweight condition.
-fn is_positive_definite_sparse(csr : @core.SparseMatrix[Double]) -> Bool {
+/// This check is O(nnz + n) and allocates no n-by-n storage. A failure to pass
+/// this sufficient condition is conservative and reported as `Undecidable`
+/// (unless a non-positive diagonal proves non-SPD).
+fn is_positive_definite_sparse_status(
+  csr : @core.SparseMatrix[Double],
+) -> PositiveDefiniteStatus {
   let n = csr.row_ptr.length() - 1
   let scale = diagnostics_scale(csr)
-  if scale < 0.0 {
-    return false
-  }
   let tolerance = scale * 1.0e-12
+  let mut undecidable = false
   for row = 0; row < n; row = row + 1 {
     let mut diagonal = 0.0
     let mut off_diagonal = 0.0
@@ -212,42 +237,88 @@ fn is_positive_definite_sparse(csr : @core.SparseMatrix[Double]) -> Bool {
         off_diagonal = off_diagonal + value.abs()
       }
     }
+    if !diagonal.is_nan() && !diagonal.is_inf() && diagonal <= 0.0 {
+      return NotPositiveDefinite
+    }
     if diagonal.is_nan() ||
       diagonal.is_inf() ||
       off_diagonal.is_nan() ||
       off_diagonal.is_inf() ||
       diagonal <= tolerance ||
       diagonal <= off_diagonal {
-      return false
+      undecidable = true
     }
   }
-  true
+  if undecidable {
+    Undecidable
+  } else {
+    PositiveDefinite
+  }
 }
 
 ///|
-/// Checks whether a matrix is symmetric positive definite.
+/// Checks whether a matrix is symmetric positive definite (compatibility
+/// predicate).
+///
+/// Returns `true` only when `is_positive_definite_checked` returns
+/// `Ok(PositiveDefinite)`. A `false` result is conservative: it covers both a
+/// matrix determined not to be SPD and a matrix whose SPD status is undecidable
+/// by the bounded diagnostic (for example, a symmetric finite matrix larger
+/// than `128` that is not strictly diagonally dominant). Use
+/// `is_positive_definite_checked` when those cases must be distinguished.
 ///
 /// For `n <= 128`, this preserves the existing dense Cholesky diagnostic using
-/// the same relative tolerance as before. For larger matrices it avoids the
-/// O(n^2) dense allocation and uses an O(nnz + n) conservative sparse check:
+/// the same relative tolerance (`scale * 1e-12`). For larger matrices it avoids
+/// the O(n^2) dense allocation and uses an O(nnz + n) conservative sparse check:
 /// symmetry, finite positive diagonal and strict row diagonal dominance are
-/// required to return `true`.
-///
-/// A large-matrix `false` is conservative: it does not distinguish a matrix
-/// that is definitely not SPD from an SPD matrix that is not diagonally
-/// dominant enough to be certified by this lightweight check. This package
-/// (`src/algebra`) cannot import `src/solvers` because the solver package
-/// already depends on algebra; reuse of sparse Cholesky/LDL^T here would create
-/// a dependency cycle.
+/// required to certify SPD. Empty matrices and failed symmetry/shape checks
+/// remain `false`, matching the previous API behavior.
 pub fn is_positive_definite(csr : @core.SparseMatrix[Double]) -> Bool {
+  match is_positive_definite_checked(csr) {
+    Ok(PositiveDefinite) => true
+    Ok(_) | Err(_) => false
+  }
+}
+
+///|
+/// Classifies symmetric positive definiteness with an explicit undecidable
+/// state while preserving the conservative `is_positive_definite` predicate.
+///
+/// Validates CSR storage and stored values before classifying:
+/// - malformed CSR storage returns `Err(DimensionMismatch)`;
+/// - NaN or infinite stored values return `Err(NumericalBreakdown)`.
+///
+/// For validated finite matrices:
+/// - `Ok(PositiveDefinite)`: dense Cholesky (for `n <= 128`) exceeds the
+///   relative tolerance at every pivot, or a large matrix passes the sparse
+///   diagonal-dominance SPD certificate;
+/// - `Ok(NotPositiveDefinite)`: the matrix is empty, is not square/symmetric,
+///   or dense Cholesky finds a non-positive pivot;
+/// - `Ok(Undecidable)`: a positive dense pivot lies within the tolerance band,
+///   a finite intermediate overflows, or a large symmetric finite matrix fails
+///   the sparse sufficient certificate without a non-positive diagonal proof.
+///
+/// `is_positive_definite` remains compatible and maps `NotPositiveDefinite`,
+/// `Undecidable`, and validation errors to `false`.
+pub fn is_positive_definite_checked(
+  csr : @core.SparseMatrix[Double],
+) -> Result[PositiveDefiniteStatus, @core.SparseError] {
+  if !@core.csr_structure_valid(csr) {
+    return Err(@core.SparseError::DimensionMismatch)
+  }
+  for value in csr.values {
+    if value.is_nan() || value.is_inf() {
+      return Err(@core.SparseError::NumericalBreakdown)
+    }
+  }
   let n = csr.row_ptr.length() - 1
   if n <= SPD_DENSE_CHECK_LIMIT {
-    return is_positive_definite_dense(csr)
+    return Ok(is_positive_definite_dense_status(csr))
   }
   if !is_symmetric(csr) {
-    return false
+    return Ok(NotPositiveDefinite)
   }
-  is_positive_definite_sparse(csr)
+  Ok(is_positive_definite_sparse_status(csr))
 }
 
 ///|

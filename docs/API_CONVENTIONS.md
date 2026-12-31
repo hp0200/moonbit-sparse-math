@@ -11,7 +11,7 @@
 | 核心存储与转换 | `SparseMatrix`、`CooMatrix`、`CscMatrix`、`BSRMatrix`、`SellMatrix`、`SparseError`、`from_dense` / `from_dense_checked`、`from_coo` / `from_coo_checked`、`to_coo` / `to_coo_checked`、`to_dense` / `to_dense_checked`、`transpose` / `transpose_checked`、`csr_to_sell` / `csr_to_sell_checked`、`csr_to_csc` / `csr_to_csc_checked`、`csc_to_csr` / `csc_to_csr_checked`、`csc_to_coo` / `csc_to_coo_checked`、`coo_to_csc` / `coo_to_csc_checked`、`csr_to_bsr` / `csr_to_bsr_checked`、`bsr_to_csr` / `bsr_to_csr_checked`、`cols`、`read_mtx`、`write_mtx`、`read_csv_matrix`、`write_csv_matrix` |
 | 稀疏算子与 SpMV | `matmul`、`spmv`、`spmv_simd`、`spmv_sell_scalar`、`spmv_sell_simd` |
 | 求解器 | `cg_solve`、`pcg_solve`、`pcg_solve_typed`、`pcg_solve_typed_with_callback`、`pcg_solve_typed_with_preconditioner`、`pcg_solve_preconditioned_with_iterations`、`gmres_solve`、`gmres_solve_with_callback`、`quick_solve`、`solve`、`SolverConfig`、`SolverReport`、`SolverIteration`、`LinearSolver`、`Preconditioner`、稀疏直接法与特征值接口、结构秩接口 |
-| 诊断与排序 | `apply_ordering`、`rcm_ordering`、`estimate_condition_number`、`estimate_conditioning`、`is_diagonally_dominant`、`is_positive_definite`、`is_symmetric`、`to_csc` / `to_csc_checked` |
+| 诊断与排序 | `apply_ordering`、`rcm_ordering`、`estimate_condition_number`、`estimate_conditioning`、`is_diagonally_dominant`、`is_positive_definite` / `is_positive_definite_checked`、`PositiveDefiniteStatus`、`is_symmetric`、`to_csc` / `to_csc_checked` |
 | Wasm（仅在 wasm / wasm-gc 目标） | `run_sir_web_zero_copy`、`sir_result_ptr`、`sir_result_count` |
 
 核对边界：
@@ -24,7 +24,8 @@
 
 命名约定以 `*_checked` 表示“先校验输入/存储，再返回 `Result[T, SparseError]`”：
 
-- `*_checked` 入口：`from_dense_checked`、`from_coo_checked`、`to_coo_checked`、`to_dense_checked`、`transpose_checked`、各格式转换 `*_to_*_checked`、`csr_to_sell_checked`、`structural_rank_checked`、`is_structurally_singular_checked`、`to_csc_checked` 等。校验失败返回 `Err(DimensionMismatch)` 等结构化错误，不 panic。
+- `*_checked` 入口：`from_dense_checked`、`from_coo_checked`、`to_coo_checked`、`to_dense_checked`、`transpose_checked`、各格式转换 `*_to_*_checked`、`csr_to_sell_checked`、`structural_rank_checked`、`is_structurally_singular_checked`、`is_positive_definite_checked`、`to_csc_checked` 等。校验失败返回 `Err(DimensionMismatch)` 等结构化错误，不 panic。
+- `is_positive_definite_checked` 校验 CSR 存储结构与非有限值后，返回 `Result[PositiveDefiniteStatus, SparseError]`；`PositiveDefiniteStatus` 区分确定 SPD（`PositiveDefinite`）、确定非 SPD（`NotPositiveDefinite`）与不可判定（`Undecidable`）。原 `is_positive_definite -> Bool` 保持兼容，仅在 `Ok(PositiveDefinite)` 时返回 `true`，其余情况（含不可判定与校验错误）保守返回 `false`。
 - 同名非 checked 入口保留既有返回类型与调用方式；例如 `from_dense` / `to_coo` / `transpose` 不返回 `Result`，调用方若需要结构校验应使用对应 `_checked` 入口（或共享校验函数）。
 - 泛型 `spmv(csr, x)` 返回 `Result[Array[T], SparseError]`，因为维度、列索引和输入向量长度必须校验；它没有 `spmv_checked` 别名。`spmv_simd` 与 SELL 的 `spmv_sell_scalar` / `spmv_sell_simd` 为保持既有性能/兼容契约，在非法布局或长度时返回空数组 `[]`；调用方若需要结构化错误，应使用 CSR 的 `spmv`（SELL 的构造校验使用 `csr_to_sell_checked`）。
 - `pcg_solve` 是保留的兼容入口，错误类型为 `Result[Array[Double], String]`；`pcg_solve_typed`、`pcg_solve_typed_with_callback` 等 typed 入口使用 `SparseError`。新代码应优先使用 checked / typed 入口并显式匹配 `SparseError`。

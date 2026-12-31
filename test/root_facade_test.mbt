@@ -327,3 +327,23 @@ test "root facade matrix market IO matches subpackages" {
     Ok(_) => fail("root read_mtx opened a missing file")
   }
 }
+
+///|
+test "root facade re-exports SPD status and checked predicate" {
+  let spd = @core.from_dense([[4.0, 1.0], [1.0, 3.0]], 0.0)
+  let status : @root.PositiveDefiniteStatus = @root.is_positive_definite_checked(
+    spd,
+  ).unwrap()
+  assert_eq(status, @algebra.PositiveDefiniteStatus::PositiveDefinite)
+  assert_eq(status, @algebra.is_positive_definite_checked(spd).unwrap())
+  assert_true(@root.is_positive_definite(spd))
+  let asymmetric = @core.from_dense([[2.0, 1.0], [0.0, 2.0]], 0.0)
+  match @root.is_positive_definite_checked(asymmetric) {
+    Ok(@algebra.PositiveDefiniteStatus::NotPositiveDefinite) => ()
+    _ =>
+      fail(
+        "expected root checked predicate to classify asymmetric matrix as not SPD",
+      )
+  }
+  assert_false(@root.is_positive_definite(asymmetric))
+}
