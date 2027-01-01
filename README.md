@@ -8,6 +8,12 @@
 
 📘 [公开 API 命名与错误语义约定](docs/API_CONVENTIONS.md) — 根门面重导出、checked / unchecked 边界与 `SparseError` 语义
 
+📚 [公开 API 参考与数学说明](docs/API_REFERENCE.md) — 用途、参数、前提、错误、参考公式与复杂求解器适用边界
+
+🧭 [新算子小规模基准与复杂度](docs/NEW_OPERATOR_BENCHMARKS.md) — F1/F2 新算子基准入口、正确性前置与复杂度记录
+
+🧩 [可复用示例矩阵](docs/EXAMPLE_MATRICES.md) — SPD、对称不定、非对称、奇异、矩形与图矩阵教学用例
+
 📘 [无外部泛型依赖的最小可用示例](examples/minimal/) — checked 构造、CSR ↔ COO 转换、SpMV、求解与 `Result` 错误处理
 
 🌐 [在线体验：5000 节点星云交互演示](https://hp0200.github.io/moonbit-sparse-math/examples/showcase.html)
@@ -97,22 +103,41 @@ match matrix {
 
 `read_csv_matrix` 会忽略空白行与以 `#` / `%` 开头的注释行，去除单元格首尾空白，空单元格按 `0.0` 处理；列数不一致返回 `DimensionMismatch`，非数字及 `NaN` / `Inf` 返回 `NumericalBreakdown`。`write_csv_matrix` 选择**稠密逗号分隔 CSV**，便于 NumPy / pandas / MATLAB 直接导入；大稀疏矩阵建议继续使用 Matrix Market `.mtx`，避免写出时稠密化。由于稀疏结构无法推断全零矩阵的列数，全零矩阵写出会返回 `DimensionMismatch`。
 
+### 稀疏 JSON I/O 与结果导出
+
+```mbt
+// CSR JSON：rows / cols / row_ptr / col_indices / values
+let a = from_dense([[4.0, 1.0], [1.0, 3.0]], 0.0)
+let json_text = csr_to_json(a).unwrap()
+let restored = csr_from_json(json_text).unwrap()
+
+// 结果导出：Text / Csv / Json
+let csv_text = export_vector([1.0, 2.0], ExportFormat::Csv).unwrap()
+let health_text = export_health_report(
+  numerical_health_report(a).unwrap(),
+  ExportFormat::Json,
+).unwrap()
+```
+
+CSR JSON 固定字段为 `rows`、`cols`（显式逻辑列数）、`row_ptr`、`col_indices`、`values`，保留空矩阵、0 列、矩形、尾随空列、重复坐标与显式零，与稠密 CSV / Matrix Market 区分；`read_csr_json` / `write_csr_json` 提供 `Result[..., SparseError]` 文件入口，畸形结构与非法列数返回 `DimensionMismatch`，非有限数值返回 `NumericalBreakdown`。`export_vector`、`export_lanczos_eigenpairs`、`export_arnoldi_ritz_values`、`export_solver_report`、`export_iterative_solver_report`、`export_health_report`、`export_graph_structure_stats`、`export_fill_analysis` 与对应 `write_*_file` 拒绝非有限/非法数值且不会覆盖目标文件；字段与现有报告类型一致。详见 [`docs/API_REFERENCE.md`](docs/API_REFERENCE.md)。
+
 ## ✨ 项目简介
 `moonbit-sparse-math` 是基于 MoonBit 开发的高性能稀疏矩阵库，主打 Wasm 原生场景，聚焦有限元、偏微分方程、图计算、稀疏 AI 算子等工程场景。
 本库基于 MoonBit rc3 本地算术层（`src/core/arithmetic.mbt` 中的 `Zero` / `One` / `Inverse` 与 `SparseSemiring` / `SparseRing` / `SparseField`）提供稀疏存储、格式转换、SpMV 与求解能力，不依赖外部泛型生态。
 
-当前版本为 **v0.10.0**，已覆盖 CSR / CSC / COO / Sell-C-σ 多格式存储、SpMV / SpGEMM、Cholesky 与 LDL^T 直接法、PCG / GMRES 迭代法、Lanczos / Arnoldi 稀疏特征值求解、CSV / Matrix Market I/O、双轨制求解 API、Hopcroft-Karp 结构秩判定、RCM 重排序、图格式互转、复数、Native 后端编译、Python/NumPy FFI 与 Wasm 零拷贝等能力。
+当前版本为 **v0.10.0**，已覆盖 CSR / CSC / COO / Sell-C-σ 多格式存储、SpMV / SpGEMM、Cholesky 与 LDL^T 直接法、PCG / GMRES / BiCGSTAB 迭代法、Lanczos / Arnoldi 稀疏特征值求解、CSV / Matrix Market / CSR JSON I/O、结果导出、示例矩阵与教学用例、双轨制求解 API、Hopcroft-Karp 结构秩判定、RCM/最小度/近似最小度重排序、图格式互转、复数、Native 后端编译、Python/NumPy FFI 与 Wasm 零拷贝等能力。
 
 ## 📁 项目结构
 | 路径 | 职责 |
 | :--- | :--- |
-| `lib.mbt` | 根包公开门面，统一重导出核心类型与格式转换（含 checked 构造、`cols`、RCM 排序、Matrix Market I/O、Sell 矩阵与 SpMV）、SpGEMM、Cholesky / LDL^T / PCG / GMRES / 稀疏特征值 / 结构秩求解器、对称性 / 正定性 / 对角占优 / 条件数诊断接口与 Wasm 入口 |
+| `lib.mbt` | 根包公开门面，统一重导出核心类型与格式转换（含 checked 构造、`cols`、RCM 排序、Matrix Market / CSV / CSR JSON I/O、结果导出、示例矩阵、Sell 矩阵与 SpMV）、SpGEMM、Cholesky / LDL^T / PCG / GMRES / 稀疏特征值 / 结构秩求解器、对称性 / 正定性 / 对角占优 / 条件数诊断接口与 Wasm 入口 |
 | `src/core/csr.mbt` | CSR `SparseMatrix`、稠密矩阵互转、泛型 SpMV、`Double` V128 SIMD SpMV、CSR 转置与 `SparseError` |
 | `src/core/csc.mbt` | CSC 存储，以及 CSR / CSC / COO 之间的确定性转换与重复坐标合并 |
 | `src/core/coo.mbt` | COO 存储，CSR 与 COO 双向转换，坐标排序、重复项累加与精确零剔除 |
 | `src/core/sell_matrix.mbt` | Sell-C-σ 布局：支持方阵与矩形矩阵，按行非零数排序、分块、slice-major 填充，以及标量 / `f64x2` SIMD SpMV |
 | `src/core/io.mbt` | Matrix Market real coordinate `general` / `symmetric` 读取、`general` 写出、对称展开、格式校验与错误定位 |
 | `src/core/csv.mbt` | CSV 矩阵读写：自动识别逗号 / 分号 / 空白分隔，支持注释与空单元格，校验维度与非有限值 |
+| `src/core/io_json.mbt` | CSR JSON I/O：`rows/cols/row_ptr/col_indices/values` 导出/导入、显式 `cols` 与畸形/非有限校验、JSON 文件读写 |
 | `src/core/ordering.mbt` | RCM（Reverse Cuthill-McKee）排序，以及按 `perm[new_index] = old_index` 应用置换 |
 | `src/core/graph_conversion.mbt` | CSR 与有向图邻接表双向互转，处理重复边、自环、孤立节点与非法列索引 |
 | `src/ops/basic_ops.mbt` | 稀疏加法、标量缩放、Hadamard 积、列对角缩放与行切片 |
@@ -126,17 +151,19 @@ match matrix {
 | `src/solvers/ldlt.mbt` | 对称不定矩阵 LDL^T 分解（1x1 / 2x2 主元）、求解与 `LDLTSolver` 封装 |
 | `src/solvers/eigen.mbt` | Lanczos 对称稀疏特征值求解与 Arnoldi 非对称 Ritz 值近似 |
 | `src/solvers/facade.mbt` | 双轨制 API：`SolverConfig` / `SolverReport`、专家模式智能路由与便捷模式错误兜底 |
+| `src/solvers/export.mbt` | 结果导出：`ExportFormat` 文本/CSV/JSON 序列化与 `write_*_file`，覆盖向量、特征值报告、求解报告及诊断/健康/图/填充指标 |
 | `src/algebra/diagnostic.mbt` | 严格对角占优诊断 |
 | `src/algebra/diagnostics.mbt` | 对称性、正定性、连通分量诊断 |
 | `src/algebra/diagnostic_ext.mbt` | 基于 `A^T A` 幂迭代的 2-范数条件数估算与条件性分类 |
 | `src/algebra/complex.mbt` | `Complex` 复数类型及本地 `SparseField` / `SparseRing` 与核心算术 trait 实例 |
 | `src/algebra/format.mbt` | 兼容接口的 CSR → CSC 存储视图转换 |
+| `src/algebra/example_matrices.mbt` | 六个可复用示例矩阵（SPD、对称不定、非对称、奇异、矩形、图）及 `example_matrix_catalog()` 用途清单 |
 | `src/wasm/wasm_api.mbt` | SIR 模拟结果写入 Wasm 线性内存，返回指针 / 元素数供 JS 零拷贝读取 |
 | `src/wasm/demo_wasm.mbt` | 5000 节点星云演示、动态图 CSR 导出与多组 Wasm 线性内存地址接口 |
 | `src/contracts.mbt` | C1-C6 运行时合约：格式保真、转置、置换、RCM、对称性与 PCG 后置条件 |
 | `src/contracts_proof/proof_contracts.mbt` / `.mbtp` | 独立 `FixedArray<Int32>` 模型上的形式化证明证书，与生产 CSR 运行时合约分开记录；不代表生产 CSR 已自动证明 |
 | `harness/` | 13 类确定性语料 × 10 条代数性质测试，以及 `bcsstk01` 的 SciPy 外部基线对拍 |
-| `test/` | 核心、格式、算子、求解器、CSV 读写、Wasm、医疗卷积与回归测试，共 285 个普通测试（另有 3 个 `@bench` benchmark） |
+| `test/` | 核心、格式、算子、求解器、CSV/JSON 读写、结果导出、示例矩阵、Wasm、医疗卷积与回归测试，共 376 个普通测试（另有 7 个 `@bench` benchmark） |
 | `tools/` | SciPy Oracle / 真实矩阵基准脚本、性能报告生成器、确定性变异测试与 Python/NumPy FFI 示例 |
 | `tools/numpy_ffi/` | 已实测的 Python/NumPy 互操作包：MoonBit 导出、C shim、Native `ctypes` 与 Wasm `wasmtime` 演示及 Pyodide 桥接说明 |
 | `examples/` | 浏览器端交互演示、可视化资源、无外部泛型依赖的最小示例与医疗图像卷积 Wasm 示例 |
@@ -146,6 +173,9 @@ match matrix {
 - **多格式存储与转换**：CSR / CSC / COO / Sell-C-σ；稠密二维数组与 CSR 互转；CSR↔CSC、CSR↔COO、CSC↔COO、CSR→Sell-C-σ；重复坐标合并、精确零剔除与格式合法性校验。
 - **Matrix Market I/O**：读取 real coordinate `general` / `symmetric` 矩阵并自动展开对称存储，以 `general` coordinate 格式写出；对行号、列号、NNZ 和越界条目等结构边界进行校验。
 - **CSV I/O**：`read_csv_matrix` 支持逗号 / 分号 / 空白分隔、`#` / `%` 注释行与空单元格；`write_csv_matrix` 输出稠密逗号分隔 CSV，便于与 NumPy / pandas / MATLAB 交换数据。
+- **CSR JSON I/O**：`csr_to_json` / `csr_from_json` 与 `read_csr_json` / `write_csr_json` 使用 `rows/cols/row_ptr/col_indices/values` 固定字段，保留显式列数/空/矩形/0 列/重复坐标，并提供 checked/`Result` 畸形校验。
+- **结果导出**：`ExportFormat { Text, Csv, Json }` 与 `export_*` / `write_*_file` 覆盖求解向量、Lanczos/Arnoldi 特征值报告、专家/迭代求解报告、数值健康报告、图结构统计与填充度分析；拒绝非有限/非法数值且失败时不写文件。
+- **示例矩阵与新算子基准**：`example_matrix_catalog()` 提供 SPD/对称不定/非对称/奇异/矩形/图六个可复用教学矩阵；`moon bench` 通过 `test/f5_new_operators_benchmark_test.mbt` 提供范数、模式并/交/差、Kronecker 积与 F2 算子小规模基准及正确性前置检查（见 [`docs/NEW_OPERATOR_BENCHMARKS.md`](docs/NEW_OPERATOR_BENCHMARKS.md)）。
 - **SpMV 与 V128 SIMD**：泛型 CSR SpMV 使用本地 `SparseRing` trait；`Double` CSR 使用双 `f64x2` 累加器；Sell-C-σ 同时支持方形与矩形矩阵，提供标量与 slice-major V128 SpMV，`sigma=2` 走 SIMD，其他 σ 安全回退到标量路径。
 - **SpGEMM 与基础算子**：SPA SpGEMM 复用定长累加器与 `touched` 标记，避免逐行动态分配；基础算子包含加法、标量缩放、Hadamard 积、`A * diag(d)` 列缩放与行切片。
 - **直接法求解引擎**：消去树、符号 Cholesky（含 fill-in 预测）、数值 Cholesky、前代 / 回代与 `cholesky_solve`；非正主元、非有限中间值和结构奇异均返回错误而非产生 NaN。
@@ -158,7 +188,7 @@ match matrix {
 - **数值诊断**：严格对角占优、结构对称性、正定性、连通分量；条件数通过 `A^T A` 上的幂迭代 / 移位幂迭代估算，对角矩阵使用精确对角比值，并提供 `Good` / `Moderate` / `Ill-conditioned` 分类。`n > 128` 的 SPD 判定采用 O(nnz + n) 的对称性、正对角与严格行对角占优充分条件，未通过时保守返回 `false`（不区分非 SPD 与未判定，不构造 n×n 稠密矩阵）。
 - **数值类型与生态**：泛型 `Int` / `Double` / `Float` SpMV 与 SpGEMM；`Complex` 实现完整字段运算和本地 `SparseField` / `SparseRing` 及核心算术 trait 实例，可直接用于复 SpMV；不依赖外部泛型生态。
 - **WebAssembly 零拷贝**：SIR 模拟结果、5000 节点 × 60 帧星云演示与动态图 CSR 均直接写入 Wasm 线性内存；导出结果指针 / 元素数与 `row_ptr` / `col_indices` 地址，浏览器侧可构造 TypedArray 零拷贝读取。
-- **工程验证**：本地 `moon test` 289/289（`moon test test` 285/285，wasm-gc/js 278/278）、性质 Harness 13 类语料 × 10 性质在 small / medium 各 130/130、4 条形式化证明目标（仅 `FixedArray<Int32>` 独立模型证书；C1-C6 生产 CSR 合约为运行时断言，未自动证明）、70/70 确定性变异体、SciPy 真实矩阵外部对拍、Native/Wasm FFI 实测，以及默认 / `wasm-gc` / `js` / `native` 多 Target CI。
+- **工程验证**：本地 `moon test` 380/380（`moon test test` 376/376，wasm-gc/js 366/366）、性质 Harness 13 类语料 × 10 性质在 small / medium 各 130/130、4 条形式化证明目标（仅 `FixedArray<Int32>` 独立模型证书；C1-C6 生产 CSR 合约为运行时断言，未自动证明）、70/70 确定性变异体、SciPy 真实矩阵外部对拍、Native/Wasm FFI 实测，以及默认 / `wasm-gc` / `js` / `native` 多 Target CI。
 
 ## 🏗️ 架构规划 (Roadmap)
 - [x] CSR / CSC / COO 数据结构与双向转换
@@ -184,7 +214,7 @@ match matrix {
 - [x] 本地算术层（`SparseSemiring` / `SparseRing` / `SparseField`）与 `Complex` 类型支持
 - [x] C1-C6 运行时合约与 4 条独立形式化证明证书（`FixedArray<Int32>` 独立模型，非生产 CSR 自动证明；C1-C6 保持运行时断言）
 - [x] 多 Target CI（默认 / wasm-gc / js）、第三方 warning 精准过滤与棘轮式测试门禁
-- [x] Native 后端编译与测试（本地 `moon test --target native` 实测 289/289，并纳入具备 `clang` / `gcc` 的 Linux CI runner）
+- [x] Native 后端编译与测试（本地 `moon test --target native` 实测 380/380，并纳入具备 `clang` / `gcc` 的 Linux CI runner）
 - [x] SciPy 真实矩阵 (`bcsstk01`) SpMV 外部基线对拍
 - [x] SpGEMM SPA 优化与 BSR 分块格式双向转换（CSR ↔ BSR；GPU 深度优化留待后续）
 - [x] [端侧医疗图像卷积与处理示例](examples/medical_convolution/)
@@ -247,12 +277,12 @@ python tools/numpy_ffi/interop_demo.py --library _build/native/moonbit_sparse_ff
 
 ## 🧪 测试 & CI
 
-当前验证基线：`moon test` **289/289**（native/wasm）、`moon test test` **285/285**、wasm-gc/js **278/278**、Harness small/medium 各 **130/130**（13 类语料 × 10 性质）、**4 goals proved（仅 `FixedArray<Int32>` 独立模型证书；C1-C6 为运行时断言，非生产 CSR 自动证明）**、变异测试 **70/70 killed（100%）**。
+当前验证基线：`moon test` **380/380**（native/wasm）、`moon test test` **376/376**、wasm-gc/js **366/366**、Harness small/medium 各 **130/130**（13 类语料 × 10 性质）、**4 goals proved（仅 `FixedArray<Int32>` 独立模型证书；C1-C6 为运行时断言，非生产 CSR 自动证明）**、变异测试 **70/70 killed（100%）**。
 
 ### 测试口径说明
 
-- `moon test test`：**285/285**，仅运行 `test` 包的普通测试；`test/` 中 3 个 `@bench` benchmark 不计入普通测试数。
-- `moon test`（本库）：**289/289**，在 `test` 包基础上额外运行 `harness/external_baseline_test.mbt`。
+- `moon test test`：**376/376**，仅运行 `test` 包的普通测试；`test/` 中 7 个 `@bench` benchmark 不计入普通测试数。
+- `moon test`（本库）：**380/380**，在 `test` 包基础上额外运行 `harness/external_baseline_test.mbt`。
 - CI 的 `moon test`：`.github/actions/setup-moonbit-project/action.yml` 不再准备额外 workspace 成员，CI 与本地使用同一 `moon.mod` / `moon.pkg` 依赖集合。
 
 > 本地 `moon test` 与 CI 的 `build-and-test`、`native` job 使用相同依赖解析，不再运行额外 workspace 依赖测试。
@@ -276,7 +306,8 @@ CI 使用 `actions/cache@v4` 缓存 MoonBit registry 与 `_build`，cache key �
 ### 本地复现
 
 - 类型检查：`moon check --deny-warn`、`moon check --target all`
-- 单元测试：`moon test`（289/289）、`moon test test`（285/285）、wasm-gc/js（278/278）
+- 单元测试：`moon test`（380/380）、`moon test test`（376/376）、wasm-gc/js（366/366）
+- 新算子小规模基准：`moon bench --target native --release test/f5_new_operators_benchmark_test.mbt`（见 [`docs/NEW_OPERATOR_BENCHMARKS.md`](docs/NEW_OPERATOR_BENCHMARKS.md)）
 - 性质测试：`moon run harness/runner -- --scale=small --output=property-report-small.json`
 - 性质测试：`moon run harness/runner -- --scale=medium --output=property-report-medium.json`
 - 形式化证明：`Z3PATH=<path-to-z3> moon prove src/contracts_proof`（4 goals 为 `FixedArray<Int32>` 独立模型证书，不代表生产 CSR 已证明；CI 在 Ubuntu 上通过 Z3 校验 `>= 4 goals proved`）。Windows 上当前 rc3 工具链若触发 Why3 `\\?\` `mkdir` 路径异常，可使用 `powershell -NoProfile -ExecutionPolicy Bypass -File tools/prove_windows.ps1` 等价复算（需同一 MoonBit 工具链与 Z3，输出 `valid: 4 / invalid: 0`）

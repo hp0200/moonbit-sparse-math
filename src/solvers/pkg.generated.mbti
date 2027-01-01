@@ -36,6 +36,22 @@ pub fn eigenpair_residual_norm(@core.SparseMatrix[Double], Double, Array[Double]
 
 pub fn experimental_reordering_comparison(@core.SparseMatrix[Double]) -> Result[ReorderingComparisonReport, @core.SparseError]
 
+pub fn export_arnoldi_ritz_values(Array[ArnoldiRitzValue], ExportFormat) -> Result[String, @core.SparseError]
+
+pub fn export_fill_analysis(FillInAnalysis, ExportFormat) -> Result[String, @core.SparseError]
+
+pub fn export_graph_structure_stats(@algebra.GraphStructureStats, ExportFormat) -> Result[String, @core.SparseError]
+
+pub fn export_health_report(NumericalHealthReport, ExportFormat) -> Result[String, @core.SparseError]
+
+pub fn export_iterative_solver_report(IterativeSolverReport, ExportFormat) -> Result[String, @core.SparseError]
+
+pub fn export_lanczos_eigenpairs(Array[LanczosEigenpair], ExportFormat) -> Result[String, @core.SparseError]
+
+pub fn export_solver_report(SolverReport, ExportFormat) -> Result[String, @core.SparseError]
+
+pub fn export_vector(Array[Double], ExportFormat) -> Result[String, @core.SparseError]
+
 pub fn fill_in_analysis(@core.SparseMatrix[Double], ordered? : Bool, permutation? : Array[Int32]) -> Result[FillInAnalysis, @core.SparseError]
 
 pub fn gmres_solve(@core.SparseMatrix[Double], Array[Double], Int32, Double, Int32) -> Result[Array[Double], @core.SparseError]
@@ -100,6 +116,22 @@ pub fn summarize_lanczos_residuals(Array[LanczosEigenpair]) -> EigenResidualSumm
 
 pub fn symbolic_cholesky(@core.SparseMatrix[Double], ordered? : Bool, permutation? : Array[Int32]) -> Result[@core.SparseMatrix[Double], @core.SparseError]
 
+pub fn write_arnoldi_ritz_values_file(String, Array[ArnoldiRitzValue], ExportFormat) -> Result[Unit, @core.SparseError]
+
+pub fn write_fill_analysis_file(String, FillInAnalysis, ExportFormat) -> Result[Unit, @core.SparseError]
+
+pub fn write_graph_structure_stats_file(String, @algebra.GraphStructureStats, ExportFormat) -> Result[Unit, @core.SparseError]
+
+pub fn write_health_report_file(String, NumericalHealthReport, ExportFormat) -> Result[Unit, @core.SparseError]
+
+pub fn write_iterative_solver_report_file(String, IterativeSolverReport, ExportFormat) -> Result[Unit, @core.SparseError]
+
+pub fn write_lanczos_eigenpairs_file(String, Array[LanczosEigenpair], ExportFormat) -> Result[Unit, @core.SparseError]
+
+pub fn write_solver_report_file(String, SolverReport, ExportFormat) -> Result[Unit, @core.SparseError]
+
+pub fn write_vector_file(String, Array[Double], ExportFormat) -> Result[Unit, @core.SparseError]
+
 // Errors
 
 // Types and methods
@@ -138,6 +170,13 @@ pub(all) enum EigenvalueTarget {
   SmallestAlgebraic
   LargestMagnitude
   SmallestMagnitude
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ExportFormat {
+  Text
+  Csv
+  Json
 }
 
 pub(all) struct FillInAnalysis {
