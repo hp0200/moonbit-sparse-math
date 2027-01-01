@@ -60,6 +60,8 @@ pub fn[T] csc_to_csr(@core.CscMatrix[T]) -> @core.SparseMatrix[T]
 
 pub fn[T] csc_to_csr_checked(@core.CscMatrix[T]) -> Result[@core.SparseMatrix[T], @core.SparseError]
 
+pub fn csr_from_json(String) -> Result[@core.SparseMatrix[Double], @core.SparseError]
+
 pub fn csr_to_bsr(@core.SparseMatrix[Double], Int32) -> @core.BSRMatrix
 
 pub fn csr_to_bsr_checked(@core.SparseMatrix[Double], Int32) -> Result[@core.BSRMatrix, @core.SparseError]
@@ -67,6 +69,8 @@ pub fn csr_to_bsr_checked(@core.SparseMatrix[Double], Int32) -> Result[@core.BSR
 pub fn[T] csr_to_csc(@core.SparseMatrix[T]) -> @core.CscMatrix[T]
 
 pub fn[T] csr_to_csc_checked(@core.SparseMatrix[T]) -> Result[@core.CscMatrix[T], @core.SparseError]
+
+pub fn csr_to_json(@core.SparseMatrix[Double]) -> Result[String, @core.SparseError]
 
 pub fn csr_to_sell(@core.SparseMatrix[Double], Int32) -> @core.SellMatrix
 
@@ -90,7 +94,37 @@ pub fn estimate_condition_number(@core.SparseMatrix[Double]) -> Result[Double, S
 
 pub fn estimate_conditioning(@core.SparseMatrix[Double]) -> String
 
+pub fn example_graph_matrix() -> @core.SparseMatrix[Double]
+
+pub fn example_matrix_catalog() -> Array[@algebra.ExampleMatrix]
+
+pub fn example_nonsymmetric_matrix() -> @core.SparseMatrix[Double]
+
+pub fn example_rectangular_matrix() -> @core.SparseMatrix[Double]
+
+pub fn example_singular_matrix() -> @core.SparseMatrix[Double]
+
+pub fn example_spd_matrix() -> @core.SparseMatrix[Double]
+
+pub fn example_symmetric_indefinite_matrix() -> @core.SparseMatrix[Double]
+
 pub fn experimental_reordering_comparison(@core.SparseMatrix[Double]) -> Result[@solvers.ReorderingComparisonReport, @core.SparseError]
+
+pub fn export_arnoldi_ritz_values(Array[@solvers.ArnoldiRitzValue], @solvers.ExportFormat) -> Result[String, @core.SparseError]
+
+pub fn export_fill_analysis(@solvers.FillInAnalysis, @solvers.ExportFormat) -> Result[String, @core.SparseError]
+
+pub fn export_graph_structure_stats(@algebra.GraphStructureStats, @solvers.ExportFormat) -> Result[String, @core.SparseError]
+
+pub fn export_health_report(@solvers.NumericalHealthReport, @solvers.ExportFormat) -> Result[String, @core.SparseError]
+
+pub fn export_iterative_solver_report(@solvers.IterativeSolverReport, @solvers.ExportFormat) -> Result[String, @core.SparseError]
+
+pub fn export_lanczos_eigenpairs(Array[@solvers.LanczosEigenpair], @solvers.ExportFormat) -> Result[String, @core.SparseError]
+
+pub fn export_solver_report(@solvers.SolverReport, @solvers.ExportFormat) -> Result[String, @core.SparseError]
+
+pub fn export_vector(Array[Double], @solvers.ExportFormat) -> Result[String, @core.SparseError]
 
 pub fn fill_in_analysis(@core.SparseMatrix[Double], ordered? : Bool, permutation? : Array[Int32]) -> Result[@solvers.FillInAnalysis, @core.SparseError]
 
@@ -208,6 +242,8 @@ pub fn random_sparse_matrix_with_density(Int32, Int32, Double, Int64) -> Result[
 
 pub fn rcm_ordering(@core.SparseMatrix[Double]) -> Array[Int32]
 
+pub fn read_csr_json(String) -> Result[@core.SparseMatrix[Double], @core.SparseError]
+
 pub fn read_csv_matrix(String) -> Result[@core.SparseMatrix[Double], @core.SparseError]
 
 pub fn read_mtx(String) -> Result[@core.SparseMatrix[Double], String]
@@ -288,9 +324,27 @@ pub fn[T : @core.SparseMagnitude] vector_l1_norm(Array[T]) -> Result[Double, @co
 
 pub fn[T : @core.SparseMagnitude] vector_l2_norm(Array[T]) -> Result[Double, @core.SparseError]
 
+pub fn write_arnoldi_ritz_values_file(String, Array[@solvers.ArnoldiRitzValue], @solvers.ExportFormat) -> Result[Unit, @core.SparseError]
+
+pub fn write_csr_json(@core.SparseMatrix[Double], String) -> Result[Unit, @core.SparseError]
+
 pub fn write_csv_matrix(@core.SparseMatrix[Double], String) -> Result[Unit, @core.SparseError]
 
+pub fn write_fill_analysis_file(String, @solvers.FillInAnalysis, @solvers.ExportFormat) -> Result[Unit, @core.SparseError]
+
+pub fn write_graph_structure_stats_file(String, @algebra.GraphStructureStats, @solvers.ExportFormat) -> Result[Unit, @core.SparseError]
+
+pub fn write_health_report_file(String, @solvers.NumericalHealthReport, @solvers.ExportFormat) -> Result[Unit, @core.SparseError]
+
+pub fn write_iterative_solver_report_file(String, @solvers.IterativeSolverReport, @solvers.ExportFormat) -> Result[Unit, @core.SparseError]
+
+pub fn write_lanczos_eigenpairs_file(String, Array[@solvers.LanczosEigenpair], @solvers.ExportFormat) -> Result[Unit, @core.SparseError]
+
 pub fn write_mtx(@core.SparseMatrix[Double], String) -> Result[Unit, String]
+
+pub fn write_solver_report_file(String, @solvers.SolverReport, @solvers.ExportFormat) -> Result[Unit, @core.SparseError]
+
+pub fn write_vector_file(String, Array[Double], @solvers.ExportFormat) -> Result[Unit, @core.SparseError]
 
 // Errors
 
@@ -314,6 +368,10 @@ pub using @core {type CscMatrix}
 pub using @solvers {type EigenResidualSummary}
 
 pub using @solvers {type EigenvalueTarget}
+
+pub using @algebra {type ExampleMatrix}
+
+pub using @solvers {type ExportFormat}
 
 pub using @solvers {type FillInAnalysis}
 

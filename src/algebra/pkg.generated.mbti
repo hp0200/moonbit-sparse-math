@@ -11,6 +11,20 @@ pub fn estimate_condition_number(@core.SparseMatrix[Double]) -> Result[Double, S
 
 pub fn estimate_conditioning(@core.SparseMatrix[Double]) -> String
 
+pub fn example_graph_matrix() -> @core.SparseMatrix[Double]
+
+pub fn example_matrix_catalog() -> Array[ExampleMatrix]
+
+pub fn example_nonsymmetric_matrix() -> @core.SparseMatrix[Double]
+
+pub fn example_rectangular_matrix() -> @core.SparseMatrix[Double]
+
+pub fn example_singular_matrix() -> @core.SparseMatrix[Double]
+
+pub fn example_spd_matrix() -> @core.SparseMatrix[Double]
+
+pub fn example_symmetric_indefinite_matrix() -> @core.SparseMatrix[Double]
+
 pub fn get_connected_components(@core.SparseMatrix[Double]) -> Array[Int32]
 
 pub fn graph_structure_stats(@core.SparseMatrix[Double]) -> Result[GraphStructureStats, @core.SparseError]
@@ -59,6 +73,12 @@ pub impl Div for Complex
 pub impl Mul for Complex
 pub impl Neg for Complex
 pub impl Sub for Complex
+
+pub(all) struct ExampleMatrix {
+  name : String
+  purpose : String
+  matrix : @core.SparseMatrix[Double]
+}
 
 pub(all) struct GraphStructureStats {
   nodes : Int32
