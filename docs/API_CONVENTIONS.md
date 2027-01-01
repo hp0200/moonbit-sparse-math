@@ -104,3 +104,21 @@ F2 新增入口均基于显式 `cols` 模型并已从根门面 `lib.mbt` 重导�
 - **F5-3 新算子基准**：`test/f5_new_operators_benchmark_test.mbt` 通过现有 `moon bench` 入口为 F1 范数、模式并/交/差、Kronecker 积及 F2 转置/逐元素除法/切片提供小规模基准；每个 benchmark 先执行手算/稠密对拍正确性断言。复杂度与复现方式记录在 [`NEW_OPERATOR_BENCHMARKS.md`](NEW_OPERATOR_BENCHMARKS.md)，不写入未实测的通用性能数字；真实矩阵性能实证仍见 [`PERFORMANCE_REPORT.md`](PERFORMANCE_REPORT.md)。
 - **F5-4 示例矩阵**：`src/algebra/example_matrices.mbt` 提供 SPD、对称不定、非对称、奇异、矩形（含尾随空列）与图（自环/孤立节点）六个小型 `SparseMatrix[Double]` 示例，根门面重导出 `example_*_matrix`、`example_matrix_catalog` 与 `ExampleMatrix { name, purpose, matrix }`；清单与用途见 [`EXAMPLE_MATRICES.md`](EXAMPLE_MATRICES.md)。
 - **F5-5 API 与数学说明文档**：新增 [`API_REFERENCE.md`](API_REFERENCE.md)，集中整理公开函数用途、参数、前提假设、返回错误与参考公式，明确 PCG/Cholesky 的 SPD 前提、LDLT 对称不定范围、GMRES 非对称/对称不定边界、Lanczos 仅对称、Arnoldi Ritz 残差非误差保证以及三值 SPD/条件数估计的保守边界；文档章节与 README 相互链接并关联 `API_CONVENTIONS.md`、`PERFORMANCE_REPORT.md`、`NEW_OPERATOR_BENCHMARKS.md` 与 `EXAMPLE_MATRICES.md`。
+
+## A-03 合约运行时错误统一（panic → Result）
+
+- 生产合约 `src/contracts.mbt` 的 C1–C6 已统一返回 `Result[..., SparseError]`；原 `contract_assert`（打印 `contract violation: ...` 后 `panic()`）已从生产合约实现移除。畸形输入、非法参数与后置条件检查失败均以 `SparseError` 表达，不再 panic。
+- 错误映射口径：畸形 CSR、非方阵/维度或向量长度不匹配、非法置换、非对称输入（`rcm`）返回 `DimensionMismatch`；非有限数值、非对称/非 SPD、非正或非有限对角/曲率、预条件残差异常与后置条件数值检查失败返回 `NumericalBreakdown`；达到 `MAX_ITERATIONS` 未收敛返回 `NotConverged`。`SparseError` 枚举定义与语义未作任何修改。
+- 合法输入的结果语义保持不变：转换/转置/置换结果、RCM 置换、对称性诊断与 PCG 迭代次数/残差范数均与迁移前一致。`bandwidth` 保持 `-> Int32`，对畸形 CSR 返回 `0` 而不 panic；`MAX_ITERATIONS`、`PcgOutcome`、`is_permutation`、`is_positive_definite` 签名未变。
+- 公开签名变更仅涉及 `hp0200/moonbit-sparse-math/src` 包的合约入口（不是 `lib.mbt` 根门面重导出符号），调用方需显式处理 `Result` 或 `.unwrap()`：
+
+| 函数 | 迁移前 | 迁移后 |
+| --- | --- | --- |
+| `csr_to_coo` | `-> @core.CooMatrix[Double]` | `-> Result[@core.CooMatrix[Double], @core.SparseError]` |
+| `transpose` | `-> @core.SparseMatrix[Double]` | `-> Result[@core.SparseMatrix[Double], @core.SparseError]` |
+| `permute` | `-> @core.SparseMatrix[Double]` | `-> Result[@core.SparseMatrix[Double], @core.SparseError]` |
+| `rcm` | `-> Array[Int32]` | `-> Result[Array[Int32], @core.SparseError]` |
+| `is_symmetric` | `-> Bool` | `-> Result[Bool, @core.SparseError]` |
+| `pcg` | `-> Result[PcgOutcome, String]` | `-> Result[PcgOutcome, @core.SparseError]` |
+
+- `test/contracts_test.mbt` 已覆盖 C1–C5 畸形 CSR / 非法置换 / 矩形 / 非对称输入与 C6 各类 `SparseError` 失败路径（均返回 `Err` 且无 panic）。

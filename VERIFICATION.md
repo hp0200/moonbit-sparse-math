@@ -1,14 +1,14 @@
 # 验证体系总览（VERIFICATION）
 
-本文件汇总 04 维度的四层验证成果：单元测试、性质测试 Harness、形式化合约与变异测试。所有数字均来自本仓库实际执行结果，未将运行时断言或模型证书虚报为机器证明。
+本文件汇总 04 维度的四层验证成果：单元测试、性质测试 Harness、形式化合约与变异测试。所有数字均来自本仓库实际执行结果，未将运行时 Result 合约或模型证书虚报为机器证明。
 
 ## 1. 验证体系总览
 
 | 层级 | 机制 | 当前规模 | 主要作用 |
 | --- | --- | --- | --- |
-| 单元测试 | `moon test test` / `moon test` / CI workspace `moon test`，覆盖核心、格式转换、诊断、排序、算子、求解器、WASM 演示 | **test 包 285/285；本库 `moon test` 289/289；wasm-gc/js 278/278；CI workspace 口径由 CI 执行** | 固定已知边界、回归行为与错误路径 |
+| 单元测试 | `moon test test` / `moon test` / CI workspace `moon test`，覆盖核心、格式转换、诊断、排序、算子、求解器、WASM 演示 | **test 包 378/378；本库 `moon test` 382/382；wasm-gc/js 368/368；CI workspace 口径由 CI 执行** | 固定已知边界、回归行为与错误路径 |
 | 性质测试 Harness | 13 个语料生成器 × 10 条数学性质，确定性 seed | **small 130/130，medium 130/130** | 检查线性性、转置对合、格式往返、SpGEMM 等价等代数性质 |
-| 形式化合约 | `src/contracts.mbt` 运行时合约 + `src/contracts_proof` Why3/SMT 独立模型证书 | **4 条 `proven`（仅 `FixedArray<Int32>` 独立模型）；C1-C6 `unknown / runtime-only`** | 表达关键前置/后置条件，并对可建模的 FixedArray 模型做机器证明；生产 CSR 仍为运行时断言 |
+| 形式化合约 | `src/contracts.mbt` 运行时合约 + `src/contracts_proof` Why3/SMT 独立模型证书 | **4 条 `proven`（仅 `FixedArray<Int32>` 独立模型）；C1-C6 `unknown / runtime-only`** | 表达关键前置/后置条件，并对可建模的 FixedArray 模型做机器证明；生产 CSR 仍为运行时 Result 合约检查 |
 | 变异测试 | `tools/mutate.sh` 注入源码，逐个运行完整 `moon test` | **70 个变异体，70 killed，0 survived** | 量化测试套件发现真实实现缺陷的能力 |
 
 ```text
@@ -19,7 +19,7 @@
                   ├────────────────────────────────────┤
                   │ 性质 Harness：130 + 130 cases      │
                   ├────────────────────────────────────┤
-                  │ 单元测试：285 (test) / 289 (moon)  │
+                  │ 单元测试：378 (test) / 382 (moon)  │
                   └────────────────────────────────────┘
 ```
 
@@ -27,9 +27,9 @@
 
 | 验证入口 | 命令 | 实际结果 |
 | --- | --- | --- |
-| 单元测试（test 包） | `moon test test` | `Total tests: 285, passed: 285, failed: 0.` |
-| 单元测试（本库） | `moon test` | `Total tests: 289, passed: 289, failed: 0.`（含 `harness/external_baseline_test.mbt`） |
-| 单元测试（wasm-gc / js） | `moon test --target all` | wasm-gc / js 均为 `278/278` |
+| 单元测试（test 包） | `moon test test` | `Total tests: 378, passed: 378, failed: 0.` |
+| 单元测试（本库） | `moon test` | `Total tests: 382, passed: 382, failed: 0.`（含 `harness/external_baseline_test.mbt`） |
+| 单元测试（wasm-gc / js） | `moon test --target all` | wasm-gc / js 均为 `368/368` |
 | 单元测试（CI `moon test`） | CI `build-and-test` / `native` 的 `moon test` | 与本地项目依赖一致；计数以 CI 日志为准，本地不固化旧计数 |
 | Harness small | `moon run harness/runner -- --seed=42 --scale=small` | `total: 130, passed: 130, failed: 0` |
 | Harness medium | `moon run harness/runner -- --seed=42 --scale=medium` | `total: 130, passed: 130, failed: 0` |
@@ -39,8 +39,8 @@ Harness 的 130 个组合来自 13 个确定性语料（`random_sparse`、`diago
 
 三种测试口径的差异来源：
 
-- `moon test test` 只构建并运行 `test` 包的普通测试（285 个）；`test/` 中 3 个 `@bench` benchmark 不计入普通测试数。
-- 本库 `moon test` 还会运行 `harness/external_baseline_test.mbt`，因此为 289/289；wasm-gc/js 平台条件跳过部分用例后为 278/278。
+- `moon test test` 只构建并运行 `test` 包的普通测试（378 个）；`test/` 中 7 个 `@bench` benchmark 不计入普通测试数。
+- 本库 `moon test` 还会运行 `harness/external_baseline_test.mbt`，因此为 382/382；wasm-gc/js 平台条件跳过部分用例后为 368/368。
 - CI 的 setup action 不再生成 `moon.work` 或拉取外部 workspace 成员，CI 与本地使用同一 `moon.mod` / `moon.pkg` 依赖集合。
 
 ## 3. 形式化验证结果
@@ -49,12 +49,12 @@ Harness 的 130 个组合来自 13 个确定性语料（`random_sparse`、`diago
 
 | 合约 | 函数 / 证书 | 验证状态 | 模型边界 / 说明 |
 | --- | --- | --- | --- |
-| C1 格式转换保真 | `csr_to_coo` | `unknown / runtime-only` | `contract_assert` 运行时断言；已对齐 `to_coo` 存储推断口径（无存储列时 cols=0；零 nnz 不再 panic） |
-| C2 转置维度对偶 | `transpose` | `unknown / runtime-only` | `contract_assert` 运行时断言；已对齐 `transpose` 存储推断口径（零 nnz/尾部空行不再 panic） |
-| C3 重排序置换正确性 | `permute` | `unknown / runtime-only` | `contract_assert` 运行时断言；已对齐 `apply_ordering` 归一化 nnz 语义（<= 输入 nnz） |
-| C4 RCM 带宽不增 | `rcm` | `unknown / runtime-only` | 运行时断言；内部调用 `permute`，继承 C3 归一化 nnz 语义 |
-| C5 对称诊断无假阳性 | `is_symmetric` | `unknown / runtime-only` | 返回 `true` 后按与 `@algebra.is_symmetric` 相同的全局容差口径逐存储项运行时复核；已对齐容差口径（诊断 true 时不再 panic）；未对生产存储自动证明 |
-| C6 PCG 前置/后置条件 | `pcg` | `unknown / runtime-only` | 参数/数值/迭代失败返回 `Err(String)`，仅成功路径运行时断言；独立 `pcg` 为 Jacobi-only（A-02，未接入自定义预条件器）；A-03 panic/Err 混合语义仅文档对齐；浮点模型超出证明后端 |
+| C1 格式转换保真 | `csr_to_coo` | `unknown / runtime-only` | `Result[CooMatrix, SparseError]` 运行时合约（畸形 CSR 或后置失败返回 `DimensionMismatch`，不再 panic）；已对齐 `to_coo` 存储推断口径（无存储列时 cols=0；零 nnz 不再 panic） |
+| C2 转置维度对偶 | `transpose` | `unknown / runtime-only` | `Result[SparseMatrix, SparseError]` 运行时合约（畸形 CSR 或后置失败返回 `DimensionMismatch`）；已对齐 `transpose` 存储推断口径（零 nnz/尾部空行不再 panic） |
+| C3 重排序置换正确性 | `permute` | `unknown / runtime-only` | `Result[SparseMatrix, SparseError]` 运行时合约（畸形/非方阵/非法置换/后置失败返回 `DimensionMismatch`）；已对齐 `apply_ordering` 归一化 nnz 语义（<= 输入 nnz） |
+| C4 RCM 带宽不增 | `rcm` | `unknown / runtime-only` | `Result[Array[Int32], SparseError]` 运行时合约（畸形/非方阵/非对称/后置失败返回 `DimensionMismatch`）；内部调用 `permute`，继承 C3 归一化 nnz 语义 |
+| C5 对称诊断无假阳性 | `is_symmetric` | `unknown / runtime-only` | `Result[Bool, SparseError]` 运行时合约（畸形 CSR 返回 `DimensionMismatch`，诊断 `true` 后复核不一致返回 `NumericalBreakdown`）；返回 `true` 后按与 `@algebra.is_symmetric` 相同的全局容差口径逐存储项运行时复核；已对齐容差口径（诊断 true 时不再 panic）；未对生产存储自动证明 |
+| C6 PCG 前置/后置条件 | `pcg` | `unknown / runtime-only` | `Result[PcgOutcome, SparseError]` 运行时合约：畸形/非方阵/长度不符返回 `DimensionMismatch`，非有限/非对称/非 SPD/非正对角/非正曲率等返回 `NumericalBreakdown`，达到 `MAX_ITERATIONS` 返回 `NotConverged`，成功路径显式校验后置条件（失败返回 `NumericalBreakdown`）；独立 `pcg` 为 Jacobi-only（A-02，未接入自定义预条件器）；浮点模型超出证明后端 |
 | P1 恒等排列证书 | `proof_identity_permutation` | `proven` | `FixedArray<Int32>` 独立模型，1 个目标；非生产 CSR 证明 |
 | P2 带宽非负证书 | `proof_bandwidth_nonnegative` | `proven` | `FixedArray<Int32>` 独立模型，1 个目标；非生产 CSR 证明 |
 | P3 恒等重排保值证书 | `proof_apply_identity` | `proven` | `FixedArray<Int32>` 独立模型，1 个目标；非生产 CSR 证明 |
@@ -69,9 +69,9 @@ Harness 的 130 个组合来自 13 个确定性语料（`random_sparse`、`diago
 
 CI 的 `prove` job 在 Ubuntu 上安装 Z3 后运行 `Z3PATH=/usr/bin/z3 moon prove src/contracts_proof`，解析 `N goals proved` 并要求 `N >= 4`（门槛未降低）。本机 Windows 上当前 rc3 工具链的 `moon prove` 调用链中使用 `\\?\`（verbatim）路径（生成配置带 `//?/` 前缀，且直接以 verbatim `-prove-whyml` 路径调用 `moonc-prove` 可复现同一异常），触发 `Unix.Unix_error(Unix.EINVAL, "mkdir", "\\\\?")`；测试 `--why3-config`、`MOON_HOME`、`MOON_PROVE_PRELUDE_OVERRIDE` 等配置/环境变量规避仍会复现，属于工具链 Windows 路径封装限制。仓库提供等价复算脚本 `tools/prove_windows.ps1`：使用普通相对路径重新调用 `moonc-prove -prove-whyml`，输出 `_build/verif/src/contracts_proof/contracts_proof.proof.json`，并要求 `result=success`、`valid >= 4`、`invalid=0`；当前实测 `4 valid / 0 invalid`。Linux CI 仍直接运行 `moon prove`，未改变门槛；详见 [`docsCONTRACTS.md`](docsCONTRACTS.md)。
 
-C1–C5 的生产实现使用 panic 型 `contract_assert` 检查运行时语义（失败时打印 `contract violation: ...` 并 `panic()`）；C6 `pcg` 的参数/数值/迭代失败返回 `Err(String)`，仅成功路径执行 `contract_assert`，调用方无法统一按 `Result` 处理（A-03 仅做文档/状态表对齐，panic→Result 记为 Backlog，不在本轮实现）。当前证明后端不能直接建模生产 CSR 的 `Array<T>`，因此 C1-C6 均不标记为 `proven`；C5 已对齐 `@algebra.is_symmetric` 的全局容差口径（诊断返回 `true` 时 C5 复核不再 panic，诊断数值策略未改变），C1/C2 已对齐存储推断形状语义，C3/C4 已对齐 `apply_ordering` 归一化 nnz 语义（均仍为 runtime-only，不修改生产形状推断或归一化行为）。
+A-03 已把 C1–C6 生产实现统一迁移为 `Result[..., @core.SparseError]` 运行时合约：`contract_assert` 已从生产合约实现移除，畸形/非法输入与后置条件失败不再 `panic()`，而是按 `SparseError` 语义返回 `DimensionMismatch` / `NumericalBreakdown` / `NotConverged`；合法输入的计算结果与既有迭代次数/残差语义保持不变，`SparseError` 枚举未修改。当前证明后端不能直接建模生产 CSR 的 `Array<T>`，因此 C1-C6 均不标记为 `proven`；C5 已对齐 `@algebra.is_symmetric` 的全局容差口径（诊断返回 `true` 时 C5 复核不再 panic，诊断数值策略未改变），C1/C2 已对齐存储推断形状语义，C3/C4 已对齐 `apply_ordering` 归一化 nnz 语义（均仍为 runtime-only，不修改生产形状推断或归一化行为）。
 
-> **诚实性边界（N6）**：当前的形式化证明（4 goals proved）是基于 `FixedArray<Int32>` 独立模型的证书，仅覆盖排列、带宽非负与恒等重排，不能等同于生产环境的 `SparseMatrix` / CSR 实现已被自动证明。C1-C6 均保持 `unknown / runtime-only`。
+> **诚实性边界（N6）**：当前的形式化证明（4 goals proved）是基于 `FixedArray<Int32>` 独立模型的证书，仅覆盖排列、带宽非负与恒等重排，不能等同于生产环境的 `SparseMatrix` / CSR 实现已被自动证明。C1-C6 均保持 `unknown / runtime-only`（A-03 已统一为 `Result[..., SparseError]` 运行时合约）。
 
 ## 4. 变异测试结果
 
@@ -135,7 +135,7 @@ C1–C5 的生产实现使用 panic 型 `contract_assert` 检查运行时语义�
 
 ## 5. 验证边界与已知限制
 
-1. **`moon prove` 的存储模型限制**：证明后端当前不能直接建模生产 CSR 的 `Array<T>`、结构体字段、`Double` 浮点/容差、归一化与图算法，因此 C1-C6 仍是运行时合约；4 条 `proven` 来自 `FixedArray<Int32>` / `Int32` 独立模型证书（各 1 个目标），不能等同于生产实现已被自动证明。C5 已对齐 `@algebra.is_symmetric` 的全局容差口径并记录于 [`docsCONTRACTS.md`](docsCONTRACTS.md)；C1/C2 已对齐存储推断形状语义，C3/C4 已对齐归一化 nnz 语义（均仍为 runtime-only）。此外当前 rc3 工具链在 Windows 上运行 `moon prove` 存在 `\\?\` Why3 verbatim 路径异常；本地使用仓库脚本 `tools/prove_windows.ps1` 通过 `moonc-prove -prove-whyml` 等价复算（proof report `valid: 4` / `invalid: 0`），脚本仅在已知 Windows 路径异常时回退，其它失败仍返回非零；CI Linux `moon prove` 门槛保持 `>= 4 goals proved`。
+1. **`moon prove` 的存储模型限制**：证明后端当前不能直接建模生产 CSR 的 `Array<T>`、结构体字段、`Double` 浮点/容差、归一化与图算法，因此 C1-C6 仍是运行时 Result 合约（A-03）；4 条 `proven` 来自 `FixedArray<Int32>` / `Int32` 独立模型证书（各 1 个目标），不能等同于生产实现已被自动证明。C5 已对齐 `@algebra.is_symmetric` 的全局容差口径并记录于 [`docsCONTRACTS.md`](docsCONTRACTS.md)；C1/C2 已对齐存储推断形状语义，C3/C4 已对齐归一化 nnz 语义（均仍为 runtime-only）。此外当前 rc3 工具链在 Windows 上运行 `moon prove` 存在 `\\?\` Why3 verbatim 路径异常；本地使用仓库脚本 `tools/prove_windows.ps1` 通过 `moonc-prove -prove-whyml` 等价复算（proof report `valid: 4` / `invalid: 0`），脚本仅在已知 Windows 路径异常时回退，其它失败仍返回非零；CI Linux `moon prove` 门槛保持 `>= 4 goals proved`。
 2. **变异测试为脚本降级方案**：MoonBit 没有原生 mutation testing 框架，`moon test --help` 也没有相应选项；本项目使用确定性的 70 条变异目录，不是任意随机变异生成器。
 3. **构建失败/超时计分口径**：`arith-02` 将泛型 `*` 改成 `/` 后因 `T` 未实现 `Div` 而构建失败；`data-04`（`src/core/coo.mbt:42`）触发超时；两者按“非零退出/超时即 killed”计分，其余 68 个变异体由测试失败捕获。报告保留了 `failure_kind` 字段，便于区分。
 4. **变异范围有限**：当前覆盖 14 个文件，包括 `src/ops/spgemm.mbt`、`src/core/csr.mbt`、`src/core/coo.mbt`、`src/core/ordering.mbt`、`src/ops/basic_ops.mbt`、`src/algebra/diagnostics.mbt`、`src/solvers/solver.mbt`、`src/solvers/gmres.mbt`、`src/core/io.mbt`、`src/solvers/ilu0.mbt`、`src/solvers/interfaces.mbt`、`src/solvers/numeric_cholesky.mbt`、`src/solvers/ldlt.mbt`、`src/solvers/structural_rank.mbt`；未覆盖 CSC/BSR/SELL/CSV、eigen/facade/plugins、符号 Cholesky/消去树/诊断扩展、`src/wasm` 和测试代码本身，也未做跨包变异。
@@ -187,4 +187,4 @@ CI 入口为 `.github/workflows/ci.yml`，包含 `build-and-test`、`native`、`
 
 ## 结论
 
-当前测试套件对 70 个核心算法变异体达到 **100% mutation score**，性质 Harness 在 small/medium 两档各 130/130 通过，本地单元测试口径分别为 test 包 285/285、本库 `moon test` 289/289、wasm-gc/js 278/278（CI workspace 口径由 CI 执行）；形式化层有 4 条 `FixedArray<Int32>` 独立模型证书机器证明，C1-C6 生产合约仍如实保持 `unknown / runtime-only`，且已知断言与生产实现不一致处已记录在 [`docsCONTRACTS.md`](docsCONTRACTS.md)。已知限制已在第 5 节完整列出，不以模型证明或脚本分数替代真实工程边界。
+当前测试套件对 70 个核心算法变异体达到 **100% mutation score**，性质 Harness 在 small/medium 两档各 130/130 通过，本地单元测试口径分别为 test 包 378/378、本库 `moon test` 382/382、wasm-gc/js 368/368（CI workspace 口径由 CI 执行）；形式化层有 4 条 `FixedArray<Int32>` 独立模型证书机器证明，C1-C6 生产合约已统一为 `Result[..., SparseError]` 运行时合约（A-03），仍如实保持 `unknown / runtime-only`，且已知合约边界与生产实现口径已记录在 [`docsCONTRACTS.md`](docsCONTRACTS.md)。已知限制已在第 5 节完整列出，不以模型证明或脚本分数替代真实工程边界。

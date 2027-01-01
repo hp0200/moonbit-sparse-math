@@ -1,4 +1,9 @@
 ///|
+/// A-03 sync note: the production C1-C6 runtime contracts in `src/contracts.mbt`
+/// now return `Result[..., SparseError]` and no longer panic for expected
+/// failures. These proof certificates remain an independent `FixedArray<Int32>`
+/// model and do not prove the production CSR implementation.
+///
 /// Proof-layer certificate: the identity map is a permutation of `0..n`.
 ///
 /// This is the machine-checked model underlying the runtime `is_permutation`
