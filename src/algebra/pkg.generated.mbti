@@ -37,6 +37,14 @@ pub fn is_positive_definite_checked(@core.SparseMatrix[Double]) -> Result[Positi
 
 pub fn is_symmetric(@core.SparseMatrix[Double]) -> Bool
 
+pub fn pagerank(@core.SparseMatrix[Double], Double, Double, Int32) -> Result[Array[Double], @core.SparseError]
+
+pub fn pagerank_checked(@core.SparseMatrix[Double], Array[Double], PageRankOptions) -> Result[PageRankReport, @core.SparseError]
+
+pub fn pagerank_with_initial(@core.SparseMatrix[Double], Array[Double], Double, Double, Int32) -> Result[PageRankReport, @core.SparseError]
+
+pub fn pagerank_with_report(@core.SparseMatrix[Double], Array[Double], PageRankOptions) -> PageRankReport
+
 pub fn[T : @core.SparseRing] to_csc(@core.SparseMatrix[T]) -> @core.SparseMatrix[T]
 
 pub fn[T : @core.SparseRing] to_csc_checked(@core.SparseMatrix[T]) -> Result[@core.SparseMatrix[T], @core.SparseError]
@@ -91,6 +99,25 @@ pub(all) struct GraphStructureStats {
   self_loop_count : Int32
   component_count : Int32
   component_sizes : Array[Int32]
+}
+
+pub(all) struct PageRankOptions {
+  damping : Double
+  tolerance : Double
+  max_iterations : Int32
+}
+pub fn PageRankOptions::default() -> Self
+pub fn PageRankOptions::new(Double, Double, Int32) -> Self
+
+pub(all) struct PageRankReport {
+  ranks : Array[Double]
+  iterations : Int32
+  converged : Bool
+  failure_reason : String
+  error : @core.SparseError?
+  damping : Double
+  final_residual_norm : Double
+  residual_history : Array[Double]
 }
 
 #derive(Eq, @debug.Debug)

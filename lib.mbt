@@ -4,6 +4,8 @@ pub using @core {
   type BSRMatrix,
   type CooMatrix,
   type CscMatrix,
+  type DIAMatrix,
+  type LILMatrix,
   type MatrixSummary,
   type MinimumDegreeOrdering,
   type SellMatrix,
@@ -31,9 +33,15 @@ pub using @core {
   csr_to_bsr_checked,
   csr_to_csc,
   csr_to_csc_checked,
+  csr_to_dia,
+  csr_to_dia_checked,
+  csr_to_lil,
+  csr_to_lil_checked,
   csr_to_json,
   csr_to_sell,
   csr_to_sell_checked,
+  dia_to_csr,
+  dia_to_csr_checked,
   diagonal_matrix,
   diagonal_matrix_checked,
   drop_exact_zeros,
@@ -51,6 +59,8 @@ pub using @core {
   identity_matrix_checked,
   is_columns_sorted,
   kronecker_product,
+  lil_to_csr,
+  lil_to_csr_checked,
   matrix_density,
   matrix_dimensions,
   matrix_frobenius_norm,
@@ -80,6 +90,8 @@ pub using @core {
   slice_matrix,
   slice_matrix_with_map,
   spmv,
+  spmv_dia,
+  spmv_lil,
   spmv_sell_scalar,
   spmv_sell_simd,
   spmv_simd,
@@ -102,7 +114,13 @@ pub using @core {
 }
 
 ///|
-pub using @ops {matmul}
+pub using @ops {
+  bool_spgemm,
+  bool_spgemm_checked,
+  matmul,
+  minplus_spgemm,
+  minplus_spgemm_checked,
+}
 
 ///|
 pub using @solvers {
@@ -266,6 +284,10 @@ pub using @solvers {
 ///|
 pub using @algebra {
   estimate_condition_number,
+  pagerank,
+  pagerank_checked,
+  pagerank_with_initial,
+  pagerank_with_report,
   estimate_conditioning,
   example_graph_matrix,
   example_matrix_catalog,
@@ -283,6 +305,8 @@ pub using @algebra {
   to_csc_checked,
   type ExampleMatrix,
   type GraphStructureStats,
+  type PageRankOptions,
+  type PageRankReport,
   type PositiveDefiniteStatus,
 }
 
