@@ -5,7 +5,7 @@
 /// numeric Cholesky factor `L`, including all fill-in introduced by elimination.
 /// Every stored value is a `0.0` placeholder; no floating-point factorization is
 /// performed.
-pub fn symbolic_cholesky(
+fn symbolic_cholesky_natural(
   a : @core.SparseMatrix[Double],
 ) -> Result[@core.SparseMatrix[Double], @core.SparseError] {
   let n = match symbolic_matrix_size(a) {
@@ -44,4 +44,33 @@ pub fn symbolic_cholesky(
   }
 
   Ok(@core.SparseMatrix::{ values, col_indices, row_ptr, cols: n, })
+}
+
+///|
+/// Computes the structural pattern of the lower-triangular Cholesky factor,
+/// optionally under a permutation.
+///
+/// With default options the natural ordering behavior is unchanged. If a
+/// non-empty `permutation` is supplied (`permutation[new_index] = old_index`,
+/// matching `apply_ordering`), it is validated against the explicit square
+/// shape and used to permute the matrix before computing the pattern. When
+/// `ordered = true` and no explicit permutation is given, the deterministic
+/// minimum-degree ordering from `cholesky_ordering` is used. Explicit
+/// `permutation` takes precedence over `ordered`. Invalid permutation length,
+/// duplicates/out-of-range entries, non-square explicit `cols`, or malformed
+/// CSR return the corresponding `SparseError`.
+pub fn symbolic_cholesky(
+  a : @core.SparseMatrix[Double],
+  ordered~ : Bool = false,
+  permutation~ : Array[Int32] = [],
+) -> Result[@core.SparseMatrix[Double], @core.SparseError] {
+  if ordered || permutation.length() > 0 {
+    let system = match cholesky_ordered_system(a, ordered, permutation) {
+      Ok(value) => value
+      Err(error) => return Err(error)
+    }
+    Ok(system.1)
+  } else {
+    symbolic_cholesky_natural(a)
+  }
 }

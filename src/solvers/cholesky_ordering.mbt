@@ -181,3 +181,32 @@ fn cholesky_solve_natural(
   }
   cholesky_solve_with_factor(n, factor, b)
 }
+
+///|
+/// Deterministic minimum-degree ordering result for sparse Cholesky.
+///
+/// `permutation[new_index] = old_index` matches `apply_ordering`, and
+/// `inverse_permutation[old_index] = new_index`.
+pub(all) struct CholeskyOrderingInfo {
+  permutation : Array[Int32]
+  inverse_permutation : Array[Int32]
+}
+
+///|
+/// Computes the deterministic minimum-degree ordering for a square CSR matrix.
+///
+/// The input is validated with the same explicit-column/square/finite rules as
+/// `symbolic_cholesky`; malformed matrices return the corresponding
+/// `SparseError`.
+pub fn cholesky_ordering(
+  a : @core.SparseMatrix[Double],
+) -> Result[CholeskyOrderingInfo, @core.SparseError] {
+  let ordering = match cholesky_minimum_degree_ordering(a) {
+    Ok(value) => value
+    Err(error) => return Err(error)
+  }
+  Ok(CholeskyOrderingInfo::{
+    permutation: ordering.permutation,
+    inverse_permutation: ordering.inverse_permutation,
+  })
+}

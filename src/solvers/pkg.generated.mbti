@@ -11,9 +11,19 @@ pub fn arnoldi_eigen(@core.SparseMatrix[Double], Int32, Int32, Double) -> Result
 
 pub fn arnoldi_eigen_with_residuals(@core.SparseMatrix[Double], Int32, Int32, Double) -> Result[Array[ArnoldiRitzValue], @core.SparseError]
 
+pub fn bicgstab_solve(@core.SparseMatrix[Double], Array[Double], Double, Int32) -> Result[Array[Double], @core.SparseError]
+
+pub fn bicgstab_solve_with_callback(@core.SparseMatrix[Double], Array[Double], Double, Int32, (SolverIteration) -> Unit) -> Result[Array[Double], @core.SparseError]
+
+pub fn bicgstab_solve_with_iterations(@core.SparseMatrix[Double], Array[Double], Double, Int32) -> Result[(Array[Double], Int32), @core.SparseError]
+
+pub fn bicgstab_solve_with_report(@core.SparseMatrix[Double], Array[Double], Double, Int32) -> IterativeSolverReport
+
 pub fn build_elimination_tree(@core.SparseMatrix[Double]) -> Array[Int32]
 
 pub fn cg_solve(@core.SparseMatrix[Double], Array[Double], Double) -> Result[Array[Double], @core.SparseError]
+
+pub fn cholesky_ordering(@core.SparseMatrix[Double]) -> Result[CholeskyOrderingInfo, @core.SparseError]
 
 pub fn cholesky_solve(@core.SparseMatrix[Double], Array[Double]) -> Result[Array[Double], @core.SparseError]
 
@@ -33,7 +43,7 @@ pub fn ldlt_factor(@core.SparseMatrix[Double]) -> Result[LDLTFactors, @core.Spar
 
 pub fn ldlt_solve(@core.SparseMatrix[Double], Array[Double]) -> Result[Array[Double], @core.SparseError]
 
-pub fn numeric_cholesky(@core.SparseMatrix[Double]) -> Result[@core.SparseMatrix[Double], @core.SparseError]
+pub fn numeric_cholesky(@core.SparseMatrix[Double], ordered? : Bool, permutation? : Array[Int32]) -> Result[@core.SparseMatrix[Double], @core.SparseError]
 
 pub fn pcg_solve(@core.SparseMatrix[Double], Array[Double], Double, Int32) -> Result[Array[Double], String]
 
@@ -44,6 +54,12 @@ pub fn pcg_solve_typed(@core.SparseMatrix[Double], Array[Double], Double, Int32)
 pub fn pcg_solve_typed_with_callback(@core.SparseMatrix[Double], Array[Double], Double, Int32, (SolverIteration) -> Unit) -> Result[Array[Double], @core.SparseError]
 
 pub fn pcg_solve_typed_with_preconditioner(@core.SparseMatrix[Double], Array[Double], Double, Int32, &Preconditioner) -> Result[Array[Double], @core.SparseError]
+
+pub fn pcg_solve_typed_with_report(@core.SparseMatrix[Double], Array[Double], Double, Int32) -> IterativeSolverReport
+
+pub fn[P : Preconditioner + PreconditionerInfo] pcg_solve_with_report(@core.SparseMatrix[Double], Array[Double], Double, Int32, P) -> IterativeSolverReport
+
+pub fn[T : PreconditionerInfo] preconditioner_name(T) -> String
 
 pub fn quick_solve(Array[Array[Double]], Array[Double]) -> Result[Array[Double], @core.SparseError]
 
@@ -57,7 +73,7 @@ pub fn structural_rank(@core.SparseMatrix[Double]) -> Int32
 
 pub fn structural_rank_checked(@core.SparseMatrix[Double]) -> Result[Int32, @core.SparseError]
 
-pub fn symbolic_cholesky(@core.SparseMatrix[Double]) -> Result[@core.SparseMatrix[Double], @core.SparseError]
+pub fn symbolic_cholesky(@core.SparseMatrix[Double], ordered? : Bool, permutation? : Array[Int32]) -> Result[@core.SparseMatrix[Double], @core.SparseError]
 
 // Errors
 
@@ -66,6 +82,11 @@ pub(all) struct ArnoldiRitzValue {
   value : @algebra.Complex
   residual_norm : Double
   converged : Bool
+}
+
+pub(all) struct CholeskyOrderingInfo {
+  permutation : Array[Int32]
+  inverse_permutation : Array[Int32]
 }
 
 pub struct CholeskySolver {
@@ -83,6 +104,22 @@ pub fn GMRESSolver::default() -> Self
 pub fn GMRESSolver::new(Double, Int32, Int32) -> Self
 pub impl LinearSolver for GMRESSolver
 
+pub struct IC0Preconditioner {
+  n : Int32
+  lower_row_ptr : Array[Int32]
+  lower_col_indices : Array[Int32]
+  lower_values : Array[Double]
+  lower_diag_pos : Array[Int32]
+  upper_row_ptr : Array[Int32]
+  upper_col_indices : Array[Int32]
+  upper_values : Array[Double]
+}
+pub fn IC0Preconditioner::factor_nnz(Self) -> Int32
+pub fn IC0Preconditioner::from_matrix(@core.SparseMatrix[Double]) -> Result[Self, @core.SparseError]
+pub fn IC0Preconditioner::size(Self) -> Int32
+pub impl Preconditioner for IC0Preconditioner
+pub impl PreconditionerInfo for IC0Preconditioner
+
 pub struct ILU0Preconditioner {
   n : Int32
   row_ptr : Array[Int32]
@@ -92,17 +129,36 @@ pub struct ILU0Preconditioner {
 }
 pub fn ILU0Preconditioner::from_matrix(@core.SparseMatrix[Double]) -> Result[Self, @core.SparseError]
 pub impl Preconditioner for ILU0Preconditioner
+pub impl PreconditionerInfo for ILU0Preconditioner
 
 pub struct IdentityPreconditioner {
 }
 pub fn IdentityPreconditioner::new() -> Self
 pub impl Preconditioner for IdentityPreconditioner
+pub impl PreconditionerInfo for IdentityPreconditioner
+
+pub(all) struct IterativeSolverReport {
+  solution : Array[Double]
+  method_used : String
+  converged : Bool
+  failure_reason : String
+  error : @core.SparseError?
+  iterations : Int32
+  matrix_nnz : Int32
+  preconditioner_name : String
+  initial_residual_norm : Double
+  final_residual_norm : Double
+  residual_history : Array[Double]
+  preconditioned_residual_history : Array[Double]
+  elapsed_ms : Double
+}
 
 pub struct JacobiPreconditioner {
   inv_diag : Array[Double]
 }
 pub fn JacobiPreconditioner::from_matrix(@core.SparseMatrix[Double]) -> Result[Self, @core.SparseError]
 pub impl Preconditioner for JacobiPreconditioner
+pub impl PreconditionerInfo for JacobiPreconditioner
 
 pub struct LDLTFactors {
   size : Int32
@@ -146,6 +202,20 @@ pub fn PCGSolver::solve_with_iterations(Self, @core.SparseMatrix[Double], Array[
 pub fn PCGSolver::with_preconditioner(Double, Int32, &Preconditioner) -> Self
 pub impl LinearSolver for PCGSolver
 
+pub struct SSORPreconditioner {
+  n : Int32
+  row_ptr : Array[Int32]
+  col_indices : Array[Int32]
+  values : Array[Double]
+  diag_pos : Array[Int32]
+  omega : Double
+}
+pub fn SSORPreconditioner::from_matrix(@core.SparseMatrix[Double], Double) -> Result[Self, @core.SparseError]
+pub fn SSORPreconditioner::omega(Self) -> Double
+pub fn SSORPreconditioner::size(Self) -> Int32
+pub impl Preconditioner for SSORPreconditioner
+pub impl PreconditionerInfo for SSORPreconditioner
+
 pub(all) struct SolverConfig {
   tol : Double
   max_iter : Int32
@@ -177,4 +247,8 @@ pub(open) trait LinearSolver {
 
 pub(open) trait Preconditioner {
   fn apply(Self, Array[Double]) -> Array[Double]
+}
+
+pub(open) trait PreconditionerInfo {
+  fn name(Self) -> String
 }
