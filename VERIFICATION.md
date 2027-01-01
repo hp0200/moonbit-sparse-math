@@ -61,7 +61,7 @@ Harness 的 130 个组合来自 13 个确定性语料（`random_sparse`、`diago
 | P4 对角零带宽证书 | `proof_zero_bandwidth` | `proven` | `Int32` 标量模型，1 个目标；非生产 CSR 证明 |
 
 本次对 `src/contracts_proof` 生成的 WhyML 目标通过 `moon prove` 的底层
-`moonc-prove -prove-whyml`（Why3 + Z3 5.3.3）实测的 proof report：
+`moonc-prove -prove-whyml`（Why3 + Z3 5.1.0）实测的 proof report：
 
 ```json
 {"result":"success","summary":{"valid":4,"invalid":0,"timeout":0,"oom":0,"step_limit":0,"unknown":0,"failure":0},"failures":[],"slow_goals":[]}
@@ -72,6 +72,14 @@ CI 的 `prove` job 在 Ubuntu 上安装 Z3 后运行 `Z3PATH=/usr/bin/z3 moon pr
 A-03 已把 C1–C6 生产实现统一迁移为 `Result[..., @core.SparseError]` 运行时合约：`contract_assert` 已从生产合约实现移除，畸形/非法输入与后置条件失败不再 `panic()`，而是按 `SparseError` 语义返回 `DimensionMismatch` / `NumericalBreakdown` / `NotConverged`；合法输入的计算结果与既有迭代次数/残差语义保持不变，`SparseError` 枚举未修改。当前证明后端不能直接建模生产 CSR 的 `Array<T>`，因此 C1-C6 均不标记为 `proven`；C5 已对齐 `@algebra.is_symmetric` 的全局容差口径（诊断返回 `true` 时 C5 复核不再 panic，诊断数值策略未改变），C1/C2 已对齐存储推断形状语义，C3/C4 已对齐 `apply_ordering` 归一化 nnz 语义（均仍为 runtime-only，不修改生产形状推断或归一化行为）。
 
 > **诚实性边界（N6）**：当前的形式化证明（4 goals proved）是基于 `FixedArray<Int32>` 独立模型的证书，仅覆盖排列、带宽非负与恒等重排，不能等同于生产环境的 `SparseMatrix` / CSR 实现已被自动证明。C1-C6 均保持 `unknown / runtime-only`（A-03 已统一为 `Result[..., SparseError]` 运行时合约）。
+
+### 3.1 P-01 全量生产代码形式化证明阻塞记录
+
+- **状态**：未完成 / 阻塞；`#169` 的假全覆盖分支已清理并关闭，不合并，main 不含 `proof/` 或 `tools/formal_proof/`。
+- **当前 proved 的真实范围**：`moon prove src/contracts_proof` 的 4 条 `proven`（P1–P4）仅为 `FixedArray<Int32>` / `Int32` 独立模型证书，只覆盖排列、带宽非负与恒等重排等模型属性；不代表生产 `SparseMatrix` / CSR 实现、数值算法或公开 API 已被机器证明。C1–C6 仍为 `unknown / runtime-only`。
+- **工具链阻塞**：当前 MoonBit rc3 工具链（`moon 0.1.20261218 (6ec65ea)`、`moonc v1.0.0-rc3+59b6157b9`、`moonrun 0.1.20261218`）的 `moonc-prove` 前端不支持生产代码使用的 `Array`、`Double`、`String`、`Result`、SIMD、FFI；同时缺少 IEEE-754 舍入/NaN/Inf/误差界、结构体/枚举/可变数组语义以及生产实现与证明模型之间的精化关系。当前条件下无法在不公理化、不降级的前提下完成全量生产代码形式化证明。
+- **Windows 路径问题**：`moon prove` 的 `\\?\` verbatim 路径异常仍存在；`tools/prove_windows.ps1` 保留为 `moonc-prove -prove-whyml` 等价复算 workaround，当前输出 `result=success, valid=4, invalid=0`，仅验证上述模型证书，不是生产证明。
+- **后续触发条件**：MoonBit 官方补齐验证前端能力，或引入外部精化验证框架，或单独立项长期验证专项后，再重新评估 P-01。
 
 ## 4. 变异测试结果
 
@@ -135,7 +143,7 @@ A-03 已把 C1–C6 生产实现统一迁移为 `Result[..., @core.SparseError]`
 
 ## 5. 验证边界与已知限制
 
-1. **`moon prove` 的存储模型限制**：证明后端当前不能直接建模生产 CSR 的 `Array<T>`、结构体字段、`Double` 浮点/容差、归一化与图算法，因此 C1-C6 仍是运行时 Result 合约（A-03）；4 条 `proven` 来自 `FixedArray<Int32>` / `Int32` 独立模型证书（各 1 个目标），不能等同于生产实现已被自动证明。C5 已对齐 `@algebra.is_symmetric` 的全局容差口径并记录于 [`docsCONTRACTS.md`](docsCONTRACTS.md)；C1/C2 已对齐存储推断形状语义，C3/C4 已对齐归一化 nnz 语义（均仍为 runtime-only）。此外当前 rc3 工具链在 Windows 上运行 `moon prove` 存在 `\\?\` Why3 verbatim 路径异常；本地使用仓库脚本 `tools/prove_windows.ps1` 通过 `moonc-prove -prove-whyml` 等价复算（proof report `valid: 4` / `invalid: 0`），脚本仅在已知 Windows 路径异常时回退，其它失败仍返回非零；CI Linux `moon prove` 门槛保持 `>= 4 goals proved`。
+1. **`moon prove` 的存储模型限制与 P-01 阻塞**：证明后端当前不能直接建模生产 CSR 的 `Array<T>`、结构体字段、`Double` 浮点/容差、归一化与图算法，且 MoonBit rc3 `moonc-prove` 前端不支持生产代码使用的 `Array`、`Double`、`String`、`Result`、SIMD、FFI，同时缺少 IEEE-754/误差界、结构体/枚举/可变数组语义及生产实现↔模型精化关系；因此 C1-C6 仍是运行时 Result 合约（A-03），4 条 `proven` 来自 `FixedArray<Int32>` / `Int32` 独立模型证书（各 1 个目标），不能等同于生产实现已被自动证明，P-01 全量生产代码证明已确认阻塞、未完成。C5 已对齐 `@algebra.is_symmetric` 的全局容差口径并记录于 [`docsCONTRACTS.md`](docsCONTRACTS.md)；C1/C2 已对齐存储推断形状语义，C3/C4 已对齐归一化 nnz 语义（均仍为 runtime-only）。此外当前 rc3 工具链在 Windows 上运行 `moon prove` 存在 `\\?\` Why3 verbatim 路径异常；本地使用仓库脚本 `tools/prove_windows.ps1` 通过 `moonc-prove -prove-whyml` 等价复算（proof report `valid: 4` / `invalid: 0`），脚本仅在已知 Windows 路径异常时回退，其它失败仍返回非零；CI Linux `moon prove` 门槛保持 `>= 4 goals proved`。
 2. **变异测试为脚本降级方案**：MoonBit 没有原生 mutation testing 框架，`moon test --help` 也没有相应选项；本项目使用确定性的 70 条变异目录，不是任意随机变异生成器。
 3. **构建失败/超时计分口径**：`arith-02` 将泛型 `*` 改成 `/` 后因 `T` 未实现 `Div` 而构建失败；`data-04`（`src/core/coo.mbt:42`）触发超时；两者按“非零退出/超时即 killed”计分，其余 68 个变异体由测试失败捕获。报告保留了 `failure_kind` 字段，便于区分。
 4. **变异范围有限**：当前覆盖 14 个文件，包括 `src/ops/spgemm.mbt`、`src/core/csr.mbt`、`src/core/coo.mbt`、`src/core/ordering.mbt`、`src/ops/basic_ops.mbt`、`src/algebra/diagnostics.mbt`、`src/solvers/solver.mbt`、`src/solvers/gmres.mbt`、`src/core/io.mbt`、`src/solvers/ilu0.mbt`、`src/solvers/interfaces.mbt`、`src/solvers/numeric_cholesky.mbt`、`src/solvers/ldlt.mbt`、`src/solvers/structural_rank.mbt`；未覆盖 CSC/BSR/SELL/CSV、eigen/facade/plugins、符号 Cholesky/消去树/诊断扩展、`src/wasm` 和测试代码本身，也未做跨包变异。
@@ -187,4 +195,4 @@ CI 入口为 `.github/workflows/ci.yml`，包含 `build-and-test`、`native`、`
 
 ## 结论
 
-当前测试套件对 70 个核心算法变异体达到 **100% mutation score**，性质 Harness 在 small/medium 两档各 130/130 通过，本地单元测试口径分别为 test 包 378/378、本库 `moon test` 382/382、wasm-gc/js 368/368（CI workspace 口径由 CI 执行）；形式化层有 4 条 `FixedArray<Int32>` 独立模型证书机器证明，C1-C6 生产合约已统一为 `Result[..., SparseError]` 运行时合约（A-03），仍如实保持 `unknown / runtime-only`，且已知合约边界与生产实现口径已记录在 [`docsCONTRACTS.md`](docsCONTRACTS.md)。已知限制已在第 5 节完整列出，不以模型证明或脚本分数替代真实工程边界。
+当前测试套件对 70 个核心算法变异体达到 **100% mutation score**，性质 Harness 在 small/medium 两档各 130/130 通过，本地单元测试口径分别为 test 包 378/378、本库 `moon test` 382/382、wasm-gc/js 368/368（CI workspace 口径由 CI 执行）；形式化层有 4 条 `FixedArray<Int32>` 独立模型证书机器证明，C1-C6 生产合约已统一为 `Result[..., SparseError]` 运行时合约（A-03），仍如实保持 `unknown / runtime-only`，且已知合约边界与生产实现口径已记录在 [`docsCONTRACTS.md`](docsCONTRACTS.md)。P-01 全量生产代码形式化证明未完成，当前受 MoonBit rc3 `moonc-prove` 前端能力缺口阻塞，不以模型证明或脚本分数替代真实工程边界。

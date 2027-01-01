@@ -161,7 +161,7 @@ CSR JSON 固定字段为 `rows`、`cols`（显式逻辑列数）、`row_ptr`、`
 | `src/wasm/wasm_api.mbt` | SIR 模拟结果写入 Wasm 线性内存，返回指针 / 元素数供 JS 零拷贝读取 |
 | `src/wasm/demo_wasm.mbt` | 5000 节点星云演示、动态图 CSR 导出与多组 Wasm 线性内存地址接口 |
 | `src/contracts.mbt` | C1-C6 运行时合约：格式保真、转置、置换、RCM、对称性与 PCG 前置/后置条件；失败统一返回 `Result[..., SparseError]`（A-03） |
-| `src/contracts_proof/proof_contracts.mbt` / `.mbtp` | 独立 `FixedArray<Int32>` 模型上的形式化证明证书，与生产 CSR 运行时合约分开记录；不代表生产 CSR 已自动证明 |
+| `src/contracts_proof/proof_contracts.mbt` / `.mbtp` | 独立 `FixedArray<Int32>` 模型上的 4 条形式化证明证书，与生产 CSR 运行时合约分开记录；不代表生产 CSR 已自动证明。当前 MoonBit rc3 `moonc-prove` 前端不支持 `Array` / `Double` / `String` / `Result` / SIMD / FFI，P-01 全量生产代码证明被阻塞。 |
 | `harness/` | 13 类确定性语料 × 10 条代数性质测试，以及 `bcsstk01` 的 SciPy 外部基线对拍 |
 | `test/` | 核心、格式、算子、求解器、CSV/JSON 读写、结果导出、示例矩阵、Wasm、医疗卷积与回归测试，共 378 个普通测试（另有 7 个 `@bench` benchmark） |
 | `tools/` | SciPy Oracle / 真实矩阵基准脚本、性能报告生成器、确定性变异测试与 Python/NumPy FFI 示例 |
@@ -188,7 +188,7 @@ CSR JSON 固定字段为 `rows`、`cols`（显式逻辑列数）、`row_ptr`、`
 - **数值诊断**：严格对角占优、结构对称性、正定性、连通分量；条件数通过 `A^T A` 上的幂迭代 / 移位幂迭代估算，对角矩阵使用精确对角比值，并提供 `Good` / `Moderate` / `Ill-conditioned` 分类。`n > 128` 的 SPD 判定采用 O(nnz + n) 的对称性、正对角与严格行对角占优充分条件，未通过时保守返回 `false`（不区分非 SPD 与未判定，不构造 n×n 稠密矩阵）。
 - **数值类型与生态**：泛型 `Int` / `Double` / `Float` SpMV 与 SpGEMM；`Complex` 实现完整字段运算和本地 `SparseField` / `SparseRing` 及核心算术 trait 实例，可直接用于复 SpMV；不依赖外部泛型生态。
 - **WebAssembly 零拷贝**：SIR 模拟结果、5000 节点 × 60 帧星云演示与动态图 CSR 均直接写入 Wasm 线性内存；导出结果指针 / 元素数与 `row_ptr` / `col_indices` 地址，浏览器侧可构造 TypedArray 零拷贝读取。
-- **工程验证**：本地 `moon test` 382/382（`moon test test` 378/378，wasm-gc/js 368/368）、性质 Harness 13 类语料 × 10 性质在 small / medium 各 130/130、4 条形式化证明目标（仅 `FixedArray<Int32>` 独立模型证书；C1-C6 生产 CSR 合约为 `Result[..., SparseError]` 运行时合约，未自动证明）、70/70 确定性变异体、SciPy 真实矩阵外部对拍、Native/Wasm FFI 实测，以及默认 / `wasm-gc` / `js` / `native` 多 Target CI。
+- **工程验证**：本地 `moon test` 382/382（`moon test test` 378/378，wasm-gc/js 368/368）、性质 Harness 13 类语料 × 10 性质在 small / medium 各 130/130、4 条形式化证明目标（仅 `FixedArray<Int32>` 独立模型证书；C1-C6 生产 CSR 合约为 `Result[..., SparseError]` 运行时合约，未自动证明）、70/70 确定性变异体、SciPy 真实矩阵外部对拍、Native/Wasm FFI 实测，以及默认 / `wasm-gc` / `js` / `native` 多 Target CI。P-01 全量生产代码形式化证明未完成：MoonBit rc3 `moonc-prove` 前端不支持 `Array` / `Double` / `String` / `Result` / SIMD / FFI，无法在不降级/不公理化前提下证明生产实现。
 
 ## 🏗️ 架构规划 (Roadmap)
 - [x] CSR / CSC / COO 数据结构与双向转换
@@ -219,6 +219,19 @@ CSR JSON 固定字段为 `rows`、`cols`（显式逻辑列数）、`row_ptr`、`
 - [x] SpGEMM SPA 优化与 BSR 分块格式双向转换（CSR ↔ BSR；GPU 深度优化留待后续）
 - [x] [端侧医疗图像卷积与处理示例](examples/medical_convolution/)
 - [x] [无外部泛型依赖的最小可用示例](examples/minimal/)
+- [ ] P-01 全量生产代码形式化证明（当前 MoonBit rc3 证明前端能力阻塞，未完成；见下方“范围变化与未完成事项”）
+
+### 范围变化与未完成事项（最终状态）
+
+**已完成并合并**：F1~F5；A-03（C1-C6 统一 `Result[..., SparseError]` 运行时合约）；D-01~D-04；L-01~L-03；PR-14 / PR-15 / PR-16；阶段 8。
+
+**未完成 / 阻塞**：
+- P-01 全量生产代码形式化证明：未完成，阻塞于当前 MoonBit rc3 `moonc-prove` 前端能力缺口；`#169` 的假全覆盖分支已清理并关闭，不合并，main 不含假 `proof/` 流水线。
+- 当前 `moon prove src/contracts_proof` 的 4 条 `proved` 仅为 `FixedArray<Int32>` / `Int32` 独立模型证书，只覆盖排列、带宽非负与恒等重排等模型属性，不代表生产 CSR、数值算法、浮点/容差、SIMD、FFI 或 Wasm 导出实现已被证明；C1-C6 仍为 `unknown / runtime-only`。
+- MoonBit rc3 `moonc-prove` 前端不支持 `Array`、`Double`、`String`、`Result`、SIMD、FFI，且缺少生产实现与证明模型之间的精化关系（含 IEEE-754/误差界、结构体/枚举/可变数组语义）。
+- Windows `moon prove` 存在 `\\?\` verbatim 路径 bug（Why3 `mkdir` 异常）；仓库保留 `tools/prove_windows.ps1` 作为等价复算 workaround（当前输出 `valid: 4 / invalid: 0`，仅验证上述模型证书），不将其表述为生产代码证明。
+
+**后续触发条件**：MoonBit 官方补齐验证前端能力，或引入外部精化验证框架，或单独立项长期验证专项，再重新评估 P-01 范围与验收标准。
 
 ## 🚀 性能基准测试 (Benchmark)
 
@@ -277,7 +290,7 @@ python tools/numpy_ffi/interop_demo.py --library _build/native/moonbit_sparse_ff
 
 ## 🧪 测试 & CI
 
-当前验证基线：`moon test` **382/382**（native/wasm）、`moon test test` **378/378**、wasm-gc/js **368/368**、Harness small/medium 各 **130/130**（13 类语料 × 10 性质）、**4 goals proved（仅 `FixedArray<Int32>` 独立模型证书；C1-C6 为 `Result[..., SparseError]` 运行时合约，非生产 CSR 自动证明）**、变异测试 **70/70 killed（100%）**。
+当前验证基线：`moon test` **382/382**（native/wasm）、`moon test test` **378/378**、wasm-gc/js **368/368**、Harness small/medium 各 **130/130**（13 类语料 × 10 性质）、**4 goals proved（仅 `FixedArray<Int32>` 独立模型证书；C1-C6 为 `Result[..., SparseError]` 运行时合约，非生产 CSR 自动证明）**、变异测试 **70/70 killed（100%）**。P-01 全量生产代码形式化证明：**未完成 / 阻塞**（MoonBit rc3 `moonc-prove` 前端不支持 `Array` / `Double` / `String` / `Result` / SIMD / FFI）。
 
 ### 测试口径说明
 
@@ -310,7 +323,7 @@ CI 使用 `actions/cache@v4` 缓存 MoonBit registry 与 `_build`，cache key �
 - 新算子小规模基准：`moon bench --target native --release test/f5_new_operators_benchmark_test.mbt`（见 [`docs/NEW_OPERATOR_BENCHMARKS.md`](docs/NEW_OPERATOR_BENCHMARKS.md)）
 - 性质测试：`moon run harness/runner -- --scale=small --output=property-report-small.json`
 - 性质测试：`moon run harness/runner -- --scale=medium --output=property-report-medium.json`
-- 形式化证明：`Z3PATH=<path-to-z3> moon prove src/contracts_proof`（4 goals 为 `FixedArray<Int32>` 独立模型证书，不代表生产 CSR 已证明；CI 在 Ubuntu 上通过 Z3 校验 `>= 4 goals proved`）。Windows 上当前 rc3 工具链若触发 Why3 `\\?\` `mkdir` 路径异常，可使用 `powershell -NoProfile -ExecutionPolicy Bypass -File tools/prove_windows.ps1` 等价复算（需同一 MoonBit 工具链与 Z3，输出 `valid: 4 / invalid: 0`）
+- 形式化证明：`Z3PATH=<path-to-z3> moon prove src/contracts_proof`（4 goals 为 `FixedArray<Int32>` 独立模型证书，不代表生产 CSR 或算法已证明；P-01 全量生产代码证明因 rc3 `moonc-prove` 不支持 `Array` / `Double` / `String` / `Result` / SIMD / FFI 而阻塞；CI 在 Ubuntu 上通过 Z3 校验 `>= 4 goals proved`）。Windows 上当前 rc3 工具链若触发 Why3 `\\?\` `mkdir` 路径异常，可使用 `powershell -NoProfile -ExecutionPolicy Bypass -File tools/prove_windows.ps1` 等价复算（需同一 MoonBit 工具链与 Z3，输出 `valid: 4 / invalid: 0`，仅验证模型证书）
 - 变异测试：`python3 tools/mutate.py --label ci --output tools/mutation-report.json`（当前 70 个变异体）
 - Native 检查与测试：`moon check --target native`、`moon test --target native`（Native 目标由 CI `native` job 覆盖；Windows 上使用 Zig 0.17.1 内置 Clang 22.1.8 / LLD）
 - Python 互操作：`python tools/numpy_ffi/interop_demo.py` 及 `--library` / `--wasm` 路径（需安装 NumPy；Wasm 路径需 `wasmtime`）

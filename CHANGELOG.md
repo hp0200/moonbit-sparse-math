@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased]
+### Documentation
+- Finalized README, VERIFICATION, CONTRACTS, API conventions/reference and Roadmap with the final verification baseline and P-01 blocker record (Issue #170).
+- Recorded that P-01 full production-code formal verification is blocked by MoonBit rc3 `moonc-prove` frontend gaps (`Array` / `Double` / `String` / `Result` / SIMD / FFI); the 4 proved goals are only `FixedArray<Int32>` / `Int32` model certificates, not production CSR/algorithm proofs; #169 branch cleaned and not merged.
+### Known limitations
+- Production numerical semantics, IEEE-754 floating point/tolerance, SIMD, FFI/Wasm export refinement and C1-C6 business semantics remain unproved; C1-C6 stay `unknown / runtime-only`.
+- Windows `moon prove` retains the `\\?\` verbatim path anomaly; `tools/prove_windows.ps1` remains the documented equivalent workaround for the 4 model-certificate goals and is not a production proof.
+
 ## [0.10.0] - 2026-12-18
 ### Added
 - Added symmetric indefinite `LDL^T` factorization (`ldlt_factor`, `ldlt_solve`, `LDLTSolver`) with 1x1/2x2 symmetric pivoting; zero or non-finite pivots, non-symmetric inputs and dimension errors return `Err` safely.
@@ -8,7 +16,7 @@
 - Added CSV matrix I/O (`read_csv_matrix` / `write_csv_matrix`) with comma, semicolon and whitespace delimiter detection, comment/blank-line handling, dimension checks and non-finite value rejection.
 - Added a Python/NumPy FFI package under `tools/numpy_ffi/` that exports CSR SpMV and PCG over a flat C ABI for both Native `ctypes` and Wasm `wasmtime` callers, verified locally on both paths.
 - Added SuiteSparse real-matrix benchmarks covering SPD, symmetric indefinite, non-symmetric and rectangular matrices, with SciPy cross-checks and `docs/PERFORMANCE_REPORT.md`; added `test_data/native_baseline.json` on the four real matrices and extended the report with same-machine SciPy / Wasm release / Native release comparisons.
-- Added a Native build/test CI job and verified `moon check --target native` and `moon test --target native` (289/289) locally with Clang 22.1.8 / LLD.
+- Added a Native build/test CI job and verified `moon check --target native` and `moon test --target native` locally with Clang 22.1.8 / LLD (final baseline: 382/382).
 - Added `.gitattributes` rules that keep external benchmark, oracle and report tooling in the repository for reproducibility while excluding it from GitHub's primary language statistics.
 
 ### Changed
@@ -16,21 +24,21 @@
 - Updated README and FFI documentation with reproducible Native and Wasm FFI commands and local verification results.
 
 ### Verification
-- `moon test` passes 289/289 on the default and Native targets, `moon test test` passes 285/285, wasm-gc/js pass 278/278, the deterministic mutation suite is at 70/70 killed, and `moon check --deny-warn --target all` passes.
+- 最终验证基线（Issue #170 同步）：`moon test` 382/382（native/wasm）、`moon test test` 378/378、wasm-gc/js 368/368、Harness small/medium 各 130/130、确定性变异测试 70/70 killed（100%）、`moon prove src/contracts_proof` 4 goals proved（仅 `FixedArray<Int32>` / `Int32` 独立模型证书）、`moon fmt --check` 与 `moon check --target all --deny-warn` 通过。
 
 ## [0.9.0] - 2026-12-12
 ### Added
 - Added the medical image convolution and browser workstation example, completing the final roadmap milestone.
 
 ### Changed
-- Declared the public API stable and the project production-ready, with all 139 tests passing.
+- Declared the public API stable and the project production-ready, with all tests passing at that release.
 
 ## [0.8.0] - 2026-12-12
 ### Added
 - Added the dual-mode solver API: `quick_solve` for one-line convenience solving and expert `solve` with intelligent Cholesky / PCG / GMRES routing and diagnostic `SolverReport`.
 
 ### Changed
-- Expanded the test suite to 131 tests.
+- Expanded the test suite.
 
 ## [0.7.0] - 2026-12-11
 ### Added

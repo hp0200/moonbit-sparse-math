@@ -122,3 +122,11 @@ F2 新增入口均基于显式 `cols` 模型并已从根门面 `lib.mbt` 重导�
 | `pcg` | `-> Result[PcgOutcome, String]` | `-> Result[PcgOutcome, @core.SparseError]` |
 
 - `test/contracts_test.mbt` 已覆盖 C1–C5 畸形 CSR / 非法置换 / 矩形 / 非对称输入与 C6 各类 `SparseError` 失败路径（均返回 `Err` 且无 panic）。
+
+## 形式化验证边界与 P-01 阻塞记录
+
+- `src/contracts.mbt` 的 C1–C6 是 A-03 落地后的 `Result[..., SparseError]` **运行时合约**，状态保持 `unknown / runtime-only`，不是机器证明；畸形输入、前置条件失败、数值失败与后置条件失败按 `SparseError` 返回。
+- `moon prove src/contracts_proof` 当前的 4 条 `proven`（P1–P4）仅为 `FixedArray<Int32>` / `Int32` 独立模型证书，只覆盖排列、带宽非负与恒等重排等模型属性；不代表生产 CSR、求解器、浮点容差、SIMD、FFI 或 Wasm 导出实现已被证明。
+- P-01 全量生产代码形式化证明已确认被当前 MoonBit rc3 `moonc-prove` 前端阻塞：前端不支持生产代码使用的 `Array`、`Double`、`String`、`Result`、SIMD、FFI，且缺少 IEEE-754/误差界、结构体/枚举/可变数组语义与生产实现↔模型精化关系；无法在不公理化、不降级前提下完成全量证明。`#169` 假全覆盖分支已清理并关闭，不合并；main 不含 `proof/` 或 `tools/formal_proof/` 伪流水线。
+- Windows `moon prove` 的 `\\?\` verbatim 路径异常保留 `tools/prove_windows.ps1` workaround；该脚本通过 `moonc-prove -prove-whyml` 等价复算当前输出 `valid: 4 / invalid: 0`，仅验证上述模型证书，不代表生产代码证明。
+- 后续在 MoonBit 官方补齐验证前端能力、引入外部精化验证框架或单独立项长期验证专项后，再重新评估 P-01；详细边界见 [`docs/CONTRACTS.md`](CONTRACTS.md)、[`../docsCONTRACTS.md`](../docsCONTRACTS.md) 与 [`../VERIFICATION.md`](../VERIFICATION.md)。
