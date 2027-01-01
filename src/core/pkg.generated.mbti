@@ -13,6 +13,8 @@ pub fn[T : Zero + Eq] banded_matrix(Int32, Int32, Int32, Int32, Array[Array[T]])
 
 pub fn[T : Zero + Eq] banded_matrix_checked(Int32, Int32, Int32, Int32, Array[Array[T]]) -> Result[SparseMatrix[T], SparseError]
 
+pub fn[T] block_diagonal(Array[SparseMatrix[T]]) -> Result[(SparseMatrix[T], Array[BlockDiagonalEntry]), SparseError]
+
 pub fn bsr_to_csr(BSRMatrix) -> SparseMatrix[Double]
 
 pub fn bsr_to_csr_checked(BSRMatrix) -> Result[SparseMatrix[Double], SparseError]
@@ -51,6 +53,8 @@ pub fn[T : Zero + Eq] diagonal_matrix_checked(Int32, Int32, Array[T]) -> Result[
 
 pub fn[T : Zero + Eq] drop_exact_zeros(SparseMatrix[T]) -> Result[SparseMatrix[T], SparseError]
 
+pub fn[T : SparseField + Eq] elementwise_div(SparseMatrix[T], SparseMatrix[T]) -> Result[SparseMatrix[T], SparseError]
+
 pub fn[T : Zero + Eq] empty_columns(SparseMatrix[T]) -> Result[Array[Int32], SparseError]
 
 pub fn[T : Zero + Eq] empty_rows(SparseMatrix[T]) -> Result[Array[Int32], SparseError]
@@ -76,6 +80,8 @@ pub fn[T : One] identity_matrix(Int32, Int32) -> SparseMatrix[T]
 pub fn[T : One] identity_matrix_checked(Int32, Int32) -> Result[SparseMatrix[T], SparseError]
 
 pub fn[T] is_columns_sorted(SparseMatrix[T]) -> Result[Bool, SparseError]
+
+pub fn[T : SparseRing + Eq] kronecker_product(SparseMatrix[T], SparseMatrix[T]) -> Result[SparseMatrix[T], SparseError]
 
 pub fn[T : Zero + Eq] matrix_density(SparseMatrix[T]) -> Result[Double, SparseError]
 
@@ -125,6 +131,10 @@ pub fn sell_to_csr(SellMatrix) -> SparseMatrix[Double]
 
 pub fn sell_to_csr_checked(SellMatrix) -> Result[SparseMatrix[Double], SparseError]
 
+pub fn[T] slice_matrix(SparseMatrix[T], Int32, Int32, Int32, Int32) -> Result[SparseMatrix[T], SparseError]
+
+pub fn[T] slice_matrix_with_map(SparseMatrix[T], Int32, Int32, Int32, Int32) -> Result[SparseSubmatrix[T], SparseError]
+
 pub fn[T : SparseRing] spmv(SparseMatrix[T], Array[T]) -> Result[Array[T], SparseError]
 
 pub fn spmv_sell_scalar(SellMatrix, Array[Double]) -> Array[Double]
@@ -132,6 +142,10 @@ pub fn spmv_sell_scalar(SellMatrix, Array[Double]) -> Array[Double]
 pub fn spmv_sell_simd(SellMatrix, Array[Double]) -> Array[Double]
 
 pub fn spmv_simd(SparseMatrix[Double], Array[Double]) -> Array[Double]
+
+pub fn[T] submatrix_by_indices(SparseMatrix[T], Array[Int32], Array[Int32]) -> Result[SparseMatrix[T], SparseError]
+
+pub fn[T] submatrix_by_indices_with_map(SparseMatrix[T], Array[Int32], Array[Int32]) -> Result[SparseSubmatrix[T], SparseError]
 
 pub fn to_adjacency_list(SparseMatrix[Double]) -> Array[Array[Int32]]
 
@@ -147,7 +161,11 @@ pub fn[T] to_dense_checked(SparseMatrix[T], T) -> Result[Array[Array[T]], Sparse
 
 pub fn[T : SparseRing] transpose(SparseMatrix[T]) -> SparseMatrix[T]
 
+pub fn[T : SparseRing] transpose_ata_mul(SparseMatrix[T], Array[T]) -> Result[Array[T], SparseError]
+
 pub fn[T : SparseRing] transpose_checked(SparseMatrix[T]) -> Result[SparseMatrix[T], SparseError]
+
+pub fn[T : SparseRing] transpose_mul(SparseMatrix[T], Array[T]) -> Result[Array[T], SparseError]
 
 pub fn[T : SparseMagnitude] vector_infinity_norm(Array[T]) -> Result[Double, SparseError]
 
@@ -167,6 +185,13 @@ pub(all) struct BSRMatrix {
   block_row_ptr : Array[Int32]
   block_col_indices : Array[Int32]
   blocks : Array[Array[Double]]
+  cols : Int32
+}
+
+pub(all) struct BlockDiagonalEntry {
+  row_offset : Int32
+  col_offset : Int32
+  rows : Int32
   cols : Int32
 }
 
@@ -227,6 +252,12 @@ pub(all) struct SparseMatrix[T] {
   col_indices : Array[Int32]
   row_ptr : Array[Int32]
   cols : Int32
+}
+
+pub(all) struct SparseSubmatrix[T] {
+  matrix : SparseMatrix[T]
+  row_indices : Array[Int32]
+  col_indices : Array[Int32]
 }
 
 // Type aliases
