@@ -168,5 +168,8 @@
 - API 命名与根门面约定：[`API_CONVENTIONS.md`](API_CONVENTIONS.md)
 - 真实矩阵性能实证：[`PERFORMANCE_REPORT.md`](PERFORMANCE_REPORT.md)
 - 新算子小规模基准与复杂度：[`NEW_OPERATOR_BENCHMARKS.md`](NEW_OPERATOR_BENCHMARKS.md)
-- 形式化证明边界：[`CONTRACTS.md`](CONTRACTS.md)
+- 形式化证明边界与 P-01 阻塞记录：[`CONTRACTS.md`](CONTRACTS.md)、[`../docsCONTRACTS.md`](../docsCONTRACTS.md)、[`../VERIFICATION.md`](../VERIFICATION.md)
+- 当前 `moon prove src/contracts_proof`（4 goals）仅是 `FixedArray<Int32>` / `Int32` 独立模型证书；C1–C6 为 `Result[..., SparseError]` 运行时合约（`unknown / runtime-only`），不代表生产 CSR、求解器或数值语义已证明。
+- P-01 全量生产代码形式化证明已确认被 MoonBit rc3 `moonc-prove` 前端阻塞：前端不支持 `Array`、`Double`、`String`、`Result`、SIMD、FFI，无法在不公理化/不降级前提下完成生产实现精化；`#169` 假全覆盖分支已清理并关闭，不合并。
+- Windows `moon prove` 的 `\\?\` verbatim 路径异常保留 `tools/prove_windows.ps1` workaround（`valid: 4 / invalid: 0`，仅验证模型证书；不代表生产证明）。
 - 复现命令：`moon check --target all --deny-warn`、`moon fmt --check`、`moon test --target native`、`moon run harness/runner -- --scale=small` 等（见仓库 README）。

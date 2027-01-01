@@ -22,8 +22,8 @@
 
 ## 工具链与证明模型边界
 
-- 本次审计工具链：`moon 0.1.20261207 (454d7df 2026-12-07)`、
-  `moonc v1.0.0-rc2+ca74ebe6d (2026-12-04)`、`moonrun 0.1.20261207`；
+- 当前记录工具链：`moon 0.1.20261218 (6ec65ea 2026-12-18)`、
+  `moonc v1.0.0-rc3+59b6157b9 (2026-12-22)`、`moonrun 0.1.20261218 (6ec65ea 2026-12-18)`；
   本次不涉及工具链升级。
 - 合约语法：`where { proof_require: ...; proof_ensure: result => ... }`；
   循环不变式见 `proof_contracts.mbt` 内的
@@ -34,13 +34,17 @@
     `proof_is_permutation`、`proof_identity_permutation_post`、`proof_same_values`）；
   - 循环不变量与前置/后置条件：`moon prove` 调用 `moonc-prove` 生成 Why3
     `.mlw` 目标，再由 SMT solver 求解（CI 通过 `Z3PATH=/usr/bin/z3` 使用 Z3）。
-- 证明后端当前不能可靠建模的对象：
+- 证明后端当前不能可靠建模的对象/前端缺口：
   - 生产 `SparseMatrix[T]` 的 `Array<T>` 动态数组（`row_ptr` / `col_indices` /
     `values`）及其长度、分配与可变性语义；
-  - `Double` 浮点运算（舍入、NaN/Inf、相对容差）及迭代法收敛/数值行为；
+  - `Double` 浮点运算（IEEE-754 舍入、NaN/Inf、相对容差、误差界）及迭代法收敛/数值行为；
+  - `String`、`Result`、SIMD（`V128` / `f64x2`）、FFI / Wasm 导出以及
+    `Array` / 结构体 / 枚举 / 可变数组语义；
   - CSR 归一化（排序、重复列坐标合并、精确零剔除）、RCM 图遍历以及
     `panic()` / `Result` 错误路径；
   - `@core` / `@algebra` 具体算法实现与生产数据结构之间的精化（refinement）关系。
+  - 因此当前 MoonBit rc3 `moonc-prove` 前端无法在不公理化、不降级前提下完成 P-01
+    全量生产代码形式化证明；只保留 4 条独立模型证书，不新增假证明或公理化文件。
 - 因此 P1–P4 是 `FixedArray<Int32>` / `Int32` 独立模型上的机器证明证书，只覆盖
   排列、带宽非负与恒等重排的基础论证；C1–C6 均保持 `unknown / runtime-only`。
 
@@ -70,18 +74,19 @@ Z3PATH=/usr/bin/z3 moon prove src/contracts_proof
 
 并解析输出中的 `N goals proved`，要求 `N >= 4`（门槛未降低）。本次对
 `src/contracts_proof` 生成的 WhyML 目标直接运行 `moonc-prove -prove-whyml`
-（Why3 + Z3 5.3.3）实测 proof report：
+（Why3 + Z3 5.1.0）实测 proof report：
 
 ```json
 {"result":"success","summary":{"valid":4,"invalid":0,"timeout":0,"oom":0,"step_limit":0,"unknown":0,"failure":0},"failures":[],"slow_goals":[]}
 ```
 
-> 本地 Windows 环境说明：当前工具链（`moon 0.1.20261207`）的 `moon prove`
+> 本地 Windows 环境说明：当前工具链（`moon 0.1.20261218`）的 `moon prove`
 > 客户端会把生成的 Why3 配置中的 `datadir`/`libdir` 写成 `//?/C:/...` 扩展路径，
 > Why3 harness 在创建目录时报 `anomaly: Unix.Unix_error(Unix.EINVAL, "mkdir", ...)`
-> 而失败。本次通过等价底层命令 `moonc-prove -prove-whyml` 对同一 `.mlw` 使用
-> 常规路径 Why3 配置与缓存 Z3 5.3.3 完成本地复算；该路径问题属于工具链 Windows
-> 行为，本次不升级工具链，CI Linux `moon prove` 流程与 4 goals 门槛保持不变。
+> 而失败。仓库保留 `tools/prove_windows.ps1` 作为 workaround：通过等价底层命令
+> `moonc-prove -prove-whyml` 对同一 `.mlw` 使用常规路径 Why3 配置与 Z3 5.1.0 完成本地复算；
+> 该路径问题属于工具链 Windows 行为，本次不升级工具链，CI Linux `moon prove` 流程与
+> 4 goals 门槛保持不变。该 workaround 仅验证模型证书，不代表生产代码证明。
 
 ## 可建模 CSR 子集评估
 
@@ -113,6 +118,22 @@ Z3PATH=/usr/bin/z3 moon prove src/contracts_proof
 后续若证明后端支持 `Array<T>` / 结构体 / 浮点模型，或提供生产 CSR 表示与形式模型
 之间经过验证的精化关系，再评估提升 P1–P4 与 C1–C6；在此之前保持 `runtime-only`
 记录，不夸大证明强度。
+
+### P-01 全量生产代码形式化证明阻塞记录（最终状态）
+
+- 状态：未完成 / 阻塞；`#169` 的假全覆盖分支已清理并关闭，不合并；main 不含
+  `proof/`、`tools/formal_proof/` 等伪流水线文件。
+- 当前 `moon prove src/contracts_proof` 的 4 条 `proved` 仅为 `FixedArray<Int32>` /
+  `Int32` 独立模型证书，不代表生产 CSR/算法/浮点/SIMD/FFI/Wasm 实现已证明；
+  C1–C6 保持 `unknown / runtime-only`。
+- 当前工具链记录：`moon 0.1.20261218 (6ec65ea)`、`moonc v1.0.0-rc3+59b6157b9`、
+  `moonrun 0.1.20261218`；`moonc-prove` 前端不支持 `Array`、`Double`、`String`、
+  `Result`、SIMD、FFI，缺少 IEEE-754/误差界、结构体/枚举/可变数组语义及生产实现↔
+  模型精化关系。
+- Windows `moon prove` 的 `\\?\` verbatim 路径异常保留 `tools/prove_windows.ps1`
+  workaround（当前 `moonc-prove` 复算 `valid: 4 / invalid: 0`）；该脚本仅验证模型证书，
+  不代表生产代码证明。
+- 后续触发条件：MoonBit 官方补齐验证前端能力、引入外部精化框架或单独立项长期验证专项。
 
 ## 已知断言与生产实现不一致（含已对齐记录）
 
@@ -241,4 +262,5 @@ job 在 Linux/Z3 环境持续校验；本次文档与状态同步不减少证明
 `Result[..., @core.SparseError]`，同步 `src/contracts_proof` 说明、`docs/CONTRACTS.md`、
 `docsCONTRACTS.md`、`VERIFICATION.md`、`docs/API_CONVENTIONS.md` 与受影响测试；
 合法输入结果、`SparseError` 既有语义、无关算法、benchmark 输入、4 条证明目标与 CI
-门槛均未改变。P-01 全量生产代码形式化证明与 PR-17 最终收口不在本轮范围。
+门槛均未改变。P-01 全量生产代码形式化证明已确认阻塞、未完成，不宣称完成；#169 假
+全覆盖分支已清理并关闭，最终文档/Roadmap 收尾见 Issue #170。

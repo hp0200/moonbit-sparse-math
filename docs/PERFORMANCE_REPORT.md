@@ -2423,7 +2423,7 @@ Native 后端使用宿主 CPU 与 C 工具链直接编译为原生代码，Wasm 
 
 - **Native 编译与运行**：`Zig 0.17.1 bundled Clang 22.1.8 / LLD (x86_64-windows-gnu, MSVC-compatible wrapper)`；运行命令 `moon run harness/real_bench_runner --target native --release -- --output=test_data/native_baseline.json`（release 构建）。
 - **Wasm 对照**：`moon run harness/real_bench_runner --target wasm --release -- --output=test_data/moonbit_baseline.json`（release 构建）。
-- **本地验证状态**：当前本地测试基线为 `moon test --target native`（289/289）、`moon test test --target native`（285/285）、wasm-gc/js（278/278）；`moon check --target all --deny-warn`、`moon test --target native` 与上述真实矩阵 Native 基准均已在本机实际执行；CI 的 Linux `native` job 继续用于回归覆盖。
+- **本地验证状态**（#170 最终基线同步）：当前本地测试基线为 `moon test --target native`（382/382）、`moon test test --target native`（378/378）、wasm-gc/js（368/368）；`moon check --target all --deny-warn`、`moon test --target native` 与上述真实矩阵 Native 基准均已在本机实际执行；CI 的 Linux `native` job 继续用于回归覆盖。
 
 ### SpMV：SciPy / Wasm / Native
 
@@ -2517,7 +2517,7 @@ python tools/render_performance_report.py
 - `test_data/real/` 已加入 `.gitignore`，真实矩阵不入仓；清单固定在 `test_data/manifest_real.json`，下载脚本校验归档与 `.mtx` 的 SHA256。
 - 实测前提与口径：本机环境为 `Python 3.12.0 / SciPy 1.18.1 / NumPy 2.5.4`，矩阵缓存位于 `test_data/real/`，可用 `python tools/fetch_real_matrices.py --check` 校验；GMRES 对比口径为 `restart=min(rows,30)`、`rtol=1e-08`（MoonBit `tol=1e-08`）、`atol=0e+00`、总内迭代预算 `max_iter=300`，SciPy 侧 `maxiter=ceil(max_iter/restart)` 个 restart 周期并使用 `callback_type="pr_norm"`。`image_interp` 的 SELL 指标仍为 `pending_local`，旧 `thermomech_dM` 的 `pcg.trajectory` 仍待回填；补齐时必须真实运行对应 wasm/native runner 或 `tools/bench_vs_scipy.py`，合并对应矩阵字段后重新执行 `python tools/render_performance_report.py`，不得手写估算数字。
 - 默认 `moon test` 不会下载大矩阵：缺少 `test_data/real/*.mtx` 时集成测试打印 skip 并通过；仓库内 `test_data/bcsstk01.mtx` 的小矩阵冒烟测试始终运行。
-- Native 复现需要本机具备可用的 C 编译器（`clang` / `gcc` / `cl`）；本次报告中的 Native 数据来自本地实测环境（平台：`Windows-11-10.0.26200-SP0`，Native 编译工具链：`Zig 0.17.1 bundled Clang 22.1.8 / LLD (x86_64-windows-gnu, MSVC-compatible wrapper)`），`moon check --target native`、`moon test --target native`（289/289）与真实矩阵基准均已通过。
+- Native 复现需要本机具备可用的 C 编译器（`clang` / `gcc` / `cl`）；本次报告中的 Native 数据来自本地实测环境（平台：`Windows-11-10.0.26200-SP0`，Native 编译工具链：`Zig 0.17.1 bundled Clang 22.1.8 / LLD (x86_64-windows-gnu, MSVC-compatible wrapper)`），`moon check --target native`、`moon test --target native`（382/382，最终基线）与真实矩阵基准均已通过。
 - CI 除轻量校验（Python 脚本语法、清单结构、报告与基线一致性检查）外，还包含 `native` job：在具备 `clang` / `gcc` 的 Linux runner 上运行 `moon check --target native` 与 `moon test --target native`；Linux CI 不重跑真实大矩阵基准，跨平台性能可比性未验证，真实大矩阵基准由开发者显式触发后更新基线 JSON 与本报告。
 
 ## 验收状态

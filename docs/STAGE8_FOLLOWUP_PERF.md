@@ -92,7 +92,7 @@ Wasm release 在本机可运行（`moonrun`）。下表左右分别为 Native re
 | Native production SpGEMM | 2.23 ms | 0.812 ms（0.785–0.845 ms） | 2.32 ms → 0.812 ms（约 2.86x） | 明确收益，落地 |
 | Wasm production SpGEMM | 2.81 ms | 1.14 ms（1.11–1.17 ms） | 2.71 ms → 1.14 ms（约 2.38x） | 明确收益，落地 |
 
-正确性：`moon check --target all --deny-warn`、`moon test`（native 289/289、wasm 289/289、wasm-gc/js 278/278）、Harness small/medium 130/130 均通过；输出排序、重复合并与零剔除语义不变。
+最终文档基线（#170 同步）：`moon check --target all --deny-warn`、`moon test`（native/wasm 382/382、wasm-gc/js 368/368）、`moon test test` 378/378、Harness small/medium 130/130 均通过；本阶段 SpGEMM 输出排序、重复合并与零剔除语义不变。
 
 改动文件：`src/ops/spgemm.mbt`。由于行号变化，已同步 `tools/mutate.py` 中 SpGEMM 锚点（算术/关系/累加 47 行、关系 57 行）并执行对应 5 个变异体验证（5/5 killed），合并后的 `tools/mutation-report.json` 保持 **70/70 killed（100%）**；`python tools/mutate.py --dry-run` 通过。
 
@@ -159,11 +159,11 @@ Wasm release 前提：当前工具链包含 `moonrun`（本机 `0.1.20261218`）
 ## 9. 验证摘要
 
 - `moon check --target all --deny-warn`：exit 0
-- `moon test test --target native`：285/285
-- `moon test --target native` / `--release`：289/289
-- `moon test --target all`：wasm 289/289、wasm-gc 278/278、js 278/278、native 289/289
+- `moon test test --target native`：378/378（最终基线）
+- `moon test --target native` / `--release`：382/382（最终基线）
+- `moon test --target all`：wasm 382/382、wasm-gc 368/368、js 368/368、native 382/382（最终基线）
 - Harness：small 130/130、medium 130/130
 - Mutation：`python tools/mutate.py --dry-run` 通过；SpGEMM 5 个受影响变异体 5/5 killed，`tools/mutation-report.json` 70/70（100%）
 - 报告：`python tools/render_performance_report.py --check` 通过
 - 格式：`moon fmt --check src/ops/spgemm.mbt` 通过
-- 证明：Windows `moon prove` 路径问题不影响既有门槛，使用既有 `moonc-prove.exe -prove-whyml ... -why3-config ...` 回退验证得到 `valid = 4`
+- 证明：Windows `moon prove` 路径问题不影响既有门槛，使用既有 `moonc-prove.exe -prove-whyml ... -why3-config ...` 回退验证得到 `valid = 4`（仅为 `FixedArray<Int32>` 模型证书，不代表生产代码证明）

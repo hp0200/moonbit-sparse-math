@@ -17,7 +17,11 @@
 
 证明目标数：**4**（`FixedArray<Int32>` / `Int32` 独立模型）；CI `prove` 门槛保持
 `>= 4 goals proved`。`moon prove` 生成的 Why3/SMT 目标不代表生产 `SparseMatrix` /
-CSR 实现已被机器证明。A-03 已把 `src/contracts.mbt` 的 C1–C6 统一迁移为
+CSR 实现已被机器证明。当前 MoonBit rc3 `moonc-prove` 前端不支持生产代码使用的
+`Array`、`Double`、`String`、`Result`、SIMD、FFI，无法在不公理化/不降级前提下建立生产
+CSR/算法实现与模型精化；因此 **P-01 全量生产代码形式化证明已确认阻塞、未完成**（#169
+假全覆盖分支已清理并关闭，不合并）。Windows `moon prove` 的 `\\?\` 路径问题与
+`tools/prove_windows.ps1` workaround 说明保留。A-03 已把 `src/contracts.mbt` 的 C1–C6 统一迁移为
 `Result[..., @core.SparseError]` 返回，生产合约路径不再通过 `contract_assert` /
 `panic()` 做常规错误返回，`contract_assert` 已从生产合约实现中移除；完整错误映射与
 公开签名迁移说明见 [`docsCONTRACTS.md`](../docsCONTRACTS.md) 与
@@ -56,4 +60,7 @@ CSR 实现已被机器证明。A-03 已把 `src/contracts.mbt` 的 C1–C6 统�
 
 > A-03 已在本轮完成生产合约的 panic → `Result` 迁移；C1–C6 仍为 `runtime-only`，
 > 4 条 `proven` 仅基于 `FixedArray<Int32>` / `Int32` 独立模型证书，不代表生产 CSR
-> 已证明。P-01 全量生产代码形式化证明与 PR-17 最终收口不在本轮范围。
+> 已证明。P-01 全量生产代码形式化证明已确认阻塞、未完成，不宣称完成；待 MoonBit
+> 官方证明前端补齐 `Array` / `Double` / `String` / `Result` / SIMD / FFI 能力或引入
+> 外部精化框架后再评估。Windows `moon prove` `\\?\` 路径问题保留
+> `tools/prove_windows.ps1` workaround 说明。
