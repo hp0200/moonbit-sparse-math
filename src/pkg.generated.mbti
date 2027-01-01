@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "hp0200/moonbit-sparse-math/src"
 
 import {
@@ -10,21 +10,21 @@ pub const MAX_ITERATIONS : Int32 = 1000
 
 pub fn bandwidth(@core.SparseMatrix[Double]) -> Int32
 
-pub fn csr_to_coo(@core.SparseMatrix[Double]) -> @core.CooMatrix[Double]
+pub fn csr_to_coo(@core.SparseMatrix[Double]) -> Result[@core.CooMatrix[Double], @core.SparseError]
 
 pub fn is_permutation(Array[Int32]) -> Bool
 
 pub fn is_positive_definite(@core.SparseMatrix[Double]) -> Bool
 
-pub fn is_symmetric(@core.SparseMatrix[Double]) -> Bool
+pub fn is_symmetric(@core.SparseMatrix[Double]) -> Result[Bool, @core.SparseError]
 
-pub fn pcg(@core.SparseMatrix[Double], Array[Double], Array[Double]) -> Result[PcgOutcome, String]
+pub fn pcg(@core.SparseMatrix[Double], Array[Double], Array[Double]) -> Result[PcgOutcome, @core.SparseError]
 
-pub fn permute(@core.SparseMatrix[Double], Array[Int32]) -> @core.SparseMatrix[Double]
+pub fn permute(@core.SparseMatrix[Double], Array[Int32]) -> Result[@core.SparseMatrix[Double], @core.SparseError]
 
-pub fn rcm(@core.SparseMatrix[Double]) -> Array[Int32]
+pub fn rcm(@core.SparseMatrix[Double]) -> Result[Array[Int32], @core.SparseError]
 
-pub fn transpose(@core.SparseMatrix[Double]) -> @core.SparseMatrix[Double]
+pub fn transpose(@core.SparseMatrix[Double]) -> Result[@core.SparseMatrix[Double], @core.SparseError]
 
 // Errors
 

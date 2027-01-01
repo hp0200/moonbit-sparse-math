@@ -7,23 +7,40 @@
 
 | 项目 | 状态 | 模型边界 / 实际实现 |
 | --- | --- | --- |
-| C1 `csr_to_coo` | `unknown / runtime-only` | `contract_assert` 运行时断言；已对齐 `@core.to_coo` 显式逻辑列数口径（直接复制 `csr.cols`，尾随空列/零列/空矩阵与 `cols = 0` 均保留；零 nnz 不再 panic）；证明后端不支持 `Array<T>` |
-| C2 `transpose` | `unknown / runtime-only` | `contract_assert` 运行时断言；已对齐 `@core.transpose` 显式维度口径（返回 `cols` 行、`rows` 逻辑列；零 nnz/尾部空行不再 panic，尾随空列保留）；证明后端不支持 `Array<T>` |
-| C3 `permute` | `unknown / runtime-only` | `contract_assert` 运行时断言；已对齐 `@core.apply_ordering` 归一化语义（归一化后 nnz <= 输入 nnz；去重/去零/合并抵消不再触发 panic） |
-| C4 `rcm` | `unknown / runtime-only` | 运行时断言覆盖完整后置条件；内部调用 `permute`，继承 C3 归一化 nnz 语义；仍为 `runtime-only` |
-| C5 `is_symmetric` | `unknown / runtime-only` | 返回 `true` 后按与 `@algebra.is_symmetric` 相同的全局容差口径逐存储项运行时复核；已对齐容差口径（诊断返回 `true` 时不再 panic）；未对生产存储或浮点容差自动证明 |
-| C6 `pcg` | `unknown / runtime-only` | 独立 `pcg` 为 Jacobi-only（A-02，未接入自定义预条件器）；失败返回 `Err(String)`，成功返回路径执行运行时断言；浮点迭代语义超出证明后端模型 |
+| C1 `csr_to_coo` | `unknown / runtime-only` | 返回 `Result[CooMatrix[Double], SparseError]`；畸形 CSR/后置条件失败返回 `DimensionMismatch`，不再 panic；已对齐 `@core.to_coo` 显式逻辑列数口径（直接复制 `csr.cols`，尾随空列/零列/空矩阵与 `cols = 0` 均保留）；证明后端不支持 `Array<T>` |
+| C2 `transpose` | `unknown / runtime-only` | 返回 `Result[SparseMatrix[Double], SparseError]`；畸形 CSR/后置条件失败返回 `DimensionMismatch`，不再 panic；已对齐 `@core.transpose` 显式维度口径（返回 `cols` 行、`rows` 逻辑列；尾随空行与尾随空列保留）；证明后端不支持 `Array<T>` |
+| C3 `permute` | `unknown / runtime-only` | 返回 `Result[SparseMatrix[Double], SparseError]`；畸形/非方阵/非法置换（长度不符、重复、越界、负值）或后置条件失败返回 `DimensionMismatch`；已对齐 `@core.apply_ordering` 归一化语义（归一化后 nnz <= 输入 nnz） |
+| C4 `rcm` | `unknown / runtime-only` | 返回 `Result[Array[Int32], SparseError]`；畸形/矩形/非对称输入或后置条件失败返回 `DimensionMismatch`，不再 panic；内部调用 `permute`，继承 C3 归一化 nnz 语义；仍为 `runtime-only` |
+| C5 `is_symmetric` | `unknown / runtime-only` | 返回 `Result[Bool, SparseError]`；畸形 CSR 返回 `DimensionMismatch`，合法非对称返回 `Ok(false)`；返回 `true` 后按与 `@algebra.is_symmetric` 相同的全局容差口径逐存储项复核，内部复核不一致返回 `Err(NumericalBreakdown)`；未对生产存储或浮点容差自动证明 |
+| C6 `pcg` | `unknown / runtime-only` | 返回 `Result[PcgOutcome, SparseError]`；畸形/非方阵/向量长度不符 -> `DimensionMismatch`，非有限/非 SPD/非正对角/数值 breakdown -> `NumericalBreakdown`，达到 `MAX_ITERATIONS` -> `NotConverged`；独立 `pcg` 仍为 Jacobi-only（A-02，未接入自定义预条件器）；浮点迭代语义超出证明后端模型 |
 | P1–P4 | `proven` | 仅 `FixedArray<Int32>` / `Int32` 独立模型证书，每条 1 个目标、共 4 goals；不等于生产 CSR 已证明 |
 
-证明目标数：**4**（`FixedArray<Int32>` 独立模型）；CI `prove` 门槛保持
+证明目标数：**4**（`FixedArray<Int32>` / `Int32` 独立模型）；CI `prove` 门槛保持
 `>= 4 goals proved`。`moon prove` 生成的 Why3/SMT 目标不代表生产 `SparseMatrix` /
-CSR 实现已被机器证明；`src/contracts.mbt` 中 C1–C5 的 `contract_assert` 失败会打印
-`contract violation: ...` 并 `panic()`，C6 `pcg` 的参数/数值/迭代失败返回
-`Err(String)`，仅成功返回路径使用 `contract_assert`，调用方无法统一按 `Result`
-处理。将 panic 统一改为 `Result` 属于公开语义/breaking 设计，记录为 Backlog，
-本次仅做文档/状态表对齐，不改变现有 panic/Err 语义。
+CSR 实现已被机器证明。A-03 已把 `src/contracts.mbt` 的 C1–C6 统一迁移为
+`Result[..., @core.SparseError]` 返回，生产合约路径不再通过 `contract_assert` /
+`panic()` 做常规错误返回，`contract_assert` 已从生产合约实现中移除；完整错误映射与
+公开签名迁移说明见 [`docsCONTRACTS.md`](../docsCONTRACTS.md) 与
+[`docs/API_CONVENTIONS.md`](API_CONVENTIONS.md)。
 
-## Backlog 边界说明（仅文档）
+## 公开签名迁移说明（A-03）
+
+`src/contracts.mbt` 属于 `hp0200/moonbit-sparse-math/src` 包（不是 `lib.mbt`
+根门面重导出符号）；以下 6 个公开签名按 A-03 统一迁移，调用方需要显式处理
+`Result` 并匹配 `@core.SparseError`：
+
+- `csr_to_coo`: `-> CooMatrix[Double]` ⇒ `-> Result[CooMatrix[Double], SparseError]`
+- `transpose`: `-> SparseMatrix[Double]` ⇒ `-> Result[SparseMatrix[Double], SparseError]`
+- `permute`: `-> SparseMatrix[Double]` ⇒ `-> Result[SparseMatrix[Double], SparseError]`
+- `rcm`: `-> Array[Int32]` ⇒ `-> Result[Array[Int32], SparseError]`
+- `is_symmetric`: `-> Bool` ⇒ `-> Result[Bool, SparseError]`
+- `pcg`: `-> Result[PcgOutcome, String]` ⇒ `-> Result[PcgOutcome, SparseError]`
+
+不变项：`MAX_ITERATIONS`、`PcgOutcome`、`is_permutation`、`is_positive_definite`、
+`bandwidth` 的签名未变；合法输入的计算结果、`SparseError` 既有变体语义、无关算法
+与 benchmark 输入均未改变。`bandwidth` 对畸形 CSR 防御性返回 `0`（不 panic）。
+
+## Backlog 边界说明（A-02 / S-02 / L-04）
 
 - **A-02（contracts 独立 `pcg`）**：`src/contracts.mbt::pcg` 仍为独立的 Jacobi-only
   PCG 实现，固定使用对角逆预条件，未接收或接入自定义 `Preconditioner`；它不是
@@ -37,8 +54,6 @@ CSR 实现已被机器证明；`src/contracts.mbt` 中 C1–C5 的 `contract_ass
   不提供额外误差保证 API，精度边界详见 [`docsCONTRACTS.md`](../docsCONTRACTS.md)
   与 `arnoldi_eigen` / `arnoldi_eigen_with_residuals` 的 API 注释。
 
-> C1/C2 的显式逻辑列数/显式维度语义对齐、C3/C4 的归一化 nnz 语义对齐与 C5 的全局容差口径对齐
-> 已记录在 [`docsCONTRACTS.md`](../docsCONTRACTS.md)；C1–C6 仍为 `runtime-only`，4 条
-> `proven` 仅基于 `FixedArray<Int32>` 独立模型证书，不代表生产 CSR 已证明；本次未修改
-> `to_coo` / `transpose` 的显式列数契约、`apply_ordering` / `rcm_ordering` 归一化行为、
-> `@algebra.is_symmetric` 数值策略与公开签名。
+> A-03 已在本轮完成生产合约的 panic → `Result` 迁移；C1–C6 仍为 `runtime-only`，
+> 4 条 `proven` 仅基于 `FixedArray<Int32>` / `Int32` 独立模型证书，不代表生产 CSR
+> 已证明。P-01 全量生产代码形式化证明与 PR-17 最终收口不在本轮范围。

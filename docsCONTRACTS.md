@@ -3,12 +3,15 @@
 本文件记录核心算法的运行时合约、独立形式化证明证书、证明模型边界与已知不一致。
 状态严格区分：
 
-- **生产运行时合约**（`src/contracts.mbt`）：C1–C5 以 panic 型 `contract_assert` 做运行时
-  断言，失败时打印 `contract violation: <message>` 并 `panic()`，不是机器证明；C6 部分
-  失败返回 `Err(String)`，仅成功返回路径使用 `contract_assert`。
-- **A-03 混合错误语义（仅文档/状态表对齐）**：C1–C5 的 panic 与 C6 的 `Err(String)`
-  混合存在，调用方无法统一按 `Result` 处理；将 panic 统一改为 `Result` 属于公开语义/
-  breaking 设计，记录为 Backlog，本次不改变 panic 机制或 C6 返回行为。
+- **生产运行时合约**（`src/contracts.mbt`）：A-03 已落地，C1–C6 全部返回
+  `Result[..., @core.SparseError]`，不再使用 panic / `contract_assert` 做常规错误返回；
+  畸形输入、前置条件失败、数值失败、迭代未收敛以及内部后置条件失败均按 `SparseError`
+  返回。C1–C6 仍是运行时合约，不是机器证明。
+- **A-03 统一错误语义（已实现）**：复用 `@core.SparseError`，不修改其枚举定义与语义；
+  C1–C5 从直接返回值迁移为 `Result[..., SparseError]`，C6 从 `Result[..., String]`
+  迁移为 `Result[..., SparseError]`。公开签名变更与逐项迁移说明见
+  [`docs/CONTRACTS.md`](docs/CONTRACTS.md) 与 [`docs/API_CONVENTIONS.md`](docs/API_CONVENTIONS.md)；
+  `contract_assert` 已从生产合约实现中移除。
 - **Backlog 边界（A-02 / S-02 / L-04，仅文档说明）**：`src/contracts.mbt::pcg`
   仍为 Jacobi-only 独立实现；默认 PCG 入口仍固定走 Jacobi；非对称 Arnoldi
   Ritz 值仅提供显式残差诊断，不提供额外误差保证 API。详见下文
@@ -45,12 +48,12 @@
 
 | 合约 | 函数 / 证书 | 前置条件 | 后置条件 | 验证状态 | 实际实现与模型边界 |
 | --- | --- | --- | --- | --- | --- |
-| C1 格式转换保真 | `src/contracts.mbt::csr_to_coo` | 输入为合法 CSR | `result.rows == contract_rows(m)`、`result.cols == contract_cols(m)`（显式 `cols`，含尾随空列/0 列）、`nnz` 与坐标数组长度一致 | `unknown / runtime-only` | 调用 `@core.to_coo` 后用 4 条 `contract_assert` 检查；已对齐显式 `cols` 口径（零 nnz 不再 panic，尾随空列保留）；证明后端不支持 `Array<T>` |
-| C2 转置维度对偶 | `src/contracts.mbt::transpose` | 输入为合法 CSR | `contract_rows(result) == contract_cols(m)`、`contract_cols(result) == contract_rows(m)`（显式维度对偶）、`contract_nnz(result) == nnz` | `unknown / runtime-only` | 调用 `@core.transpose` 后用 3 条 `contract_assert` 检查；已对齐显式 `rows`/`cols` 维度（零 nnz / 尾部空行不再 panic，尾随空列保留）；证明后端不支持 `Array<T>` |
-| C3 重排序置换正确性 | `src/contracts.mbt::permute` | `perm.length() == rows` 且 `is_permutation(perm)` | 行数、列数保持；归一化后 `contract_nnz(result) <= nnz`（去重/合并/去零可使 nnz 减少） | `unknown / runtime-only` | 前置条件与后置条件均为 `contract_assert`；已对齐 `@core.apply_ordering` 归一化 nnz 语义（见下）；图排列不变量未自动证明 |
-| C4 RCM 带宽不增 | `src/contracts.mbt::rcm` | 输入矩阵对称（`@algebra.is_symmetric`，失败时 panic） | 返回值为排列，且 `bandwidth(permute(m, result)) <= bandwidth(m)` | `unknown / runtime-only` | 运行时断言覆盖完整后置条件；内部调用 `permute`，继承 C3 归一化 nnz 语义（`<= 输入 nnz`）；需 `Array` 级图不变量证明 |
-| C5 对称诊断无假阳性 | `src/contracts.mbt::is_symmetric` | 无 | 返回 `true` 时按 `@algebra.is_symmetric` 相同的全局容差口径（全矩阵最大存储幅值 `* 1e-12`）对存储项逐项复核镜像值 | `unknown / runtime-only` | 返回 `true` 后使用全局容差逐存储项运行时复核；已对齐 `@algebra.is_symmetric` 容差口径，诊断返回 `true` 时不再 panic；诊断数值策略未改变；尚未对生产存储或浮点容差语义自动证明 |
-| C6 PCG 前置/后置条件 | `src/contracts.mbt::pcg` | SPD、`b.length() == a.rows`、`x0.length() == a.rows`、对角正性、`spmv` 可用 | 成功返回 `Ok` 时 `iterations <= MAX_ITERATIONS` 且 `residual_norm >= 0.0`；失败返回 `Err(String)` | `unknown / runtime-only` | 独立 PCG 实现（A-02：固定对角逆预条件、Jacobi-only，未接入自定义预条件器）；维度/SPD/对角/`spmv`/方向/迭代上限失败返回 `Err`，成功返回路径执行 2 条 `contract_assert`；浮点迭代语义超出证明后端模型 |
+| C1 格式转换保真 | `src/contracts.mbt::csr_to_coo` | 输入为合法 CSR | 返回 `Ok(res)` 时 `res.rows == contract_rows(m)`、`res.cols == contract_cols(m)`（显式 `cols`，含尾随空列/0 列）、`nnz` 与坐标数组长度一致 | `unknown / runtime-only` | 返回 `Result[CooMatrix[Double], SparseError]`；畸形 CSR/后置条件失败返回 `Err(DimensionMismatch)`，不再 panic；已对齐显式 `cols` 口径（零 nnz、尾随空列保留）；证明后端不支持 `Array<T>` |
+| C2 转置维度对偶 | `src/contracts.mbt::transpose` | 输入为合法 CSR | 返回 `Ok(res)` 时 `contract_rows(res) == contract_cols(m)`、`contract_cols(res) == contract_rows(m)`（显式维度对偶）、`contract_nnz(res) == nnz` | `unknown / runtime-only` | 返回 `Result[SparseMatrix[Double], SparseError]`；畸形 CSR/后置条件失败返回 `Err(DimensionMismatch)`，不再 panic；已对齐显式 `rows`/`cols` 维度（尾随空行/空列保留）；证明后端不支持 `Array<T>` |
+| C3 重排序置换正确性 | `src/contracts.mbt::permute` | 结构合法方阵、`perm.length() == rows` 且 `is_permutation(perm)` | 行数、列数保持；归一化后 `contract_nnz(result) <= nnz`（去重/合并/去零可使 nnz 减少） | `unknown / runtime-only` | 返回 `Result[SparseMatrix[Double], SparseError]`；畸形/矩形/非法置换/后置失败返回 `Err(DimensionMismatch)`，不再 panic；已对齐 `@core.apply_ordering` 归一化 nnz 语义；图排列不变量未自动证明 |
+| C4 RCM 带宽不增 | `src/contracts.mbt::rcm` | 结构合法方阵且 `@algebra.is_symmetric` 为真 | 返回 `Ok(perm)` 时 `is_permutation(perm)` 且 `bandwidth(permute(m, perm)) <= bandwidth(m)` | `unknown / runtime-only` | 返回 `Result[Array[Int32], SparseError]`；畸形/矩形/非对称/后置失败返回 `Err(DimensionMismatch)`，不再 panic；内部调用 `permute`，继承 C3 归一化 nnz 语义；需 `Array` 级图不变量证明 |
+| C5 对称诊断无假阳性 | `src/contracts.mbt::is_symmetric` | 结构合法 CSR | 返回 `Ok(true)` 时按 `@algebra.is_symmetric` 相同的全局容差口径（全矩阵最大存储幅值 `* 1e-12`）对存储项逐项复核镜像值 | `unknown / runtime-only` | 返回 `Result[Bool, SparseError]`；畸形返回 `Err(DimensionMismatch)`，合法非对称返回 `Ok(false)`；诊断返回 `true` 后复核发现镜像不一致返回 `Err(NumericalBreakdown)`；诊断数值策略未改变；尚未对生产存储或浮点容差语义自动证明 |
+| C6 PCG 前置/后置条件 | `src/contracts.mbt::pcg` | 结构合法方阵、SPD、`b.length() == rows`、`x0.length() == rows`、对角正有限、矩阵/向量有限、`spmv` 可用 | 返回 `Ok(outcome)` 时 `iterations <= MAX_ITERATIONS` 且 `residual_norm >= 0.0`；失败返回 `Err(SparseError)` | `unknown / runtime-only` | 返回 `Result[PcgOutcome, SparseError]`；畸形/非方阵/长度不符 -> `DimensionMismatch`，非有限/非对称/非 SPD/非正对角/数值 breakdown/后置失败 -> `NumericalBreakdown`，达到迭代上限 -> `NotConverged`；独立 PCG 实现（A-02：Jacobi-only）；浮点迭代语义超出证明后端模型 |
 | P1 恒等排列证书 | `src/contracts_proof::proof_identity_permutation` | `0 <= n` | 返回长度 `n` 且包含 `0..n-1` 的排列（`proof_identity_permutation_post`） | `proven` | `FixedArray<Int32>` 独立模型；由 1 个 Why3/SMT 目标证明；不等于生产 `Array` CSR 已证明 |
 | P2 带宽非负证书 | `src/contracts_proof::proof_bandwidth_nonnegative` | 无 | `0 <= result` | `proven` | `FixedArray<Int32>` 独立模型；由 1 个 Why3/SMT 目标证明；非生产 `bandwidth` 函数证明 |
 | P3 恒等重排保值证书 | `src/contracts_proof::proof_apply_identity` | 无 | 返回数组长度和逐元素值与原数组一致（`proof_same_values`） | `proven` | `FixedArray<Int32>` 独立模型；由 1 个 Why3/SMT 目标证明；非生产 `permute` 证明 |
@@ -99,8 +102,8 @@ Z3PATH=/usr/bin/z3 moon prove src/contracts_proof
    `Array` 存储与动态显式维度的过程。
 3. **规范化语义已对齐但超出证明模型**：`apply_ordering` 会排序、合并重复列坐标并丢弃
    精确零；C3 / C4 运行时合约已按归一化后 `nnz <= 输入 nnz` 语义对齐并记录（不再断言
-   `nnz` 不变），但证明模型侧仍无法表达动态数组与归一化过程，不能把运行时断言当作
-   模型证明。
+   `nnz` 不变），但证明模型侧仍无法表达动态数组与归一化过程，不能把运行时 Result
+   合约校验当作模型证明。
 4. **浮点与图算法超出模型**：C5 的相对容差、C6 的 PCG 浮点迭代与收敛、C4 的 RCM
    图遍历均无法用 `Int32` / `FixedArray<Int32>` 模型表达。
 5. **只增加 `FixedArray` 辅助引理不能提升生产合约**：在独立模型上追加
@@ -126,7 +129,7 @@ Z3PATH=/usr/bin/z3 moon prove src/contracts_proof
    - `test/contracts_test.mbt` 已补充重复列坐标、显式零、合并抵消为零、`rcm` 继承语义与
      非法 perm 触发 `@core.apply_ordering` 空矩阵兼容路径的回归测试；`apply_ordering` /
      `rcm_ordering` 的归一化行为、空矩阵兼容策略和签名未改变，`permute` 对
-     `perm.length()` / `is_permutation` 的前置 `contract_assert` 也未放宽。
+     `perm.length()` / `is_permutation` 的前置校验保留并已改为返回 `Err(DimensionMismatch)`。
    - 该对齐仅为运行时断言与文档/测试同步，C3/C4 仍为 `unknown / runtime-only`，不代表
      生产 CSR 已被机器证明。
 
@@ -149,17 +152,31 @@ Z3PATH=/usr/bin/z3 moon prove src/contracts_proof
    - `test/contracts_test.mbt` 已补充零 nnz 方阵与尾部空行矩阵回归测试；
      `@core.transpose` 的公开签名不变，显式列数模型已落地（D-01）。
 
-4. **`contract_assert` 的 panic 语义与混合错误路径（仅文档/状态表对齐）**
-   - `contract_assert`（`src/contracts.mbt`）失败时打印 `contract violation: <message>`
-     后调用 `panic()`，不是可恢复的 `Result::Err`。C1–C5 断言及 C4 的对称性前置条件
-     失败都会 panic。
-   - C6 `pcg` 对维度不匹配、非 SPD、非正对角、`spmv` 失败、预条件残差或搜索方向非正、
-     迭代上限达到等情况返回 `Err(String)`；仅成功返回路径使用 2 条 `contract_assert`。
-     因此调用方无法把所有合约失败统一按 `Result` 处理。
-   - C4 内部调用 `permute`、C6 内部调用 `is_symmetric` / `is_positive_definite`，
-     这些嵌套调用也可能触发上述断言或 panic；本次仅记录，不改生产语义。
-   - A-03 Backlog：将 panic 统一改为 `Result` 会改变公开错误语义（breaking），需要
-     独立设计评估；本 Issue 不实现，仅明确文档与状态表口径。
+4. **A-03 统一契约错误模型（已实现：panic → Result）**
+   - 迁移前：`contract_assert`（`src/contracts.mbt`）失败时打印
+     `contract violation: <message>` 后调用 `panic()`；C1–C5 是 panic 型运行时断言，
+     C6 `pcg` 对可预期失败返回 `Err(String)`、仅成功路径使用 `contract_assert`，调用方
+     无法统一按 `Result` 处理。
+   - 迁移后：C1–C6 全部返回 `Result[..., @core.SparseError]`，`contract_assert` 已从
+     生产合约实现中移除；内部前置/后置契约校验失败也返回 `Err`，生产合约路径不再用
+     panic 做常规错误返回。复用既有 `SparseError` 变体，不改变其枚举语义。
+   - 错误映射：C1/C2 畸形 CSR 或后置条件失败 -> `DimensionMismatch`；C3 畸形/矩形/
+     非法置换（长度、重复、越界、负值）/后置条件失败 -> `DimensionMismatch`；C4 畸形/
+     矩形/非对称/后置条件失败 -> `DimensionMismatch`；C5 畸形 -> `DimensionMismatch`、
+     合法非对称 -> `Ok(false)`、诊断 `true` 后复核不一致 -> `NumericalBreakdown`；
+     C6 畸形/非方阵/向量长度不符 -> `DimensionMismatch`，非有限/非对称/非 SPD/非正对角/
+     `spmv` 失败/数值 breakdown/后置条件失败 -> `NumericalBreakdown`，达到
+     `MAX_ITERATIONS` -> `NotConverged`。
+   - 公开签名变更（`hp0200/moonbit-sparse-math/src` 包，非 `lib.mbt` 根门面）：
+     `csr_to_coo` / `transpose` / `permute` / `rcm` / `is_symmetric` 从直接返回值迁移为
+     `Result[..., SparseError]`；`pcg` 从 `Result[PcgOutcome, String]` 迁移为
+     `Result[PcgOutcome, SparseError]`。迁移方式：调用方显式 `match` / `unwrap()` 处理
+     `Result`，并将 `pcg` 的字符串错误匹配改为 `SparseError`。
+   - 不变项：合法输入的计算结果、`SparseError` 既有变体语义、无关算法、benchmark
+     输入、证明目标数与 CI 门槛均未改变；`bandwidth` 对畸形 CSR 返回 `0` 而不 panic。
+   - 回归测试：`test/contracts_test.mbt` 更新所有调用方并新增畸形 CSR、非法置换、
+     非对称/矩形/空矩阵、C6 维度/非有限/非 SPD 失败场景测试，全部断言不 panic 且返回
+     预期 `SparseError`。
 
 5. **C5 对称诊断的全局容差口径（已对齐）**
    - `@algebra.is_symmetric`（`src/algebra/diagnostics.mbt`）使用以全矩阵最大存储幅值为
@@ -197,7 +214,8 @@ Z3PATH=/usr/bin/z3 moon prove src/contracts_proof
   精度可能低于残差暗示；本次不新增任何误差保证 API，仅明确该近似精度边界。
 
 上述三项仅做文档与公开 API doc comment 对齐，不修改生产算法逻辑、默认路径、
-公开签名或测试期望；A-03、D-01~D-04、L-01~L-03、M-01 等其他 Backlog 项不在本次范围。
+公开签名或测试期望；A-03 已在后续变更中完成统一迁移，D-01~D-04、L-01~L-03、
+M-01 等其他 Backlog 项不在该历史对齐范围。
 
 ## 复现命令
 
@@ -219,8 +237,8 @@ job 在 Linux/Z3 环境持续校验；本次文档与状态同步不减少证明
 
 ## 范围声明
 
-本次变更对齐 C5 合约复核的全局容差口径、同步 A-03 panic/Err 混合语义文档与回归测试；
-D-01/D-04 落地 `SparseMatrix` / `BSRMatrix` / `SellMatrix` 显式 `cols` 模型并将
-`@core.spmv` 列数校验收口到显式列数；不修改 `@algebra.is_symmetric` 数值策略、
-`@core.apply_ordering` / `@core.rcm_ordering` 归一化行为、证明目标、CI 门槛、
-性能报告或工具链。
+本次 A-03 变更将 `src/contracts.mbt` 的 C1–C6 从 panic/`Err(String)` 统一迁移为
+`Result[..., @core.SparseError]`，同步 `src/contracts_proof` 说明、`docs/CONTRACTS.md`、
+`docsCONTRACTS.md`、`VERIFICATION.md`、`docs/API_CONVENTIONS.md` 与受影响测试；
+合法输入结果、`SparseError` 既有语义、无关算法、benchmark 输入、4 条证明目标与 CI
+门槛均未改变。P-01 全量生产代码形式化证明与 PR-17 最终收口不在本轮范围。
