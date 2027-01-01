@@ -18,6 +18,14 @@ pub fn[T : @core.Zero + Eq] banded_matrix(Int32, Int32, Int32, Int32, Array[Arra
 
 pub fn[T : @core.Zero + Eq] banded_matrix_checked(Int32, Int32, Int32, Int32, Array[Array[T]]) -> Result[@core.SparseMatrix[T], @core.SparseError]
 
+pub fn bicgstab_solve(@core.SparseMatrix[Double], Array[Double], Double, Int32) -> Result[Array[Double], @core.SparseError]
+
+pub fn bicgstab_solve_with_callback(@core.SparseMatrix[Double], Array[Double], Double, Int32, (@solvers.SolverIteration) -> Unit) -> Result[Array[Double], @core.SparseError]
+
+pub fn bicgstab_solve_with_iterations(@core.SparseMatrix[Double], Array[Double], Double, Int32) -> Result[(Array[Double], Int32), @core.SparseError]
+
+pub fn bicgstab_solve_with_report(@core.SparseMatrix[Double], Array[Double], Double, Int32) -> @solvers.IterativeSolverReport
+
 pub fn[T] block_diagonal(Array[@core.SparseMatrix[T]]) -> Result[(@core.SparseMatrix[T], Array[@core.BlockDiagonalEntry]), @core.SparseError]
 
 pub fn bsr_to_csr(@core.BSRMatrix) -> @core.SparseMatrix[Double]
@@ -27,6 +35,8 @@ pub fn bsr_to_csr_checked(@core.BSRMatrix) -> Result[@core.SparseMatrix[Double],
 pub fn build_elimination_tree(@core.SparseMatrix[Double]) -> Array[Int32]
 
 pub fn cg_solve(@core.SparseMatrix[Double], Array[Double], Double) -> Result[Array[Double], @core.SparseError]
+
+pub fn cholesky_ordering(@core.SparseMatrix[Double]) -> Result[@solvers.CholeskyOrderingInfo, @core.SparseError]
 
 pub fn cholesky_solve(@core.SparseMatrix[Double], Array[Double]) -> Result[Array[Double], @core.SparseError]
 
@@ -144,7 +154,7 @@ pub fn[T] normalize_column_order(@core.SparseMatrix[T]) -> Result[@core.SparseMa
 
 pub fn[T : Add + @core.Zero + Eq] normalize_sparse_matrix(@core.SparseMatrix[T]) -> Result[@core.SparseMatrix[T], @core.SparseError]
 
-pub fn numeric_cholesky(@core.SparseMatrix[Double]) -> Result[@core.SparseMatrix[Double], @core.SparseError]
+pub fn numeric_cholesky(@core.SparseMatrix[Double], ordered? : Bool, permutation? : Array[Int32]) -> Result[@core.SparseMatrix[Double], @core.SparseError]
 
 pub fn[T : Add + @core.Zero + @core.One + Eq] pattern_difference(@core.SparseMatrix[T], @core.SparseMatrix[T], Bool) -> Result[@core.SparseMatrix[T], @core.SparseError]
 
@@ -161,6 +171,12 @@ pub fn pcg_solve_typed(@core.SparseMatrix[Double], Array[Double], Double, Int32)
 pub fn pcg_solve_typed_with_callback(@core.SparseMatrix[Double], Array[Double], Double, Int32, (@solvers.SolverIteration) -> Unit) -> Result[Array[Double], @core.SparseError]
 
 pub fn pcg_solve_typed_with_preconditioner(@core.SparseMatrix[Double], Array[Double], Double, Int32, &@solvers.Preconditioner) -> Result[Array[Double], @core.SparseError]
+
+pub fn pcg_solve_typed_with_report(@core.SparseMatrix[Double], Array[Double], Double, Int32) -> @solvers.IterativeSolverReport
+
+pub fn[P : @solvers.Preconditioner + @solvers.PreconditionerInfo] pcg_solve_with_report(@core.SparseMatrix[Double], Array[Double], Double, Int32, P) -> @solvers.IterativeSolverReport
+
+pub fn[T : @solvers.PreconditionerInfo] preconditioner_name(T) -> String
 
 pub fn quick_solve(Array[Array[Double]], Array[Double]) -> Result[Array[Double], @core.SparseError]
 
@@ -214,7 +230,7 @@ pub fn[T] submatrix_by_indices(@core.SparseMatrix[T], Array[Int32], Array[Int32]
 
 pub fn[T] submatrix_by_indices_with_map(@core.SparseMatrix[T], Array[Int32], Array[Int32]) -> Result[@core.SparseSubmatrix[T], @core.SparseError]
 
-pub fn symbolic_cholesky(@core.SparseMatrix[Double]) -> Result[@core.SparseMatrix[Double], @core.SparseError]
+pub fn symbolic_cholesky(@core.SparseMatrix[Double], ordered? : Bool, permutation? : Array[Int32]) -> Result[@core.SparseMatrix[Double], @core.SparseError]
 
 pub fn[T] to_coo(@core.SparseMatrix[T]) -> @core.CooMatrix[T]
 
@@ -257,6 +273,8 @@ pub using @core {type BSRMatrix}
 
 pub using @core {type BlockDiagonalEntry}
 
+pub using @solvers {type CholeskyOrderingInfo}
+
 pub using @solvers {type CholeskySolver}
 
 pub using @core {type CooMatrix}
@@ -265,9 +283,13 @@ pub using @core {type CscMatrix}
 
 pub using @solvers {type GMRESSolver}
 
+pub using @solvers {type IC0Preconditioner}
+
 pub using @solvers {type ILU0Preconditioner}
 
 pub using @solvers {type IdentityPreconditioner}
+
+pub using @solvers {type IterativeSolverReport}
 
 pub using @solvers {type JacobiPreconditioner}
 
@@ -284,6 +306,8 @@ pub using @core {type MatrixSummary}
 pub using @solvers {type PCGSolver}
 
 pub using @algebra {type PositiveDefiniteStatus}
+
+pub using @solvers {type SSORPreconditioner}
 
 pub using @core {type SellMatrix}
 
@@ -302,5 +326,7 @@ pub using @core {type SparseSubmatrix}
 pub using @solvers {trait LinearSolver}
 
 pub using @solvers {trait Preconditioner}
+
+pub using @solvers {trait PreconditionerInfo}
 
 // Traits

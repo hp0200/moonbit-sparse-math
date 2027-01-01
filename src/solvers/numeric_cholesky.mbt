@@ -11,14 +11,14 @@ fn numeric_cholesky_is_finite(value : Double) -> Bool {
 /// right using previously computed rows. The function returns
 /// `NumericalBreakdown` before taking a square root of a non-positive pivot or
 /// propagating a non-finite intermediate value.
+/// `ordered = true` uses the deterministic minimum-degree ordering exposed by
+/// `cholesky_ordering`; explicit non-empty `permutation` takes precedence.
 pub fn numeric_cholesky(
   a : @core.SparseMatrix[Double],
+  ordered~ : Bool = false,
+  permutation~ : Array[Int32] = [],
 ) -> Result[@core.SparseMatrix[Double], @core.SparseError] {
-  let pattern = match symbolic_cholesky(a) {
-    Ok(value) => value
-    Err(error) => return Err(error)
-  }
-  numeric_cholesky_from_pattern(a, pattern)
+  numeric_cholesky_with_options(a, ordered, permutation)
 }
 
 ///|
