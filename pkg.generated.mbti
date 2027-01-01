@@ -10,7 +10,13 @@ import {
 // Values
 pub fn apply_ordering(@core.SparseMatrix[Double], Array[Int32]) -> @core.SparseMatrix[Double]
 
+pub fn approximate_minimum_degree_ordering(@core.SparseMatrix[Double]) -> Result[@core.MinimumDegreeOrdering, @core.SparseError]
+
 pub fn arnoldi_eigen(@core.SparseMatrix[Double], Int32, Int32, Double) -> Result[Array[@algebra.Complex], @core.SparseError]
+
+pub fn arnoldi_eigen_selected(@core.SparseMatrix[Double], Int32, Int32, Double, @solvers.EigenvalueTarget) -> Result[Array[@algebra.Complex], @core.SparseError]
+
+pub fn arnoldi_eigen_selected_with_residuals(@core.SparseMatrix[Double], Int32, Int32, Double, @solvers.EigenvalueTarget) -> Result[Array[@solvers.ArnoldiRitzValue], @core.SparseError]
 
 pub fn arnoldi_eigen_with_residuals(@core.SparseMatrix[Double], Int32, Int32, Double) -> Result[Array[@solvers.ArnoldiRitzValue], @core.SparseError]
 
@@ -72,6 +78,8 @@ pub fn[T : @core.Zero + Eq] diagonal_matrix_checked(Int32, Int32, Array[T]) -> R
 
 pub fn[T : @core.Zero + Eq] drop_exact_zeros(@core.SparseMatrix[T]) -> Result[@core.SparseMatrix[T], @core.SparseError]
 
+pub fn eigenpair_residual_norm(@core.SparseMatrix[Double], Double, Array[Double]) -> Result[Double, @core.SparseError]
+
 pub fn[T : @core.SparseField + Eq] elementwise_div(@core.SparseMatrix[T], @core.SparseMatrix[T]) -> Result[@core.SparseMatrix[T], @core.SparseError]
 
 pub fn[T : @core.Zero + Eq] empty_columns(@core.SparseMatrix[T]) -> Result[Array[Int32], @core.SparseError]
@@ -81,6 +89,10 @@ pub fn[T : @core.Zero + Eq] empty_rows(@core.SparseMatrix[T]) -> Result[Array[In
 pub fn estimate_condition_number(@core.SparseMatrix[Double]) -> Result[Double, String]
 
 pub fn estimate_conditioning(@core.SparseMatrix[Double]) -> String
+
+pub fn experimental_reordering_comparison(@core.SparseMatrix[Double]) -> Result[@solvers.ReorderingComparisonReport, @core.SparseError]
+
+pub fn fill_in_analysis(@core.SparseMatrix[Double], ordered? : Bool, permutation? : Array[Int32]) -> Result[@solvers.FillInAnalysis, @core.SparseError]
 
 pub fn[T : @core.SparseRing] from_coo(@core.CooMatrix[T]) -> @core.SparseMatrix[T]
 
@@ -99,6 +111,8 @@ pub fn[T : @core.Zero + Eq + @core.SparseMagnitude] from_index_fn_checked(Int32,
 pub fn gmres_solve(@core.SparseMatrix[Double], Array[Double], Int32, Double, Int32) -> Result[Array[Double], @core.SparseError]
 
 pub fn gmres_solve_with_callback(@core.SparseMatrix[Double], Array[Double], Int32, Double, Int32, (@solvers.SolverIteration) -> Unit) -> Result[Array[Double], @core.SparseError]
+
+pub fn graph_structure_stats(@core.SparseMatrix[Double]) -> Result[@algebra.GraphStructureStats, @core.SparseError]
 
 pub fn[T : @core.One] identity_matrix(Int32, Int32) -> @core.SparseMatrix[T]
 
@@ -121,6 +135,10 @@ pub fn is_symmetric(@core.SparseMatrix[Double]) -> Bool
 pub fn[T : @core.SparseRing + Eq] kronecker_product(@core.SparseMatrix[T], @core.SparseMatrix[T]) -> Result[@core.SparseMatrix[T], @core.SparseError]
 
 pub fn lanczos_eigen(@core.SparseMatrix[Double], Int32, Int32, Double) -> Result[Array[(Double, Array[Double])], @core.SparseError]
+
+pub fn lanczos_eigen_selected(@core.SparseMatrix[Double], Int32, Int32, Double, @solvers.EigenvalueTarget) -> Result[Array[@solvers.LanczosEigenpair], @core.SparseError]
+
+pub fn lanczos_eigen_selected_with_options(@core.SparseMatrix[Double], Int32, Int32, Double, @solvers.EigenvalueTarget, @solvers.LanczosOptions) -> Result[Array[@solvers.LanczosEigenpair], @core.SparseError]
 
 pub fn lanczos_eigen_with_options(@core.SparseMatrix[Double], Int32, Int32, Double, @solvers.LanczosOptions) -> Result[Array[@solvers.LanczosEigenpair], @core.SparseError]
 
@@ -150,11 +168,15 @@ pub fn[T : @core.Zero + Eq] max_row_nnz(@core.SparseMatrix[T]) -> Result[Int32, 
 
 pub fn[T : Add] merge_duplicate_coordinates(@core.SparseMatrix[T]) -> Result[@core.SparseMatrix[T], @core.SparseError]
 
+pub fn minimum_degree_ordering(@core.SparseMatrix[Double]) -> Result[@core.MinimumDegreeOrdering, @core.SparseError]
+
 pub fn[T] normalize_column_order(@core.SparseMatrix[T]) -> Result[@core.SparseMatrix[T], @core.SparseError]
 
 pub fn[T : Add + @core.Zero + Eq] normalize_sparse_matrix(@core.SparseMatrix[T]) -> Result[@core.SparseMatrix[T], @core.SparseError]
 
 pub fn numeric_cholesky(@core.SparseMatrix[Double], ordered? : Bool, permutation? : Array[Int32]) -> Result[@core.SparseMatrix[Double], @core.SparseError]
+
+pub fn numerical_health_report(@core.SparseMatrix[Double]) -> Result[@solvers.NumericalHealthReport, @core.SparseError]
 
 pub fn[T : Add + @core.Zero + @core.One + Eq] pattern_difference(@core.SparseMatrix[T], @core.SparseMatrix[T], Bool) -> Result[@core.SparseMatrix[T], @core.SparseError]
 
@@ -196,6 +218,10 @@ pub fn[T : @core.Zero + Eq] row_nnz(@core.SparseMatrix[T]) -> Result[Array[Int32
 
 pub fn run_sir_web_zero_copy() -> (Int32, Int32)
 
+pub fn select_arnoldi_ritz_values(Array[@solvers.ArnoldiRitzValue], Int32, @solvers.EigenvalueTarget) -> Result[Array[@solvers.ArnoldiRitzValue], @core.SparseError]
+
+pub fn select_lanczos_eigenpairs(Array[@solvers.LanczosEigenpair], Int32, @solvers.EigenvalueTarget) -> Result[Array[@solvers.LanczosEigenpair], @core.SparseError]
+
 pub fn sell_to_csr(@core.SellMatrix) -> @core.SparseMatrix[Double]
 
 pub fn sell_to_csr_checked(@core.SellMatrix) -> Result[@core.SparseMatrix[Double], @core.SparseError]
@@ -229,6 +255,10 @@ pub fn structural_rank_checked(@core.SparseMatrix[Double]) -> Result[Int32, @cor
 pub fn[T] submatrix_by_indices(@core.SparseMatrix[T], Array[Int32], Array[Int32]) -> Result[@core.SparseMatrix[T], @core.SparseError]
 
 pub fn[T] submatrix_by_indices_with_map(@core.SparseMatrix[T], Array[Int32], Array[Int32]) -> Result[@core.SparseSubmatrix[T], @core.SparseError]
+
+pub fn summarize_arnoldi_residuals(Array[@solvers.ArnoldiRitzValue]) -> @solvers.EigenResidualSummary
+
+pub fn summarize_lanczos_residuals(Array[@solvers.LanczosEigenpair]) -> @solvers.EigenResidualSummary
 
 pub fn symbolic_cholesky(@core.SparseMatrix[Double], ordered? : Bool, permutation? : Array[Int32]) -> Result[@core.SparseMatrix[Double], @core.SparseError]
 
@@ -281,7 +311,15 @@ pub using @core {type CooMatrix}
 
 pub using @core {type CscMatrix}
 
+pub using @solvers {type EigenResidualSummary}
+
+pub using @solvers {type EigenvalueTarget}
+
+pub using @solvers {type FillInAnalysis}
+
 pub using @solvers {type GMRESSolver}
+
+pub using @algebra {type GraphStructureStats}
 
 pub using @solvers {type IC0Preconditioner}
 
@@ -303,9 +341,17 @@ pub using @solvers {type LanczosOptions}
 
 pub using @core {type MatrixSummary}
 
+pub using @core {type MinimumDegreeOrdering}
+
+pub using @solvers {type NumericalHealthReport}
+
 pub using @solvers {type PCGSolver}
 
 pub using @algebra {type PositiveDefiniteStatus}
+
+pub using @solvers {type ReorderingCandidateReport}
+
+pub using @solvers {type ReorderingComparisonReport}
 
 pub using @solvers {type SSORPreconditioner}
 
