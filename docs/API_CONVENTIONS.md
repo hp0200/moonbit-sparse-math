@@ -8,7 +8,8 @@
 
 | 范围 | 代表符号（非穷举） |
 | :--- | :--- |
-| 核心存储与转换 | `SparseMatrix`、`CooMatrix`、`CscMatrix`、`BSRMatrix`、`SellMatrix`、`SparseError`、`from_dense` / `from_dense_checked`、`from_coo` / `from_coo_checked`、`from_csr_checked`、`to_coo` / `to_coo_checked`、`to_dense` / `to_dense_checked`、`transpose` / `transpose_checked`、`csr_to_sell` / `csr_to_sell_checked`、`csr_to_csc` / `csr_to_csc_checked`、`csc_to_csr` / `csc_to_csr_checked`、`csc_to_coo` / `csc_to_coo_checked`、`coo_to_csc` / `coo_to_csc_checked`、`csr_to_bsr` / `csr_to_bsr_checked`、`bsr_to_csr` / `bsr_to_csr_checked`、`cols`、`read_mtx`、`write_mtx`、`read_csv_matrix`、`write_csv_matrix` |
+| 核心存储与转换 | `SparseMatrix`、`CooMatrix`、`CscMatrix`、`BSRMatrix`、`SellMatrix`、`SparseError`、`from_dense` / `from_dense_checked`、`from_coo` / `from_coo_checked`、`from_csr_checked`、`to_coo` / `to_coo_checked`、`to_dense` / `to_dense_checked`、`transpose` / `transpose_checked`、`csr_to_sell` / `csr_to_sell_checked`、`sell_to_csr` / `sell_to_csr_checked`、`csr_to_csc` / `csr_to_csc_checked`、`csc_to_csr` / `csc_to_csr_checked`、`csc_to_coo` / `csc_to_coo_checked`、`coo_to_csc` / `coo_to_csc_checked`、`csr_to_bsr` / `csr_to_bsr_checked`、`bsr_to_csr` / `bsr_to_csr_checked`、`cols`、`read_mtx`、`write_mtx`、`read_csv_matrix`、`write_csv_matrix` |
+| F1 构造、范数与基础工具 | `identity_matrix` / `identity_matrix_checked`、`diagonal_matrix` / `diagonal_matrix_checked`、`banded_matrix` / `banded_matrix_checked`、`from_index_fn` / `from_index_fn_checked`、`random_sparse_matrix`、`random_sparse_matrix_with_density`、`matrix_frobenius_norm`、`matrix_infinity_norm`、`matrix_max_abs_element`、`vector_l1_norm`、`vector_l2_norm`、`vector_infinity_norm`、`remove_below_threshold`、`drop_exact_zeros`、`merge_duplicate_coordinates`、`normalize_column_order`、`normalize_sparse_matrix`、`is_columns_sorted`、`pattern_union`、`pattern_intersection`、`pattern_difference`、`matrix_dimensions`、`matrix_nnz`、`matrix_density`、`matrix_sparsity`、`row_nnz`、`max_row_nnz`、`empty_rows`、`empty_columns`、`matrix_summary`、`MatrixSummary` |
 | 稀疏算子与 SpMV | `matmul`、`spmv`、`spmv_simd`、`spmv_sell_scalar`、`spmv_sell_simd` |
 | 求解器 | `cg_solve`、`pcg_solve`、`pcg_solve_typed`、`pcg_solve_typed_with_callback`、`pcg_solve_typed_with_preconditioner`、`pcg_solve_preconditioned_with_iterations`、`gmres_solve`、`gmres_solve_with_callback`、`quick_solve`、`solve`、`SolverConfig`、`SolverReport`、`SolverIteration`、`LinearSolver`、`Preconditioner`、稀疏直接法与特征值接口、结构秩接口 |
 | 诊断与排序 | `apply_ordering`、`rcm_ordering`、`estimate_condition_number`、`estimate_conditioning`、`is_diagonally_dominant`、`is_positive_definite` / `is_positive_definite_checked`、`PositiveDefiniteStatus`、`is_symmetric`、`to_csc` / `to_csc_checked` |
@@ -17,7 +18,7 @@
 核对边界：
 
 - 低层结构校验辅助函数 `csr_structure_valid` 未在根门面重导出，仍由 `src/core` 使用/公开；需要直接验证存储结构的调用方应从 `src/core` 导入。
-- 本地算术 trait（`Zero`、`One`、`Inverse`、`SparseSemiring`、`SparseRing`、`SparseField`，定义于 `src/core/arithmetic.mbt`）及 `Complex` 类型（定义于 `src/algebra/complex.mbt`）未列入根门面当前重导出列表；需要使用这些底层类型或为自定义标量实现 trait 的代码应从对应子包导入。这是当前导出边界，本次未擅自改动 `lib.mbt`；若需要根门面统一暴露，建议另开 API 兼容性 Issue 评估。
+- 本地算术 trait（`Zero`、`One`、`Inverse`、`SparseSemiring`、`SparseRing`、`SparseField`、`SparseMagnitude`，定义于 `src/core/arithmetic.mbt`）及 `Complex` 类型（定义于 `src/algebra/complex.mbt`）未列入根门面当前重导出列表；需要使用这些底层类型或为自定义标量实现 trait 的代码应从对应子包导入。这是当前导出边界，本次未擅自改动 `lib.mbt` 的 trait 导出；若需要根门面统一暴露，建议另开 API 兼容性 Issue 评估。
 - `src/wasm` 的零拷贝导出仅在 `wasm` / `wasm-gc` 目标通过 `#cfg` 暴露；Native/JS 目标不承诺这些符号。
 
 ## checked / unchecked 命名与边界
@@ -52,3 +53,12 @@
 - FFI 示例已对齐当前 API：Native/Wasm 导出使用当前 rc3 `#export_name`；PCG 示例改用 `pcg_solve_typed` 并映射 `SparseError`；Wasm 路径已在当前工具链复测，Native 路径的构建与 DLL 链接前提已明确记录。
 - 根门面未重导出 `csr_structure_valid`、算术 trait 与 `Complex` 的现状已记录为导出边界，不在本次擅自扩展公开 API。
 - README 中已移除对已删除外部泛型生态的当前能力描述，改为本地算术层与当前 rc3 工具链说明；最小示例只依赖根门面 `lib.mbt`。
+
+## F1 构造函数、格式闭环与基础数值工具约定
+
+本次 F1 新增能力均基于显式 `cols` 模型，并已从根门面 `lib.mbt` 重导出：
+
+- **构造器（F1-1/F1-2）**：`identity_matrix`、`diagonal_matrix`、`banded_matrix`、`from_index_fn` 提供 unchecked 版本（非法输入返回空矩阵，不 panic）及对应 `*_checked` 版本（返回 `Result[SparseMatrix[T], SparseError]`）。维度非法返回 `DimensionMismatch`；阈值/非有限生成值返回 `NumericalBreakdown`。`banded_matrix` 按偏移 `-lower_bandwidth..=upper_bandwidth` 接收对角数组并保留矩形、0 列与尾随空列。`random_sparse_matrix(rows, cols, nnz, seed)` 按种子确定性生成恰好 `nnz` 个互异坐标及非零整数值（转换为 `Double`），`random_sparse_matrix_with_density` 按 `round(density * rows * cols)`（half up）计算目标 `nnz`；非法密度返回 `NumericalBreakdown`，非法尺寸/容量返回 `DimensionMismatch`。
+- **格式转换闭环（F1-3）**：既有 CSR/CSC/COO/BSR/SELL 双向转换均已保留显式 `cols`，并补齐 `sell_to_csr` / `sell_to_csr_checked`，使 CSR→SELL→CSR 往返成立；CSR/CSC/COO/BSR 通过 CSR 中心节点构成闭环。`sell_to_csr_checked` 校验 `sigma > 0`、行/块元数据、置换一致性、切片偏移、行长度与列边界，畸形输入返回 `DimensionMismatch`，unchecked 入口返回空 CSR 而不 panic。
+- **范数与阈值（F1-4/F1-5）**：新增 `SparseMagnitude` 本地标量 trait（`magnitude(Self) -> Double`，覆盖本地整数/无符号整数/浮点/`BigInt` 及 `Complex`），范数、阈值过滤及 `from_index_fn` 以它作为泛型约束。矩阵/向量范数返回 `Result[Double, SparseError]`：畸形 CSR 返回 `DimensionMismatch`，`NaN`/`Inf` 或中间溢出返回 `NumericalBreakdown`；空矩阵、0 列矩阵范数为 `0.0`。`remove_below_threshold` 删除 `|value| < threshold` 的存储项（阈值须有限且非负），保留未涉及项顺序；`drop_exact_zeros`、`merge_duplicate_coordinates`、`normalize_column_order`、`normalize_sparse_matrix`、`is_columns_sorted` 全部保留显式 `cols` 与行数，畸形 CSR 返回 `DimensionMismatch`。
+- **模式集合与摘要（F1-6/F1-7）**：`pattern_union` / `pattern_intersection` / `pattern_difference(a, b, keep_values)` 先对输入做规范化（排序、合并重复坐标、剔除精确零），再按非零位置做集合运算；`keep_values = true` 时保留左操作数值（union 的右侧独有位置保留右值），`false` 时写入 `One::one()`。维度不匹配（含显式 `cols`）或畸形 CSR 返回 `DimensionMismatch`。`matrix_dimensions`、`matrix_nnz`、`matrix_density`、`matrix_sparsity`、`row_nnz`、`max_row_nnz`、`empty_rows`、`empty_columns`、`matrix_summary`/`MatrixSummary` 的非零计数排除存储中的精确零但不去重；`empty_columns` 基于显式 `cols` 枚举 `0..<cols`（含尾随空列）；行列数为 0 时密度为 `0.0`、稀疏度为 `1.0`。

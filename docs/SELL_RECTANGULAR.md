@@ -22,7 +22,18 @@
 - 行数取自 `csr.row_ptr.length() - 1`，列数显式取自 `csr.cols`，列索引原样保留，因此 `rows > cols` 与 `rows < cols` 都可转换。
 - 转换按行非零数降序稳定排序（长度相同保持原始行号升序），每 `sigma` 行组成一块，不足 `sigma` 行或行长不足块最大切片长度时用 `0.0` / 列 `0` 补齐。
 - `sigma <= 0` 或 CSR 结构非法时：`csr_to_sell` 返回行为空的退化 `SellMatrix`；`csr_to_sell_checked` 返回 `Err(DimensionMismatch)`。合法输入的 checked 结果与 unchecked 完全一致。
-- 根包 `lib.mbt` 已重导出 `SellMatrix`、`csr_to_sell`、`csr_to_sell_checked`、`spmv_sell_scalar` 与 `spmv_sell_simd`，无需新增导入别名。
+- 根包 `lib.mbt` 已重导出 `SellMatrix`、`csr_to_sell`、`csr_to_sell_checked`、`sell_to_csr`、`sell_to_csr_checked`、`spmv_sell_scalar` 与 `spmv_sell_simd`，无需新增导入别名。
+
+## SELL 反向转换回 CSR
+
+`sell_to_csr(sell)` 与 `sell_to_csr_checked(sell)` 将 SELL 布局还原为原始行序的 CSR：
+
+- 按 `inverse_permutation` 恢复每个原始行的位置，按 `row_lengths` 跳过块 padding 条目，因此数值、列索引顺序、重复/显式零存储语义均与 `csr_to_sell` 的输入保持往返一致。
+- 输出 CSR 的 `row_ptr` 长度覆盖 `sell.rows`（包括尾随空行），`cols` 直接复制 `sell.cols`，保留矩形形状、尾随空列、全零列、0 列矩阵与空矩阵。
+- `sell_to_csr_checked` 校验 `sigma > 0`、`rows/cols >= 0`、行元数据长度、`ceil(rows / sigma)` 块数、`slice_offsets` 单调且与 `slice_length * sigma` 一致、置换/逆置换一致性、`row_lengths` 不超过切片长度，以及所有实际输出列索引位于 `0..<cols`；非法布局返回 `Err(DimensionMismatch)`。
+- 未校验的 `sell_to_csr` 遇到非法布局返回空 CSR（`row_ptr == [0]`、`cols == 0`），不 panic；合法输入与 checked 结果一致。
+
+CSR / CSC / COO / BSR / SELL 由此通过 CSR 中心节点构成转换闭环，各格式往返均保留显式 `cols` 与矩形/尾随空列/零列形状。
 
 ## 标量 / SIMD SpMV 的输入长度契约
 
@@ -88,3 +99,4 @@ match csr_to_sell_checked(csr, 2) {
 - 含空行的矩形矩阵按行长度排序后，空行排在末尾并以 `row_lengths == 0` 跳过，输出仍恢复原始行序。
 - 显式存储的 `0.0` 会按普通非零槽位保留并参与转换布局；SpMV 结果与 CSR 等价。
 - 输入 `x` 的长度必须等于 `sell.cols`；方阵与矩形矩阵均按同一显式列数契约校验，不再使用 `x.length() == rows` 兼容分支。
+- 反向转换 `sell_to_csr` / `sell_to_csr_checked` 保留 `sell.cols` 与 `sell.rows`，可与其它 CSR 转换 checked 入口组成往返测试。

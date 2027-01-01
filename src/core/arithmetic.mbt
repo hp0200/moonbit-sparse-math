@@ -189,3 +189,59 @@ pub impl SparseRing for Float
 
 ///|
 pub impl SparseField for Float
+
+///|
+/// Scalar magnitude used by generic norm, threshold, and constructor tools.
+///
+/// The scalar types supported by the local arithmetic layer implement this
+/// trait so generic tools can compare absolute magnitudes without requiring
+/// external trait packages. A non-finite scalar normally maps to a non-finite
+/// magnitude, which checked tools report as `NumericalBreakdown`.
+pub(open) trait SparseMagnitude {
+  fn magnitude(Self) -> Double
+}
+
+///|
+pub impl SparseMagnitude for Int16 with fn magnitude(a) -> Double {
+  a.to_double().abs()
+}
+
+///|
+pub impl SparseMagnitude for Int32 with fn magnitude(a) -> Double {
+  a.to_double().abs()
+}
+
+///|
+pub impl SparseMagnitude for Int64 with fn magnitude(a) -> Double {
+  a.to_double().abs()
+}
+
+///|
+pub impl SparseMagnitude for BigInt with fn magnitude(a) -> Double {
+  a.abs().to_double()
+}
+
+///|
+pub impl SparseMagnitude for UInt16 with fn magnitude(a) -> Double {
+  a.to_double().abs()
+}
+
+///|
+pub impl SparseMagnitude for UInt32 with fn magnitude(a) -> Double {
+  a.to_double().abs()
+}
+
+///|
+pub impl SparseMagnitude for UInt64 with fn magnitude(a) -> Double {
+  a.to_double().abs()
+}
+
+///|
+pub impl SparseMagnitude for Double with fn magnitude(a) -> Double {
+  a.abs()
+}
+
+///|
+pub impl SparseMagnitude for Float with fn magnitude(a) -> Double {
+  a.to_double().abs()
+}
