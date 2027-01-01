@@ -9,6 +9,10 @@ import {
 // Values
 pub fn apply_ordering(SparseMatrix[Double], Array[Int32]) -> SparseMatrix[Double]
 
+pub fn[T : Zero + Eq] banded_matrix(Int32, Int32, Int32, Int32, Array[Array[T]]) -> SparseMatrix[T]
+
+pub fn[T : Zero + Eq] banded_matrix_checked(Int32, Int32, Int32, Int32, Array[Array[T]]) -> Result[SparseMatrix[T], SparseError]
+
 pub fn bsr_to_csr(BSRMatrix) -> SparseMatrix[Double]
 
 pub fn bsr_to_csr_checked(BSRMatrix) -> Result[SparseMatrix[Double], SparseError]
@@ -41,6 +45,16 @@ pub fn csr_to_sell(SparseMatrix[Double], Int32) -> SellMatrix
 
 pub fn csr_to_sell_checked(SparseMatrix[Double], Int32) -> Result[SellMatrix, SparseError]
 
+pub fn[T : Zero + Eq] diagonal_matrix(Int32, Int32, Array[T]) -> SparseMatrix[T]
+
+pub fn[T : Zero + Eq] diagonal_matrix_checked(Int32, Int32, Array[T]) -> Result[SparseMatrix[T], SparseError]
+
+pub fn[T : Zero + Eq] drop_exact_zeros(SparseMatrix[T]) -> Result[SparseMatrix[T], SparseError]
+
+pub fn[T : Zero + Eq] empty_columns(SparseMatrix[T]) -> Result[Array[Int32], SparseError]
+
+pub fn[T : Zero + Eq] empty_rows(SparseMatrix[T]) -> Result[Array[Int32], SparseError]
+
 pub fn from_adjacency_list(Array[Array[Int32]]) -> Result[SparseMatrix[Double], String]
 
 pub fn[T : SparseRing] from_coo(CooMatrix[T]) -> SparseMatrix[T]
@@ -53,11 +67,63 @@ pub fn[T : Eq] from_dense(Array[Array[T]], T) -> SparseMatrix[T]
 
 pub fn[T : Eq] from_dense_checked(Array[Array[T]], T) -> Result[SparseMatrix[T], SparseError]
 
+pub fn[T : Zero + Eq + SparseMagnitude] from_index_fn(Int32, Int32, Double, (Int32, Int32) -> T) -> SparseMatrix[T]
+
+pub fn[T : Zero + Eq + SparseMagnitude] from_index_fn_checked(Int32, Int32, Double, (Int32, Int32) -> T) -> Result[SparseMatrix[T], SparseError]
+
+pub fn[T : One] identity_matrix(Int32, Int32) -> SparseMatrix[T]
+
+pub fn[T : One] identity_matrix_checked(Int32, Int32) -> Result[SparseMatrix[T], SparseError]
+
+pub fn[T] is_columns_sorted(SparseMatrix[T]) -> Result[Bool, SparseError]
+
+pub fn[T : Zero + Eq] matrix_density(SparseMatrix[T]) -> Result[Double, SparseError]
+
+pub fn[T] matrix_dimensions(SparseMatrix[T]) -> Result[(Int32, Int32), SparseError]
+
+pub fn[T : SparseMagnitude] matrix_frobenius_norm(SparseMatrix[T]) -> Result[Double, SparseError]
+
+pub fn[T : SparseMagnitude] matrix_infinity_norm(SparseMatrix[T]) -> Result[Double, SparseError]
+
+pub fn[T : SparseMagnitude] matrix_max_abs_element(SparseMatrix[T]) -> Result[Double, SparseError]
+
+pub fn[T : Zero + Eq] matrix_nnz(SparseMatrix[T]) -> Result[Int32, SparseError]
+
+pub fn[T : Zero + Eq] matrix_sparsity(SparseMatrix[T]) -> Result[Double, SparseError]
+
+pub fn[T : Zero + Eq] matrix_summary(SparseMatrix[T]) -> Result[MatrixSummary, SparseError]
+
+pub fn[T : Zero + Eq] max_row_nnz(SparseMatrix[T]) -> Result[Int32, SparseError]
+
+pub fn[T : Add] merge_duplicate_coordinates(SparseMatrix[T]) -> Result[SparseMatrix[T], SparseError]
+
+pub fn[T] normalize_column_order(SparseMatrix[T]) -> Result[SparseMatrix[T], SparseError]
+
+pub fn[T : Add + Zero + Eq] normalize_sparse_matrix(SparseMatrix[T]) -> Result[SparseMatrix[T], SparseError]
+
+pub fn[T : Add + Zero + One + Eq] pattern_difference(SparseMatrix[T], SparseMatrix[T], Bool) -> Result[SparseMatrix[T], SparseError]
+
+pub fn[T : Add + Zero + One + Eq] pattern_intersection(SparseMatrix[T], SparseMatrix[T], Bool) -> Result[SparseMatrix[T], SparseError]
+
+pub fn[T : Add + Zero + One + Eq] pattern_union(SparseMatrix[T], SparseMatrix[T], Bool) -> Result[SparseMatrix[T], SparseError]
+
+pub fn random_sparse_matrix(Int32, Int32, Int32, Int64) -> Result[SparseMatrix[Double], SparseError]
+
+pub fn random_sparse_matrix_with_density(Int32, Int32, Double, Int64) -> Result[SparseMatrix[Double], SparseError]
+
 pub fn rcm_ordering(SparseMatrix[Double]) -> Array[Int32]
 
 pub fn read_csv_matrix(String) -> Result[SparseMatrix[Double], SparseError]
 
 pub fn read_mtx(String) -> Result[SparseMatrix[Double], String]
+
+pub fn[T : SparseMagnitude] remove_below_threshold(SparseMatrix[T], Double) -> Result[SparseMatrix[T], SparseError]
+
+pub fn[T : Zero + Eq] row_nnz(SparseMatrix[T]) -> Result[Array[Int32], SparseError]
+
+pub fn sell_to_csr(SellMatrix) -> SparseMatrix[Double]
+
+pub fn sell_to_csr_checked(SellMatrix) -> Result[SparseMatrix[Double], SparseError]
 
 pub fn[T : SparseRing] spmv(SparseMatrix[T], Array[T]) -> Result[Array[T], SparseError]
 
@@ -82,6 +148,12 @@ pub fn[T] to_dense_checked(SparseMatrix[T], T) -> Result[Array[Array[T]], Sparse
 pub fn[T : SparseRing] transpose(SparseMatrix[T]) -> SparseMatrix[T]
 
 pub fn[T : SparseRing] transpose_checked(SparseMatrix[T]) -> Result[SparseMatrix[T], SparseError]
+
+pub fn[T : SparseMagnitude] vector_infinity_norm(Array[T]) -> Result[Double, SparseError]
+
+pub fn[T : SparseMagnitude] vector_l1_norm(Array[T]) -> Result[Double, SparseError]
+
+pub fn[T : SparseMagnitude] vector_l2_norm(Array[T]) -> Result[Double, SparseError]
 
 pub fn write_csv_matrix(SparseMatrix[Double], String) -> Result[Unit, SparseError]
 
@@ -112,6 +184,18 @@ pub(all) struct CscMatrix[T] {
   col_ptr : Array[Int32]
   rows : Int32
   cols : Int32
+}
+
+pub(all) struct MatrixSummary {
+  rows : Int32
+  cols : Int32
+  nnz : Int32
+  density : Double
+  sparsity : Double
+  row_nnz : Array[Int32]
+  max_row_nnz : Int32
+  empty_rows : Array[Int32]
+  empty_columns : Array[Int32]
 }
 
 pub(all) struct SellMatrix {
@@ -171,6 +255,19 @@ pub(open) trait SparseField : SparseRing + Inverse + Div {
 }
 pub impl SparseField for Float
 pub impl SparseField for Double
+
+pub(open) trait SparseMagnitude {
+  fn magnitude(Self) -> Double
+}
+pub impl SparseMagnitude for Int32
+pub impl SparseMagnitude for Int16
+pub impl SparseMagnitude for Int64
+pub impl SparseMagnitude for UInt32
+pub impl SparseMagnitude for UInt16
+pub impl SparseMagnitude for UInt64
+pub impl SparseMagnitude for Float
+pub impl SparseMagnitude for Double
+pub impl SparseMagnitude for @bigint.BigInt
 
 pub(open) trait SparseRing : SparseSemiring + Sub + Neg {
 }

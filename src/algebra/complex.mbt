@@ -99,3 +99,8 @@ pub impl @core.SparseRing for Complex
 
 ///|
 pub impl @core.SparseField for Complex
+
+///|
+pub impl @core.SparseMagnitude for Complex with fn magnitude(self) -> Double {
+  (self.real * self.real + self.imag * self.imag).sqrt()
+}

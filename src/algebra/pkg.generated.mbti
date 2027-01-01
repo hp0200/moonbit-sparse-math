@@ -48,6 +48,7 @@ pub fn Complex::zero() -> Self
 pub impl @core.Inverse for Complex
 pub impl @core.One for Complex
 pub impl @core.SparseField for Complex
+pub impl @core.SparseMagnitude for Complex
 pub impl @core.SparseRing for Complex
 pub impl @core.SparseSemiring for Complex
 pub impl @core.Zero for Complex

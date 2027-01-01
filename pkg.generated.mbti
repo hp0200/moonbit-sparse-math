@@ -14,6 +14,10 @@ pub fn arnoldi_eigen(@core.SparseMatrix[Double], Int32, Int32, Double) -> Result
 
 pub fn arnoldi_eigen_with_residuals(@core.SparseMatrix[Double], Int32, Int32, Double) -> Result[Array[@solvers.ArnoldiRitzValue], @core.SparseError]
 
+pub fn[T : @core.Zero + Eq] banded_matrix(Int32, Int32, Int32, Int32, Array[Array[T]]) -> @core.SparseMatrix[T]
+
+pub fn[T : @core.Zero + Eq] banded_matrix_checked(Int32, Int32, Int32, Int32, Array[Array[T]]) -> Result[@core.SparseMatrix[T], @core.SparseError]
+
 pub fn bsr_to_csr(@core.BSRMatrix) -> @core.SparseMatrix[Double]
 
 pub fn bsr_to_csr_checked(@core.BSRMatrix) -> Result[@core.SparseMatrix[Double], @core.SparseError]
@@ -50,6 +54,16 @@ pub fn csr_to_sell(@core.SparseMatrix[Double], Int32) -> @core.SellMatrix
 
 pub fn csr_to_sell_checked(@core.SparseMatrix[Double], Int32) -> Result[@core.SellMatrix, @core.SparseError]
 
+pub fn[T : @core.Zero + Eq] diagonal_matrix(Int32, Int32, Array[T]) -> @core.SparseMatrix[T]
+
+pub fn[T : @core.Zero + Eq] diagonal_matrix_checked(Int32, Int32, Array[T]) -> Result[@core.SparseMatrix[T], @core.SparseError]
+
+pub fn[T : @core.Zero + Eq] drop_exact_zeros(@core.SparseMatrix[T]) -> Result[@core.SparseMatrix[T], @core.SparseError]
+
+pub fn[T : @core.Zero + Eq] empty_columns(@core.SparseMatrix[T]) -> Result[Array[Int32], @core.SparseError]
+
+pub fn[T : @core.Zero + Eq] empty_rows(@core.SparseMatrix[T]) -> Result[Array[Int32], @core.SparseError]
+
 pub fn estimate_condition_number(@core.SparseMatrix[Double]) -> Result[Double, String]
 
 pub fn estimate_conditioning(@core.SparseMatrix[Double]) -> String
@@ -64,9 +78,19 @@ pub fn[T : Eq] from_dense(Array[Array[T]], T) -> @core.SparseMatrix[T]
 
 pub fn[T : Eq] from_dense_checked(Array[Array[T]], T) -> Result[@core.SparseMatrix[T], @core.SparseError]
 
+pub fn[T : @core.Zero + Eq + @core.SparseMagnitude] from_index_fn(Int32, Int32, Double, (Int32, Int32) -> T) -> @core.SparseMatrix[T]
+
+pub fn[T : @core.Zero + Eq + @core.SparseMagnitude] from_index_fn_checked(Int32, Int32, Double, (Int32, Int32) -> T) -> Result[@core.SparseMatrix[T], @core.SparseError]
+
 pub fn gmres_solve(@core.SparseMatrix[Double], Array[Double], Int32, Double, Int32) -> Result[Array[Double], @core.SparseError]
 
 pub fn gmres_solve_with_callback(@core.SparseMatrix[Double], Array[Double], Int32, Double, Int32, (@solvers.SolverIteration) -> Unit) -> Result[Array[Double], @core.SparseError]
+
+pub fn[T : @core.One] identity_matrix(Int32, Int32) -> @core.SparseMatrix[T]
+
+pub fn[T : @core.One] identity_matrix_checked(Int32, Int32) -> Result[@core.SparseMatrix[T], @core.SparseError]
+
+pub fn[T] is_columns_sorted(@core.SparseMatrix[T]) -> Result[Bool, @core.SparseError]
 
 pub fn is_diagonally_dominant(@core.SparseMatrix[Double]) -> Bool
 
@@ -90,7 +114,37 @@ pub fn ldlt_solve(@core.SparseMatrix[Double], Array[Double]) -> Result[Array[Dou
 
 pub fn[T : @core.SparseRing + Eq] matmul(@core.SparseMatrix[T], @core.SparseMatrix[T]) -> Result[@core.SparseMatrix[T], @core.SparseError]
 
+pub fn[T : @core.Zero + Eq] matrix_density(@core.SparseMatrix[T]) -> Result[Double, @core.SparseError]
+
+pub fn[T] matrix_dimensions(@core.SparseMatrix[T]) -> Result[(Int32, Int32), @core.SparseError]
+
+pub fn[T : @core.SparseMagnitude] matrix_frobenius_norm(@core.SparseMatrix[T]) -> Result[Double, @core.SparseError]
+
+pub fn[T : @core.SparseMagnitude] matrix_infinity_norm(@core.SparseMatrix[T]) -> Result[Double, @core.SparseError]
+
+pub fn[T : @core.SparseMagnitude] matrix_max_abs_element(@core.SparseMatrix[T]) -> Result[Double, @core.SparseError]
+
+pub fn[T : @core.Zero + Eq] matrix_nnz(@core.SparseMatrix[T]) -> Result[Int32, @core.SparseError]
+
+pub fn[T : @core.Zero + Eq] matrix_sparsity(@core.SparseMatrix[T]) -> Result[Double, @core.SparseError]
+
+pub fn[T : @core.Zero + Eq] matrix_summary(@core.SparseMatrix[T]) -> Result[@core.MatrixSummary, @core.SparseError]
+
+pub fn[T : @core.Zero + Eq] max_row_nnz(@core.SparseMatrix[T]) -> Result[Int32, @core.SparseError]
+
+pub fn[T : Add] merge_duplicate_coordinates(@core.SparseMatrix[T]) -> Result[@core.SparseMatrix[T], @core.SparseError]
+
+pub fn[T] normalize_column_order(@core.SparseMatrix[T]) -> Result[@core.SparseMatrix[T], @core.SparseError]
+
+pub fn[T : Add + @core.Zero + Eq] normalize_sparse_matrix(@core.SparseMatrix[T]) -> Result[@core.SparseMatrix[T], @core.SparseError]
+
 pub fn numeric_cholesky(@core.SparseMatrix[Double]) -> Result[@core.SparseMatrix[Double], @core.SparseError]
+
+pub fn[T : Add + @core.Zero + @core.One + Eq] pattern_difference(@core.SparseMatrix[T], @core.SparseMatrix[T], Bool) -> Result[@core.SparseMatrix[T], @core.SparseError]
+
+pub fn[T : Add + @core.Zero + @core.One + Eq] pattern_intersection(@core.SparseMatrix[T], @core.SparseMatrix[T], Bool) -> Result[@core.SparseMatrix[T], @core.SparseError]
+
+pub fn[T : Add + @core.Zero + @core.One + Eq] pattern_union(@core.SparseMatrix[T], @core.SparseMatrix[T], Bool) -> Result[@core.SparseMatrix[T], @core.SparseError]
 
 pub fn pcg_solve(@core.SparseMatrix[Double], Array[Double], Double, Int32) -> Result[Array[Double], String]
 
@@ -104,13 +158,25 @@ pub fn pcg_solve_typed_with_preconditioner(@core.SparseMatrix[Double], Array[Dou
 
 pub fn quick_solve(Array[Array[Double]], Array[Double]) -> Result[Array[Double], @core.SparseError]
 
+pub fn random_sparse_matrix(Int32, Int32, Int32, Int64) -> Result[@core.SparseMatrix[Double], @core.SparseError]
+
+pub fn random_sparse_matrix_with_density(Int32, Int32, Double, Int64) -> Result[@core.SparseMatrix[Double], @core.SparseError]
+
 pub fn rcm_ordering(@core.SparseMatrix[Double]) -> Array[Int32]
 
 pub fn read_csv_matrix(String) -> Result[@core.SparseMatrix[Double], @core.SparseError]
 
 pub fn read_mtx(String) -> Result[@core.SparseMatrix[Double], String]
 
+pub fn[T : @core.SparseMagnitude] remove_below_threshold(@core.SparseMatrix[T], Double) -> Result[@core.SparseMatrix[T], @core.SparseError]
+
+pub fn[T : @core.Zero + Eq] row_nnz(@core.SparseMatrix[T]) -> Result[Array[Int32], @core.SparseError]
+
 pub fn run_sir_web_zero_copy() -> (Int32, Int32)
+
+pub fn sell_to_csr(@core.SellMatrix) -> @core.SparseMatrix[Double]
+
+pub fn sell_to_csr_checked(@core.SellMatrix) -> Result[@core.SparseMatrix[Double], @core.SparseError]
 
 pub fn sir_result_count((Int32, Int32)) -> Int32
 
@@ -148,6 +214,12 @@ pub fn[T : @core.SparseRing] transpose(@core.SparseMatrix[T]) -> @core.SparseMat
 
 pub fn[T : @core.SparseRing] transpose_checked(@core.SparseMatrix[T]) -> Result[@core.SparseMatrix[T], @core.SparseError]
 
+pub fn[T : @core.SparseMagnitude] vector_infinity_norm(Array[T]) -> Result[Double, @core.SparseError]
+
+pub fn[T : @core.SparseMagnitude] vector_l1_norm(Array[T]) -> Result[Double, @core.SparseError]
+
+pub fn[T : @core.SparseMagnitude] vector_l2_norm(Array[T]) -> Result[Double, @core.SparseError]
+
 pub fn write_csv_matrix(@core.SparseMatrix[Double], String) -> Result[Unit, @core.SparseError]
 
 pub fn write_mtx(@core.SparseMatrix[Double], String) -> Result[Unit, String]
@@ -182,6 +254,8 @@ pub using @solvers {type LDLTSolver}
 pub using @solvers {type LanczosEigenpair}
 
 pub using @solvers {type LanczosOptions}
+
+pub using @core {type MatrixSummary}
 
 pub using @solvers {type PCGSolver}
 
