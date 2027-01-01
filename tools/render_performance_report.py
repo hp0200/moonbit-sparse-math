@@ -1163,7 +1163,7 @@ def build_native_section(
         [
             f"- **Native 编译与运行**：`{compiler}`；运行命令 `{runner} -- --output=test_data/native_baseline.json`（{native_build} 构建）。",
             f"- **Wasm 对照**：`moon run harness/real_bench_runner --target wasm --release -- --output=test_data/moonbit_baseline.json`（{wasm_build} 构建）。",
-            "- **本地验证状态**：当前本地测试基线为 `moon test --target native`（289/289）、`moon test test --target native`（285/285）、wasm-gc/js（278/278）；`moon check --target all --deny-warn`、`moon test --target native` 与上述真实矩阵 Native 基准均已在本机实际执行；CI 的 Linux `native` job 继续用于回归覆盖。",
+            "- **本地验证状态**（最终基线同步）：当前本地测试基线为 `moon test --target native`（382/382）、`moon test test --target native`（378/378）、wasm-gc/js（368/368）、Harness small/medium 各 130/130、确定性变异测试 70/70（100%）、`moon prove src/contracts_proof` 4 goals proved（仅 `FixedArray<Int32>` / `Int32` 独立模型证书，不代表生产代码证明；P-01 全量生产代码证明阻塞于 MoonBit rc3 `moonc-prove` 前端能力缺口）；`moon check --target all --deny-warn`、`moon test --target native` 与上述真实矩阵 Native 基准均已在本机实际执行；CI 的 Linux `native` job 继续用于回归覆盖。",
             "",
             "### SpMV：SciPy / Wasm / Native",
             "",
@@ -1383,7 +1383,7 @@ def build_repro_section(
         native_validation_text = (
             f"本次报告中的 Native 数据来自本地实测环境（平台：`{platform_text}`，"
             f"Native 编译工具链：`{compiler_text}`），`moon check --target native`、"
-            "`moon test --target native`（289/289）与真实矩阵基准均已通过。"
+            "`moon test --target native`（382/382）与真实矩阵基准均已通过。"
         )
     else:
         native_validation_text = "本次报告中的 Native 数据待本地运行，复现命令见上。"
