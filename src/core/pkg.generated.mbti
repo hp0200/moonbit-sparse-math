@@ -21,6 +21,10 @@ pub fn bsr_to_csr(BSRMatrix) -> SparseMatrix[Double]
 
 pub fn bsr_to_csr_checked(BSRMatrix) -> Result[SparseMatrix[Double], SparseError]
 
+pub fn colamd_ordering(SparseMatrix[Double]) -> Result[MinimumDegreeOrdering, SparseError]
+
+pub fn colamd_ordering_checked(SparseMatrix[Double]) -> Result[MinimumDegreeOrdering, SparseError]
+
 pub fn[T] cols(SparseMatrix[T]) -> Int32
 
 pub fn[T : SparseRing] coo_to_csc(CooMatrix[T]) -> CscMatrix[T]

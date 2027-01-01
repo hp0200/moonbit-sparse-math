@@ -76,6 +76,16 @@ pub fn[P : Preconditioner + PreconditionerInfo] fgmres_solve_with_report_precond
 
 pub fn fill_in_analysis(@core.SparseMatrix[Double], ordered? : Bool, permutation? : Array[Int32]) -> Result[FillInAnalysis, @core.SparseError]
 
+pub fn generalized_lanczos_eigen(@core.SparseMatrix[Double], @core.SparseMatrix[Double], Int32, Int32, Double) -> Result[Array[(Double, Array[Double])], @core.SparseError]
+
+pub fn generalized_lanczos_eigen_with_callback(@core.SparseMatrix[Double], @core.SparseMatrix[Double], Int32, Int32, Double, LanczosOptions, EigenvalueTarget, (SolverIteration) -> Unit) -> Result[Array[LanczosEigenpair], @core.SparseError]
+
+pub fn generalized_lanczos_eigen_with_options(@core.SparseMatrix[Double], @core.SparseMatrix[Double], Int32, Int32, Double, LanczosOptions, EigenvalueTarget) -> Result[Array[LanczosEigenpair], @core.SparseError]
+
+pub fn generalized_lanczos_eigen_with_report(@core.SparseMatrix[Double], @core.SparseMatrix[Double], Int32, Int32, Double, LanczosOptions, EigenvalueTarget) -> GeneralizedLanczosReport
+
+pub fn generalized_lanczos_eigen_with_report_and_callback(@core.SparseMatrix[Double], @core.SparseMatrix[Double], Int32, Int32, Double, LanczosOptions, EigenvalueTarget, (SolverIteration) -> Unit) -> GeneralizedLanczosReport
+
 pub fn gmres_solve(@core.SparseMatrix[Double], Array[Double], Int32, Double, Int32) -> Result[Array[Double], @core.SparseError]
 
 pub fn gmres_solve_with_callback(@core.SparseMatrix[Double], Array[Double], Int32, Double, Int32, (SolverIteration) -> Unit) -> Result[Array[Double], @core.SparseError]
@@ -140,9 +150,35 @@ pub fn[T : PreconditionerInfo] preconditioner_name(T) -> String
 
 pub fn quick_solve(Array[Array[Double]], Array[Double]) -> Result[Array[Double], @core.SparseError]
 
+pub fn real_schur_decomposition(@core.SparseMatrix[Double], Double) -> Result[RealSchurResult, @core.SparseError]
+
+pub fn real_schur_reorder(@core.SparseMatrix[Double], RealSchurResult, EigenvalueTarget, Int32) -> Result[RealSchurResult, @core.SparseError]
+
+pub fn restarted_arnoldi_eigen(@core.SparseMatrix[Double], Int32, Int32, Int32, Double, EigenvalueTarget) -> Result[Array[@algebra.Complex], @core.SparseError]
+
+pub fn restarted_arnoldi_eigen_with_callback(@core.SparseMatrix[Double], Int32, Int32, Int32, Double, EigenvalueTarget, (SolverIteration) -> Unit) -> Result[Array[@algebra.Complex], @core.SparseError]
+
+pub fn restarted_arnoldi_eigen_with_report(@core.SparseMatrix[Double], Int32, Int32, Int32, Double, EigenvalueTarget) -> RestartedArnoldiReport
+
+pub fn restarted_arnoldi_eigen_with_report_and_callback(@core.SparseMatrix[Double], Int32, Int32, Int32, Double, EigenvalueTarget, (SolverIteration) -> Unit) -> RestartedArnoldiReport
+
+pub fn restarted_arnoldi_eigen_with_residuals(@core.SparseMatrix[Double], Int32, Int32, Int32, Double, EigenvalueTarget) -> Result[Array[ArnoldiRitzValue], @core.SparseError]
+
 pub fn select_arnoldi_ritz_values(Array[ArnoldiRitzValue], Int32, EigenvalueTarget) -> Result[Array[ArnoldiRitzValue], @core.SparseError]
 
 pub fn select_lanczos_eigenpairs(Array[LanczosEigenpair], Int32, EigenvalueTarget) -> Result[Array[LanczosEigenpair], @core.SparseError]
+
+pub fn shift_invert_lanczos_eigen(@core.SparseMatrix[Double], Double, Int32, Int32, Double) -> Result[Array[(Double, Array[Double])], @core.SparseError]
+
+pub fn shift_invert_lanczos_eigen_with_callback(@core.SparseMatrix[Double], Double, Int32, Int32, Double, (Array[Double]) -> Result[Array[Double], @core.SparseError], (SolverIteration) -> Unit, LanczosOptions) -> Result[Array[LanczosEigenpair], @core.SparseError]
+
+pub fn shift_invert_lanczos_eigen_with_callback_report(@core.SparseMatrix[Double], Double, Int32, Int32, Double, (Array[Double]) -> Result[Array[Double], @core.SparseError], LanczosOptions, (SolverIteration) -> Unit) -> ShiftInvertLanczosReport
+
+pub fn shift_invert_lanczos_eigen_with_options(@core.SparseMatrix[Double], Double, Int32, Int32, Double, ShiftInvertSolver, LanczosOptions) -> Result[Array[LanczosEigenpair], @core.SparseError]
+
+pub fn shift_invert_lanczos_eigen_with_report(@core.SparseMatrix[Double], Double, Int32, Int32, Double, ShiftInvertSolver, LanczosOptions) -> ShiftInvertLanczosReport
+
+pub fn shift_invert_lanczos_eigen_with_report_and_callback(@core.SparseMatrix[Double], Double, Int32, Int32, Double, ShiftInvertSolver, LanczosOptions, (SolverIteration) -> Unit) -> ShiftInvertLanczosReport
 
 pub fn solve(@core.SparseMatrix[Double], Array[Double], SolverConfig) -> Result[SolverReport, @core.SparseError]
 
@@ -286,6 +322,18 @@ pub struct GMRESSolver {
 pub fn GMRESSolver::default() -> Self
 pub fn GMRESSolver::new(Double, Int32, Int32) -> Self
 pub impl LinearSolver for GMRESSolver
+
+pub(all) struct GeneralizedLanczosReport {
+  method_used : String
+  whitening : String
+  pairs : Array[LanczosEigenpair]
+  residual_summary : EigenResidualSummary
+  converged : Bool
+  failure_reason : String
+  error : @core.SparseError?
+  iterations : Int32
+  boundary_note : String
+}
 
 pub struct IC0Preconditioner {
   n : Int32
@@ -433,6 +481,21 @@ pub fn PolynomialPreconditioner::size(Self) -> Int32
 pub impl Preconditioner for PolynomialPreconditioner
 pub impl PreconditionerInfo for PolynomialPreconditioner
 
+pub(all) struct RealSchurResult {
+  size : Int32
+  tolerance : Double
+  quasi_triangular : Array[Array[Double]]
+  orthogonal : Array[Array[Double]]
+  block_sizes : Array[Int32]
+  eigenvalues : Array[SchurEigenvalue]
+  real_eigenvalue_count : Int32
+  complex_eigenvalue_count : Int32
+  decomposition_residual_norm : Double
+  residual_summary : EigenResidualSummary
+  converged : Bool
+  boundary_note : String
+}
+
 pub(all) struct ReorderingCandidateReport {
   name : String
   experimental : Bool
@@ -457,6 +520,21 @@ pub(all) struct ReorderingComparisonReport {
   disclaimer : String
 }
 
+pub(all) struct RestartedArnoldiReport {
+  method_used : String
+  subspace_size : Int32
+  max_restarts : Int32
+  pairs : Array[ArnoldiRitzValue]
+  residual_summary : EigenResidualSummary
+  converged : Bool
+  failure_reason : String
+  error : @core.SparseError?
+  iterations : Int32
+  restarts : Int32
+  cycles : Int32
+  boundary_note : String
+}
+
 pub struct SSORPreconditioner {
   n : Int32
   row_ptr : Array[Int32]
@@ -470,6 +548,33 @@ pub fn SSORPreconditioner::omega(Self) -> Double
 pub fn SSORPreconditioner::size(Self) -> Int32
 pub impl Preconditioner for SSORPreconditioner
 pub impl PreconditionerInfo for SSORPreconditioner
+
+pub(all) struct SchurEigenvalue {
+  value : @algebra.Complex
+  residual_norm : Double
+  converged : Bool
+  is_complex : Bool
+}
+
+pub(all) struct ShiftInvertLanczosReport {
+  method_used : String
+  sigma : Double
+  solver_name : String
+  pairs : Array[LanczosEigenpair]
+  residual_summary : EigenResidualSummary
+  converged : Bool
+  failure_reason : String
+  error : @core.SparseError?
+  iterations : Int32
+  boundary_note : String
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ShiftInvertSolver {
+  SparseLU
+  Cholesky
+  LDLT
+}
 
 pub(all) struct SolverConfig {
   tol : Double
