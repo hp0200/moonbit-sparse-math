@@ -1,6 +1,6 @@
 ///|
 fn ordering_empty_matrix() -> SparseMatrix[Double] {
-  SparseMatrix::{ values: [], col_indices: [], row_ptr: [0], }
+  SparseMatrix::{ values: [], col_indices: [], row_ptr: [0], cols: 0, }
 }
 
 ///|
@@ -37,7 +37,7 @@ fn ordering_adjacency(csr : SparseMatrix[Double]) -> Array[Array[Int32]] {
 /// returns an empty ordering.
 pub fn rcm_ordering(csr : SparseMatrix[Double]) -> Array[Int32] {
   let nodes = csr.row_ptr.length() - 1
-  if nodes <= 0 || !csr_structure_valid(csr) {
+  if nodes <= 0 || csr.cols != nodes || !csr_structure_valid(csr) {
     return []
   }
 
@@ -113,7 +113,7 @@ pub fn apply_ordering(
   perm : Array[Int32],
 ) -> SparseMatrix[Double] {
   let nodes = csr.row_ptr.length() - 1
-  if nodes < 0 || !csr_structure_valid(csr) {
+  if nodes < 0 || csr.cols != nodes || !csr_structure_valid(csr) {
     return ordering_empty_matrix()
   }
   if perm.length() != nodes {
@@ -170,5 +170,5 @@ pub fn apply_ordering(
     row_ptr[new_row + 1] = values.length()
   }
 
-  SparseMatrix::{ values, col_indices, row_ptr, }
+  SparseMatrix::{ values, col_indices, row_ptr, cols: nodes, }
 }

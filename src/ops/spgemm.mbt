@@ -4,23 +4,13 @@ pub fn[T : @core.SparseRing + Eq] matmul(
   b : @core.SparseMatrix[T],
 ) -> Result[@core.SparseMatrix[T], @core.SparseError] {
   let b_row_count = b.row_ptr.length() - 1
-  let mut max_b_col = -1
-  for i = 0; i < b.col_indices.length(); i = i + 1 {
-    if b.col_indices[i] > max_b_col {
-      max_b_col = b.col_indices[i]
-    }
-  }
-  let b_col_count = max_b_col + 1
-
-  let mut max_a_col = -1
-  for col in a.col_indices {
-    if col > max_a_col {
-      max_a_col = col
-    }
-  }
-  if max_a_col >= b_row_count {
+  let a_row_count = a.row_ptr.length() - 1
+  if !@core.csr_structure_valid(a) ||
+    !@core.csr_structure_valid(b) ||
+    (a_row_count > 0 && a.cols != b_row_count) {
     return Err(@core.DimensionMismatch)
   }
+  let b_col_count = b.cols
 
   let result_values : Array[T] = []
   let result_col_indices : Array[Int32] = []
@@ -29,7 +19,6 @@ pub fn[T : @core.SparseRing + Eq] matmul(
   let acc : Array[T] = Array::make(b_col_count, @core.Zero::zero())
   let touched : Array[UInt64] = Array::make((b_col_count + 63) / 64, 0UL)
 
-  let a_row_count = a.row_ptr.length() - 1
   for a_row = 0; a_row < a_row_count; a_row = a_row + 1 {
     let a_start = a.row_ptr[a_row]
     let a_end = a.row_ptr[a_row + 1]
@@ -72,5 +61,6 @@ pub fn[T : @core.SparseRing + Eq] matmul(
     values: result_values,
     col_indices: result_col_indices,
     row_ptr: result_row_ptr,
+    cols: b_col_count,
   })
 }

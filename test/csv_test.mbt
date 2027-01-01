@@ -159,6 +159,7 @@ test "csv read rejects empty input and write rejects all-zero matrix" {
     values: [1.0, 0.0 / 0.0],
     col_indices: [0, 1],
     row_ptr: [0, 1, 2],
+    cols: 2,
   }
   match @core.write_csv_matrix(non_finite, "_build/csv_nonfinite_test.csv") {
     Err(@core.SparseError::NumericalBreakdown) => ()

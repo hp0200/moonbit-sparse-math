@@ -117,5 +117,5 @@ pub fn from_adjacency_list(
     row_ptr[row + 1] = values.length()
   }
 
-  Ok(SparseMatrix::{ values, col_indices, row_ptr, })
+  Ok(SparseMatrix::{ values, col_indices, row_ptr, cols: nodes, })
 }

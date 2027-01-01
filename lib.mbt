@@ -24,6 +24,7 @@ pub using @core {
   csr_to_sell_checked,
   from_coo,
   from_coo_checked,
+  from_csr_checked,
   from_dense,
   from_dense_checked,
   rcm_ordering,

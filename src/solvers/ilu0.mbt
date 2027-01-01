@@ -73,10 +73,13 @@ pub fn ILU0Preconditioner::from_matrix(
     return Err(@core.SparseError::NumericalBreakdown)
   }
 
+  if a.cols != n {
+    return Err(@core.SparseError::DimensionMismatch)
+  }
   let mut max_col : Int32 = -1
   for position = 0; position < a.values.length(); position = position + 1 {
     let col = a.col_indices[position]
-    if col < 0 {
+    if col < 0 || col >= n {
       return Err(@core.SparseError::DimensionMismatch)
     }
     if col > max_col {
@@ -85,9 +88,6 @@ pub fn ILU0Preconditioner::from_matrix(
     if !ilu0_is_finite(a.values[position]) {
       return Err(@core.SparseError::NumericalBreakdown)
     }
-  }
-  if max_col + 1 != n {
-    return Err(@core.SparseError::DimensionMismatch)
   }
 
   let row_ptr = Array::make(n + 1, 0)

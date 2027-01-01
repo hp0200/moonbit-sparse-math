@@ -47,6 +47,8 @@ pub fn[T : SparseRing] from_coo(CooMatrix[T]) -> SparseMatrix[T]
 
 pub fn[T : SparseRing] from_coo_checked(CooMatrix[T]) -> Result[SparseMatrix[T], SparseError]
 
+pub fn[T] from_csr_checked(Array[T], Array[Int32], Array[Int32], Int32) -> Result[SparseMatrix[T], SparseError]
+
 pub fn[T : Eq] from_dense(Array[Array[T]], T) -> SparseMatrix[T]
 
 pub fn[T : Eq] from_dense_checked(Array[Array[T]], T) -> Result[SparseMatrix[T], SparseError]
@@ -93,6 +95,7 @@ pub(all) struct BSRMatrix {
   block_row_ptr : Array[Int32]
   block_col_indices : Array[Int32]
   blocks : Array[Array[Double]]
+  cols : Int32
 }
 
 pub(all) struct CooMatrix[T] {
@@ -120,6 +123,7 @@ pub(all) struct SellMatrix {
   row_permutation : Array[Int32]
   inverse_permutation : Array[Int32]
   rows : Int32
+  cols : Int32
   sigma : Int32
 }
 
@@ -138,6 +142,7 @@ pub(all) struct SparseMatrix[T] {
   values : Array[T]
   col_indices : Array[Int32]
   row_ptr : Array[Int32]
+  cols : Int32
 }
 
 // Type aliases

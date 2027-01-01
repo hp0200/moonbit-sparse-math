@@ -32,6 +32,7 @@ fn numeric_cholesky_from_pattern(
     values,
     col_indices: pattern.col_indices,
     row_ptr: pattern.row_ptr,
+    cols: n,
   }
   if n == 0 {
     return Ok(factor)

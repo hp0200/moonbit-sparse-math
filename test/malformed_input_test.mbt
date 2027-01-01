@@ -1,6 +1,6 @@
 ///|
 fn malformed_empty_storage() -> @core.SparseMatrix[Double] {
-  @core.SparseMatrix::{ values: [], col_indices: [], row_ptr: [], }
+  @core.SparseMatrix::{ values: [], col_indices: [], row_ptr: [], cols: 0, }
 }
 
 ///|
@@ -9,6 +9,7 @@ fn malformed_length_mismatch() -> @core.SparseMatrix[Double] {
     values: [1.0, 2.0],
     col_indices: [0],
     row_ptr: [0, 1, 2],
+    cols: 1,
   }
 }
 
@@ -18,22 +19,38 @@ fn malformed_non_monotonic() -> @core.SparseMatrix[Double] {
     values: [1.0, 2.0],
     col_indices: [0, 1],
     row_ptr: [0, 2, 1, 2],
+    cols: 2,
   }
 }
 
 ///|
 fn malformed_wrong_start() -> @core.SparseMatrix[Double] {
-  @core.SparseMatrix::{ values: [1.0], col_indices: [0], row_ptr: [1, 1], }
+  @core.SparseMatrix::{
+    values: [1.0],
+    col_indices: [0],
+    row_ptr: [1, 1],
+    cols: 1,
+  }
 }
 
 ///|
 fn malformed_negative_column() -> @core.SparseMatrix[Double] {
-  @core.SparseMatrix::{ values: [1.0], col_indices: [-1], row_ptr: [0, 1], }
+  @core.SparseMatrix::{
+    values: [1.0],
+    col_indices: [-1],
+    row_ptr: [0, 1],
+    cols: 0,
+  }
 }
 
 ///|
 fn malformed_out_of_range_column() -> @core.SparseMatrix[Double] {
-  @core.SparseMatrix::{ values: [1.0], col_indices: [2], row_ptr: [0, 1], }
+  @core.SparseMatrix::{
+    values: [1.0],
+    col_indices: [2],
+    row_ptr: [0, 1],
+    cols: 3,
+  }
 }
 
 ///|
@@ -57,6 +74,7 @@ fn malformed_duplicate_coordinate() -> @core.SparseMatrix[Double] {
     values: [1.0, 2.0, 3.0],
     col_indices: [0, 0, 1],
     row_ptr: [0, 2, 3],
+    cols: 2,
   }
 }
 
@@ -346,7 +364,12 @@ test "malformed input: conversion and sparse-op entry points return Err" {
 
 ///|
 fn malformed_tail_out_of_bounds() -> @core.SparseMatrix[Double] {
-  @core.SparseMatrix::{ values: [1.0], col_indices: [0], row_ptr: [0, 2], }
+  @core.SparseMatrix::{
+    values: [1.0],
+    col_indices: [0],
+    row_ptr: [0, 2],
+    cols: 1,
+  }
 }
 
 ///|

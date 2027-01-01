@@ -5,10 +5,9 @@
 /// `sigma` rows. Within a block, entries are flattened slice-major:
 /// `slice_offsets[block] + slice * sigma + lane`.
 ///
-/// Both square and rectangular matrices are supported. Like `SparseMatrix`,
-/// `SellMatrix` stores `rows` but no separate logical column count; the
-/// logical column span is inferred from the stored indices as
-/// `max(col_indices) + 1`.
+/// Both square and rectangular matrices are supported. `cols` records the
+/// explicit logical column count from the source CSR, including trailing empty
+/// columns; SELL padding entries are not counted as logical columns.
 pub(all) struct SellMatrix {
   values : Array[Double]
   col_indices : Array[Int32]
@@ -18,11 +17,12 @@ pub(all) struct SellMatrix {
   row_permutation : Array[Int32]
   inverse_permutation : Array[Int32]
   rows : Int32
+  cols : Int32
   sigma : Int32
 }
 
 ///|
-fn sell_empty(rows : Int32, sigma : Int32) -> SellMatrix {
+fn sell_empty(rows : Int32, cols : Int32, sigma : Int32) -> SellMatrix {
   SellMatrix::{
     values: [],
     col_indices: [],
@@ -32,6 +32,7 @@ fn sell_empty(rows : Int32, sigma : Int32) -> SellMatrix {
     row_permutation: [],
     inverse_permutation: [],
     rows,
+    cols,
     sigma,
   }
 }
@@ -42,15 +43,16 @@ fn sell_empty(rows : Int32, sigma : Int32) -> SellMatrix {
 /// Accepts square and rectangular CSR storage. Rows are sorted by descending
 /// nonzero count; equal lengths retain ascending original row order. Each
 /// block is padded to `sigma` lanes and to the block's maximum slice length.
-/// Padding values are zero and padding columns use 0. The logical column span
-/// is inferred from the stored CSR columns, matching `cols(csr)`.
+/// Padding values are zero and padding columns use 0. The logical column count
+/// is copied explicitly from `csr.cols`.
 pub fn csr_to_sell(csr : SparseMatrix[Double], sigma : Int32) -> SellMatrix {
   let rows = csr.row_ptr.length() - 1
   if sigma <= 0 {
-    return sell_empty(rows, sigma)
+    let cols = if csr_structure_valid(csr) { csr.cols } else { 0 }
+    return sell_empty(if rows < 0 { 0 } else { rows }, cols, sigma)
   }
   if rows < 0 || !csr_structure_valid(csr) {
-    return sell_empty(if rows < 0 { 0 } else { rows }, sigma)
+    return sell_empty(if rows < 0 { 0 } else { rows }, 0, sigma)
   }
 
   let entries : Array[(Int32, Int32)] = []
@@ -124,6 +126,7 @@ pub fn csr_to_sell(csr : SparseMatrix[Double], sigma : Int32) -> SellMatrix {
     row_permutation,
     inverse_permutation,
     rows,
+    cols: csr.cols,
     sigma,
   }
 }
@@ -147,11 +150,9 @@ pub fn csr_to_sell_checked(
 ///|
 /// Validates SELL layout and the input vector length.
 ///
-/// `x_len == rows` preserves the legacy square/common fast path. For
-/// rectangular matrices, `x_len` must match the observed column span
-/// `max(col_indices) + 1`, mirroring CSR SpMV validation.
+/// `x_len` must equal the explicit logical column count `sell.cols`.
 fn sell_input_valid(sell : SellMatrix, x_len : Int32) -> Bool {
-  if sell.sigma <= 0 || sell.rows < 0 {
+  if sell.sigma <= 0 || sell.rows < 0 || sell.cols < 0 {
     return false
   }
   if sell.row_lengths.length() != sell.rows ||
@@ -160,31 +161,15 @@ fn sell_input_valid(sell : SellMatrix, x_len : Int32) -> Bool {
     sell.slice_offsets.length() != sell.slice_lengths.length() + 1 {
     return false
   }
-  if x_len == sell.rows {
-    return true
-  }
-  if x_len <= 0 {
-    return false
-  }
-  let mut observed_columns : Int32 = 0
-  for col in sell.col_indices {
-    if col < 0 || col >= x_len {
-      return false
-    }
-    if col + 1 > observed_columns {
-      observed_columns = col + 1
-    }
-  }
-  observed_columns == x_len
+  x_len == sell.cols
 }
 
 ///|
 /// Scalar SpMV for Sell-C-sigma matrices.
 ///
 /// Supports square and rectangular matrices. The returned vector is in
-/// original row order. `x` must have length `sell.rows` (legacy square/common
-/// path) or match the observed column span `max(col_indices) + 1` for
-/// rectangular matrices. Padding entries are skipped through `row_lengths`.
+/// original row order. `x` must have length `sell.cols` (the explicit logical
+/// column count). Padding entries are skipped through `row_lengths`.
 /// Invalid dimensions, layouts, or column indices return an empty array.
 pub fn spmv_sell_scalar(sell : SellMatrix, x : Array[Double]) -> Array[Double] {
   if !sell_input_valid(sell, x.length()) {

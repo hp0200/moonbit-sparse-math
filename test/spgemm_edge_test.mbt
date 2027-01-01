@@ -56,11 +56,13 @@ test "spgemm handles empty A, empty B, and zero-nonzero matrices" {
     values: [],
     col_indices: [],
     row_ptr: [0, 0, 0],
+    cols: 0,
   }
   let empty_b_rows : @core.SparseMatrix[Double] = @core.SparseMatrix::{
     values: [],
     col_indices: [],
     row_ptr: [0],
+    cols: 0,
   }
   let result_zero_inner = @ops.matmul(zero_col_a, empty_b_rows).unwrap()
   assert_eq(result_zero_inner.row_ptr, [0, 0, 0])
@@ -93,11 +95,13 @@ test "spgemm merges duplicate coordinates from both operands" {
     values: [1.0, 2.0],
     col_indices: [0, 0],
     row_ptr: [0, 2, 2],
+    cols: 1,
   }
   let b : @core.SparseMatrix[Double] = @core.SparseMatrix::{
     values: [4.0, 5.0, 6.0],
     col_indices: [0, 0, 1],
     row_ptr: [0, 3],
+    cols: 2,
   }
   let result = @ops.matmul(a, b).unwrap()
   spgemm_edge_assert_valid(result)

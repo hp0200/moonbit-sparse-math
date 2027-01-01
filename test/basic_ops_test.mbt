@@ -72,6 +72,7 @@ test "scale handles nonzero, zero, and malformed stored rows" {
     values: [1.0, 2.0, 3.0, 0.0],
     col_indices: [1, 0, 1, 0],
     row_ptr: [0, 3, 4],
+    cols: 2,
   }
   let normalized = @ops.scale(raw, 2.0)
   assert_eq(normalized.values, [4.0, 8.0])
@@ -101,6 +102,7 @@ test "add and elementwise_mul normalize duplicate and zero storage" {
     values: [1.0, 2.0, 0.0, 4.0],
     col_indices: [0, 0, 0, 1],
     row_ptr: [0, 2, 4],
+    cols: 2,
   }
   let b = @core.from_dense([[5.0, 0.0], [0.0, 6.0]], 0.0)
 

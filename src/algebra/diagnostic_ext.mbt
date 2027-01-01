@@ -41,6 +41,9 @@ fn condition_validate_csr(
   if rows <= 0 {
     return Err("condition number requires a non-empty matrix")
   }
+  if csr.cols != rows {
+    return Err("condition number requires a square matrix")
+  }
   if csr.row_ptr[0] != 0 || csr.row_ptr[rows] != csr.values.length() {
     return Err("invalid CSR matrix: row_ptr does not cover all values")
   }

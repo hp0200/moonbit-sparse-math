@@ -8,7 +8,7 @@
 
 | 范围 | 代表符号（非穷举） |
 | :--- | :--- |
-| 核心存储与转换 | `SparseMatrix`、`CooMatrix`、`CscMatrix`、`BSRMatrix`、`SellMatrix`、`SparseError`、`from_dense` / `from_dense_checked`、`from_coo` / `from_coo_checked`、`to_coo` / `to_coo_checked`、`to_dense` / `to_dense_checked`、`transpose` / `transpose_checked`、`csr_to_sell` / `csr_to_sell_checked`、`csr_to_csc` / `csr_to_csc_checked`、`csc_to_csr` / `csc_to_csr_checked`、`csc_to_coo` / `csc_to_coo_checked`、`coo_to_csc` / `coo_to_csc_checked`、`csr_to_bsr` / `csr_to_bsr_checked`、`bsr_to_csr` / `bsr_to_csr_checked`、`cols`、`read_mtx`、`write_mtx`、`read_csv_matrix`、`write_csv_matrix` |
+| 核心存储与转换 | `SparseMatrix`、`CooMatrix`、`CscMatrix`、`BSRMatrix`、`SellMatrix`、`SparseError`、`from_dense` / `from_dense_checked`、`from_coo` / `from_coo_checked`、`from_csr_checked`、`to_coo` / `to_coo_checked`、`to_dense` / `to_dense_checked`、`transpose` / `transpose_checked`、`csr_to_sell` / `csr_to_sell_checked`、`csr_to_csc` / `csr_to_csc_checked`、`csc_to_csr` / `csc_to_csr_checked`、`csc_to_coo` / `csc_to_coo_checked`、`coo_to_csc` / `coo_to_csc_checked`、`csr_to_bsr` / `csr_to_bsr_checked`、`bsr_to_csr` / `bsr_to_csr_checked`、`cols`、`read_mtx`、`write_mtx`、`read_csv_matrix`、`write_csv_matrix` |
 | 稀疏算子与 SpMV | `matmul`、`spmv`、`spmv_simd`、`spmv_sell_scalar`、`spmv_sell_simd` |
 | 求解器 | `cg_solve`、`pcg_solve`、`pcg_solve_typed`、`pcg_solve_typed_with_callback`、`pcg_solve_typed_with_preconditioner`、`pcg_solve_preconditioned_with_iterations`、`gmres_solve`、`gmres_solve_with_callback`、`quick_solve`、`solve`、`SolverConfig`、`SolverReport`、`SolverIteration`、`LinearSolver`、`Preconditioner`、稀疏直接法与特征值接口、结构秩接口 |
 | 诊断与排序 | `apply_ordering`、`rcm_ordering`、`estimate_condition_number`、`estimate_conditioning`、`is_diagonally_dominant`、`is_positive_definite` / `is_positive_definite_checked`、`PositiveDefiniteStatus`、`is_symmetric`、`to_csc` / `to_csc_checked` |
@@ -24,7 +24,7 @@
 
 命名约定以 `*_checked` 表示“先校验输入/存储，再返回 `Result[T, SparseError]`”：
 
-- `*_checked` 入口：`from_dense_checked`、`from_coo_checked`、`to_coo_checked`、`to_dense_checked`、`transpose_checked`、各格式转换 `*_to_*_checked`、`csr_to_sell_checked`、`structural_rank_checked`、`is_structurally_singular_checked`、`is_positive_definite_checked`、`to_csc_checked` 等。校验失败返回 `Err(DimensionMismatch)` 等结构化错误，不 panic。
+- `*_checked` 入口：`from_dense_checked`、`from_coo_checked`、`from_csr_checked`、`to_coo_checked`、`to_dense_checked`、`transpose_checked`、各格式转换 `*_to_*_checked`、`csr_to_sell_checked`、`structural_rank_checked`、`is_structurally_singular_checked`、`is_positive_definite_checked`、`to_csc_checked` 等。校验失败返回 `Err(DimensionMismatch)` 等结构化错误，不 panic。
 - `is_positive_definite_checked` 校验 CSR 存储结构与非有限值后，返回 `Result[PositiveDefiniteStatus, SparseError]`；`PositiveDefiniteStatus` 区分确定 SPD（`PositiveDefinite`）、确定非 SPD（`NotPositiveDefinite`）与不可判定（`Undecidable`）。原 `is_positive_definite -> Bool` 保持兼容，仅在 `Ok(PositiveDefinite)` 时返回 `true`，其余情况（含不可判定与校验错误）保守返回 `false`。
 - 同名非 checked 入口保留既有返回类型与调用方式；例如 `from_dense` / `to_coo` / `transpose` 不返回 `Result`，调用方若需要结构校验应使用对应 `_checked` 入口（或共享校验函数）。
 - 泛型 `spmv(csr, x)` 返回 `Result[Array[T], SparseError]`，因为维度、列索引和输入向量长度必须校验；它没有 `spmv_checked` 别名。`spmv_simd` 与 SELL 的 `spmv_sell_scalar` / `spmv_sell_simd` 为保持既有性能/兼容契约，在非法布局或长度时返回空数组 `[]`；调用方若需要结构化错误，应使用 CSR 的 `spmv`（SELL 的构造校验使用 `csr_to_sell_checked`）。
@@ -43,7 +43,7 @@
 
 补充约定：
 
-- `SparseMatrix` 不保存独立逻辑列数字段；`cols(csr)` 按最大已存储列索引推断列跨度（无存储项为 `0`）。矩形 `spmv` 的 `x` 长度要求与 `cols(csr)` 一致；`SellMatrix` 同样按 `max(col_indices) + 1` 推断逻辑列跨度，详见 [`docs/SELL_RECTANGULAR.md`](SELL_RECTANGULAR.md)。
+- 显式逻辑列数（D-01）：`SparseMatrix`、`BSRMatrix`、`SellMatrix` 均保存显式 `cols` 字段，`cols(csr)` 直接返回该显式逻辑列数，不再由最大列索引推断；尾随空列、全零列、0 列、矩形与空矩阵的逻辑宽度会被保留。`spmv`（以及 SELL SpMV）要求输入向量长度等于显式 `cols`，列索引越界或 `cols < 0` 按 `DimensionMismatch`/畸形输入拒绝。`from_dense_checked`、`from_coo_checked`、`from_csr_checked` 等 checked 入口校验显式列数与存储边界；`from_csr_checked(values, col_indices, row_ptr, cols)` 可直接从原始数组构造并返回 `Result[SparseMatrix[T], SparseError]`。既有构造器函数签名保持不变；直接写 `SparseMatrix::{ ... }` 记录字面量的调用方需要显式补上 `cols` 字段（空矩阵/0 列为 `0`，旧推断行为需要迁移为显式逻辑列数）。`SellMatrix` 的矩形 SpMV 列数契约详见 [`docs/SELL_RECTANGULAR.md`](SELL_RECTANGULAR.md)。
 - FFI 示例的整数返回码是 ABI 层约定，不是新的 `SparseError` 变体：`0` 成功；`1` 表示 `DimensionMismatch` 或前置参数校验失败；`2` 表示 `NumericalBreakdown`、`NotConverged` 或 `StructuralSingular`。`tools/numpy_ffi/ffi.mbt` 使用 typed PCG 入口并通过 `ffi_error_status` 映射到该返回码；详细 ABI 见 [`tools/numpy_ffi/README.md`](../tools/numpy_ffi/README.md)。
 
 ## 本次 I-15 核对结论

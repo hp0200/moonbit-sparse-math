@@ -7,29 +7,29 @@
 `SellMatrix` 保存：
 
 - `rows`：逻辑行数。
+- `cols`：显式逻辑列数，包含尾随空列、全零列、0 列与矩形列宽。
 - `sigma`：每块行数（C-σ 中的 σ）。
 - `values` / `col_indices`：按行非零数降序排列后的分块 slice-major 数组，块内位置为 `slice_offsets[block] + slice * sigma + lane`。
 - `row_lengths` / `row_permutation` / `inverse_permutation`：排序后各行有效长度与行置换。
 - `slice_lengths` / `slice_offsets`：每个块的切片长度与起始偏移。
 
-和 `SparseMatrix` 一样，`SellMatrix` 不额外保存 `cols` 字段；**逻辑列跨度等价地由已存储列索引推断**为 `max(col_indices) + 1`（无存储项时为 `0`）。块尾部 padding 的值为 `0.0`、列索引为 `0`，不会扩大列跨度。由于尾部完全为空的列在稀疏存储中不可见，这一口径与 CSR 的 `cols(csr)` / `spmv` 一致。
+`SellMatrix` 与 `SparseMatrix` 一样显式保存 `cols` 字段，`csr_to_sell` 从 `csr.cols` 直接复制逻辑列数，不再由已存储列索引推断。块尾部 padding 的值为 `0.0`、列索引为 `0`，不属于逻辑列，也不影响 `cols`。因此尾随空列、全零列、0 列与空矩阵的列宽在 CSR ↔ SELL 转换中保持一致。
 
 ## CSR 转换
 
 `csr_to_sell(csr, sigma)` 与 `csr_to_sell_checked(csr, sigma)` 接受方形和矩形 CSR：
 
-- 行数取自 `csr.row_ptr.length() - 1`，列索引原样保留，因此 `rows > cols` 与 `rows < cols` 都可转换。
+- 行数取自 `csr.row_ptr.length() - 1`，列数显式取自 `csr.cols`，列索引原样保留，因此 `rows > cols` 与 `rows < cols` 都可转换。
 - 转换按行非零数降序稳定排序（长度相同保持原始行号升序），每 `sigma` 行组成一块，不足 `sigma` 行或行长不足块最大切片长度时用 `0.0` / 列 `0` 补齐。
 - `sigma <= 0` 或 CSR 结构非法时：`csr_to_sell` 返回行为空的退化 `SellMatrix`；`csr_to_sell_checked` 返回 `Err(DimensionMismatch)`。合法输入的 checked 结果与 unchecked 完全一致。
 - 根包 `lib.mbt` 已重导出 `SellMatrix`、`csr_to_sell`、`csr_to_sell_checked`、`spmv_sell_scalar` 与 `spmv_sell_simd`，无需新增导入别名。
 
 ## 标量 / SIMD SpMV 的输入长度契约
 
-`spmv_sell_scalar(sell, x)` 与 `spmv_sell_simd(sell, x)` 返回原始行序的结果向量，长度为 `sell.rows`。输入向量 `x` 的长度按以下规则校验（与 CSR `spmv` 的 `spmv_input_valid` 一致）：
+`spmv_sell_scalar(sell, x)` 与 `spmv_sell_simd(sell, x)` 返回原始行序的结果向量，长度为 `sell.rows`。输入向量 `x` 的长度必须等于显式逻辑列数 `sell.cols`（与 CSR `spmv` 基于 `csr.cols` 的校验一致）：
 
-1. `x.length() == sell.rows`：保留方阵 / 通用快路径；随后逐项检查实际参与计算的列索引满足 `0 <= col < x.length()`。
-2. 否则要求 `x.length() > 0` 且 `x.length() == max(sell.col_indices) + 1`，即匹配已存储列跨度；所有列索引必须非负且小于 `x.length()`。
-3. 其他长度、`sigma <= 0`、行/布局数组长度不一致、负行长度、越界切片或非法列索引均返回空数组 `[]`，不 panic。
+1. `x.length() != sell.cols`、`sell.cols < 0`、`sigma <= 0`、行/布局数组长度不一致时返回空数组 `[]`。
+2. 长度匹配后，实际参与计算的列索引必须满足 `0 <= col < sell.cols`；负列索引、越界切片、负行长度或布局不一致均返回空数组 `[]`，不 panic。
 
 `sigma == 2` 时 `spmv_sell_simd` 使用 `f64x2` 对完整两行块做 slice-major 乘加，最后一个不完整块以及 `sigma != 2` 的情况回退到 `spmv_sell_scalar`；矩形矩阵同样适用。填充行的 padding 条目由 `row_lengths` 跳过，不参与计算。
 
@@ -87,4 +87,4 @@ match csr_to_sell_checked(csr, 2) {
 - 空矩阵（0 行、0 列）转换为 `rows == 0` 的 `SellMatrix`，`spmv_sell_*` 接受空向量 `x` 并返回空结果。
 - 含空行的矩形矩阵按行长度排序后，空行排在末尾并以 `row_lengths == 0` 跳过，输出仍恢复原始行序。
 - 显式存储的 `0.0` 会按普通非零槽位保留并参与转换布局；SpMV 结果与 CSR 等价。
-- 若 `x.length() == rows` 恰好也等于逻辑列数（方阵或行列数相等的特殊矩形），走快路径；其余矩形输入必须让 `x` 长度匹配已存储列跨度。
+- 输入 `x` 的长度必须等于 `sell.cols`；方阵与矩形矩阵均按同一显式列数契约校验，不再使用 `x.length() == rows` 兼容分支。

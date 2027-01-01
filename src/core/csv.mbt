@@ -79,7 +79,7 @@ fn parse_csv_text(
   if rows == 0 || expected_cols <= 0 {
     return Err(SparseError::DimensionMismatch)
   }
-  Ok(SparseMatrix::{ values, col_indices, row_ptr, })
+  Ok(SparseMatrix::{ values, col_indices, row_ptr, cols: expected_cols, })
 }
 
 ///|
@@ -104,52 +104,29 @@ pub fn read_csv_matrix(
 ///|
 /// Writes a CSR matrix as a dense comma-separated CSV file.
 ///
-/// The number of columns is inferred from the largest stored column index,
-/// matching `to_dense` and `write_mtx`. An all-zero or empty matrix therefore
-/// returns `Err(DimensionMismatch)` because dense CSV cannot infer its shape.
+/// The column width is taken from the explicit `csr.cols` field, preserving
+/// trailing empty and all-zero columns. All-zero matrices with no stored values
+/// (as well as empty or 0-column matrices) still return
+/// `Err(DimensionMismatch)` to preserve the historical dense-CSV contract.
 /// Non-finite values return `Err(NumericalBreakdown)`; file I/O failures also
 /// map to `Err(NumericalBreakdown)`.
 pub fn write_csv_matrix(
   csr : SparseMatrix[Double],
   path : String,
 ) -> Result[Unit, SparseError] {
-  if csr.row_ptr.length() == 0 {
-    return Err(SparseError::DimensionMismatch)
-  }
-  if csr.values.length() != csr.col_indices.length() {
-    return Err(SparseError::DimensionMismatch)
-  }
-  if csr.row_ptr[0] != 0 {
+  if !csr_structure_valid(csr) {
     return Err(SparseError::DimensionMismatch)
   }
   let rows = csr.row_ptr.length() - 1
-  if rows <= 0 {
+  if rows <= 0 || csr.cols <= 0 || csr.values.length() == 0 {
     return Err(SparseError::DimensionMismatch)
   }
-  let mut cols : Int32 = 0
-  for pos = 0; pos < csr.values.length(); pos = pos + 1 {
-    let col = csr.col_indices[pos]
-    if col < 0 {
-      return Err(SparseError::DimensionMismatch)
-    }
-    if col + 1 > cols {
-      cols = col + 1
-    }
-    let value = csr.values[pos]
+  for value in csr.values {
     if value.is_nan() || value.is_inf() {
       return Err(SparseError::NumericalBreakdown)
     }
   }
-  for row = 0; row < rows; row = row + 1 {
-    let start = csr.row_ptr[row]
-    let end = csr.row_ptr[row + 1]
-    if start < 0 || end < start || end > csr.values.length() {
-      return Err(SparseError::DimensionMismatch)
-    }
-  }
-  if csr.row_ptr[rows] != csr.values.length() || cols <= 0 {
-    return Err(SparseError::DimensionMismatch)
-  }
+  let cols = csr.cols
 
   let builder = StringBuilder()
   let row_values = Array::make(cols, 0.0)

@@ -39,12 +39,7 @@ fn[T] csc_structure_valid(csc : CscMatrix[T]) -> Bool {
 ///|
 pub fn[T] csr_to_csc(csr : SparseMatrix[T]) -> CscMatrix[T] {
   let rows = csr.row_ptr.length() - 1
-  let mut cols = 0
-  for col in csr.col_indices {
-    if col >= 0 && col + 1 > cols {
-      cols = col + 1
-    }
-  }
+  let cols = if csr.cols > 0 { csr.cols } else { 0 }
 
   let col_values : Array[Array[T]] = []
   let col_rows : Array[Array[Int32]] = []
@@ -147,7 +142,7 @@ pub fn[T] csc_to_csr(csc : CscMatrix[T]) -> SparseMatrix[T] {
     row_ptr.push(values.length())
   }
 
-  SparseMatrix::{ values, col_indices, row_ptr, }
+  SparseMatrix::{ values, col_indices, row_ptr, cols, }
 }
 
 ///|

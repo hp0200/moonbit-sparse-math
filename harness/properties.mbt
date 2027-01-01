@@ -11,18 +11,7 @@ fn property_rows(matrix : @core.SparseMatrix[Double]) -> Int32 {
 
 ///|
 fn property_cols(matrix : @core.SparseMatrix[Double]) -> Int32 {
-  let rows = property_rows(matrix)
-  let mut max_col = -1
-  for col in matrix.col_indices {
-    if col > max_col {
-      max_col = col
-    }
-  }
-  if max_col < 0 {
-    rows
-  } else {
-    max_col + 1
-  }
+  @core.cols(matrix)
 }
 
 ///|
@@ -130,6 +119,11 @@ fn property_compare_csr(
   actual : @core.SparseMatrix[Double],
   expected : @core.SparseMatrix[Double],
 ) -> Result[Unit, String] {
+  if actual.cols != expected.cols {
+    return Err(
+      "\{property_name}: logical cols expected \{expected.cols}, actual \{actual.cols}",
+    )
+  }
   if actual.row_ptr.length() != expected.row_ptr.length() {
     return Err(
       "\{property_name}: row_ptr length expected \{expected.row_ptr.length()}, actual \{actual.row_ptr.length()}",
@@ -218,16 +212,17 @@ pub fn spmv_linearity(
   matrix : @core.SparseMatrix[Double],
 ) -> Result[Unit, String] {
   let rows = property_rows(matrix)
-  let x = Array::make(rows, 0.0)
-  let y = Array::make(rows, 0.0)
-  for i = 0; i < rows; i = i + 1 {
+  let cols = property_cols(matrix)
+  let x = Array::make(cols, 0.0)
+  let y = Array::make(cols, 0.0)
+  for i = 0; i < cols; i = i + 1 {
     x[i] = (i % 5).to_double() * 0.25 - 0.5
     y[i] = (i % 7).to_double() * -0.2 + 0.3
   }
   let alpha = 0.75
   let beta = -1.25
-  let combined = Array::make(rows, 0.0)
-  for i = 0; i < rows; i = i + 1 {
+  let combined = Array::make(cols, 0.0)
+  for i = 0; i < cols; i = i + 1 {
     combined[i] = alpha * x[i] + beta * y[i]
   }
   let ax = match @core.spmv(matrix, x) {
@@ -268,8 +263,8 @@ pub fn spmv_linearity(
 pub fn spmv_zero_vector(
   matrix : @core.SparseMatrix[Double],
 ) -> Result[Unit, String] {
-  let rows = property_rows(matrix)
-  let zeros = Array::make(rows, 0.0)
+  let cols = property_cols(matrix)
+  let zeros = Array::make(cols, 0.0)
   let result = match @core.spmv(matrix, zeros) {
     Ok(values) => values
     Err(_) =>
@@ -358,19 +353,6 @@ pub fn spgemm_identity(
 pub fn transpose_involution(
   matrix : @core.SparseMatrix[Double],
 ) -> Result[Unit, String] {
-  if matrix.col_indices.length() == 0 {
-    // SparseMatrix stores no logical column count; a matrix with zero stored
-    // entries has no column span for transpose to preserve. Verify the
-    // canonical empty result instead of comparing an inferred shape.
-    let double_transpose = @core.transpose(@core.transpose(matrix))
-    if double_transpose.values.length() != 0 ||
-      double_transpose.col_indices.length() != 0 {
-      return Err(
-        "transpose_involution: zero-stored-entry matrix produced stored values after double transpose",
-      )
-    }
-    return Ok(())
-  }
   let double_transpose = @core.transpose(@core.transpose(matrix))
   property_compare_sparse_to_dense(
     "transpose_involution",

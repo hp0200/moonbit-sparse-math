@@ -59,6 +59,9 @@ fn facade_validate(
   if b.length() != rows {
     return Err(@core.SparseError::DimensionMismatch)
   }
+  if rows > 0 && csr.cols != rows {
+    return Err(@core.SparseError::DimensionMismatch)
+  }
   if csr.row_ptr[0] != 0 || csr.row_ptr[rows] != csr.values.length() {
     return Err(@core.SparseError::NumericalBreakdown)
   }

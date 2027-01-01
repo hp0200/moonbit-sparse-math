@@ -1,28 +1,6 @@
 ///|
 fn[T] format_csr_valid(csr : @core.SparseMatrix[T]) -> Bool {
-  if csr.row_ptr.length() == 0 {
-    return false
-  }
-  if csr.values.length() != csr.col_indices.length() {
-    return false
-  }
-  let rows = csr.row_ptr.length() - 1
-  if csr.row_ptr[0] != 0 || csr.row_ptr[rows] != csr.values.length() {
-    return false
-  }
-  for row = 0; row < rows; row = row + 1 {
-    let start = csr.row_ptr[row]
-    let end = csr.row_ptr[row + 1]
-    if start < 0 || end < start || end > csr.values.length() {
-      return false
-    }
-  }
-  for col in csr.col_indices {
-    if col < 0 {
-      return false
-    }
-  }
-  true
+  @core.csr_structure_valid(csr)
 }
 
 ///|
@@ -34,16 +12,15 @@ pub fn[T : @core.SparseRing] to_csc(
   csr : @core.SparseMatrix[T],
 ) -> @core.SparseMatrix[T] {
   if !format_csr_valid(csr) {
-    return @core.SparseMatrix::{ values: [], col_indices: [], row_ptr: [0], }
-  }
-  let rows = csr.row_ptr.length() - 1
-  let mut cols = 0
-  // 找最大列索引，确定列数
-  for c in csr.col_indices {
-    if c + 1 > cols {
-      cols = c + 1
+    return @core.SparseMatrix::{
+      values: [],
+      col_indices: [],
+      row_ptr: [0],
+      cols: 0,
     }
   }
+  let rows = csr.row_ptr.length() - 1
+  let cols = if csr.cols > 0 { csr.cols } else { 0 }
 
   // 统计每列非零元个数
   let counts = Array::make(cols, 0)
@@ -77,6 +54,11 @@ pub fn[T : @core.SparseRing] to_csc(
     values: csc_values,
     col_indices: csc_row_indices,
     row_ptr: csc_row_ptr,
+    cols: if rows > 0 {
+      rows
+    } else {
+      0
+    },
   }
 }
 

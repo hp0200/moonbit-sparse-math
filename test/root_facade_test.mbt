@@ -309,6 +309,7 @@ test "root facade matrix market IO matches subpackages" {
     values: [1.0, 2.0],
     col_indices: [0],
     row_ptr: [0, 1, 2],
+    cols: 1,
   }
   match @root.write_mtx(invalid, "_build/root_facade_invalid.mtx") {
     Err(message) =>
@@ -346,4 +347,23 @@ test "root facade re-exports SPD status and checked predicate" {
       )
   }
   assert_false(@root.is_positive_definite(asymmetric))
+}
+
+///|
+test "root facade re-exports explicit cols constructor and accessor" {
+  let values : Array[Double] = [1.0]
+  let col_indices : Array[Int32] = [2]
+  let row_ptr : Array[Int32] = [0, 1]
+  let matrix = match @root.from_csr_checked(values, col_indices, row_ptr, 4) {
+    Ok(value) => value
+    Err(_) => fail("root from_csr_checked rejected explicit trailing columns")
+  }
+  assert_eq(matrix.cols, 4)
+  assert_eq(@root.cols(matrix), 4)
+  assert_eq(@root.to_dense(matrix, 0.0), [[0.0, 0.0, 1.0, 0.0]])
+  match @root.from_csr_checked(values, col_indices, row_ptr, 2) {
+    Err(@core.SparseError::DimensionMismatch) => ()
+    Ok(_) => fail("root from_csr_checked accepted out-of-range column")
+    Err(_) => fail("unexpected error for root out-of-range column")
+  }
 }
