@@ -52,6 +52,28 @@ pub fn export_solver_report(SolverReport, ExportFormat) -> Result[String, @core.
 
 pub fn export_vector(Array[Double], ExportFormat) -> Result[String, @core.SparseError]
 
+pub fn fgmres_solve(@core.SparseMatrix[Double], Array[Double], Int32, Double, Int32) -> Result[Array[Double], @core.SparseError]
+
+pub fn fgmres_solve_flexible(@core.SparseMatrix[Double], Array[Double], Int32, Double, Int32, (Int32, Array[Double]) -> Array[Double]) -> Result[Array[Double], @core.SparseError]
+
+pub fn fgmres_solve_flexible_with_callback(@core.SparseMatrix[Double], Array[Double], Int32, Double, Int32, (Int32, Array[Double]) -> Array[Double], (SolverIteration) -> Unit) -> Result[Array[Double], @core.SparseError]
+
+pub fn fgmres_solve_flexible_with_iterations(@core.SparseMatrix[Double], Array[Double], Int32, Double, Int32, (Int32, Array[Double]) -> Array[Double]) -> Result[(Array[Double], Int32), @core.SparseError]
+
+pub fn fgmres_solve_flexible_with_report(@core.SparseMatrix[Double], Array[Double], Int32, Double, Int32, (Int32, Array[Double]) -> Array[Double]) -> IterativeSolverReport
+
+pub fn fgmres_solve_with_callback(@core.SparseMatrix[Double], Array[Double], Int32, Double, Int32, (SolverIteration) -> Unit) -> Result[Array[Double], @core.SparseError]
+
+pub fn fgmres_solve_with_iterations(@core.SparseMatrix[Double], Array[Double], Int32, Double, Int32) -> Result[(Array[Double], Int32), @core.SparseError]
+
+pub fn fgmres_solve_with_preconditioner(@core.SparseMatrix[Double], Array[Double], Int32, Double, Int32, &Preconditioner) -> Result[Array[Double], @core.SparseError]
+
+pub fn fgmres_solve_with_preconditioner_and_callback(@core.SparseMatrix[Double], Array[Double], Int32, Double, Int32, &Preconditioner, (SolverIteration) -> Unit) -> Result[Array[Double], @core.SparseError]
+
+pub fn fgmres_solve_with_report(@core.SparseMatrix[Double], Array[Double], Int32, Double, Int32) -> IterativeSolverReport
+
+pub fn[P : Preconditioner + PreconditionerInfo] fgmres_solve_with_report_preconditioned(@core.SparseMatrix[Double], Array[Double], Int32, Double, Int32, P) -> IterativeSolverReport
+
 pub fn fill_in_analysis(@core.SparseMatrix[Double], ordered? : Bool, permutation? : Array[Int32]) -> Result[FillInAnalysis, @core.SparseError]
 
 pub fn gmres_solve(@core.SparseMatrix[Double], Array[Double], Int32, Double, Int32) -> Result[Array[Double], @core.SparseError]
@@ -73,6 +95,28 @@ pub fn lanczos_eigen_with_options(@core.SparseMatrix[Double], Int32, Int32, Doub
 pub fn ldlt_factor(@core.SparseMatrix[Double]) -> Result[LDLTFactors, @core.SparseError]
 
 pub fn ldlt_solve(@core.SparseMatrix[Double], Array[Double]) -> Result[Array[Double], @core.SparseError]
+
+pub fn lsqr_solve(@core.SparseMatrix[Double], Array[Double], Double, Int32) -> Result[Array[Double], @core.SparseError]
+
+pub fn lsqr_solve_with_callback(@core.SparseMatrix[Double], Array[Double], Double, Int32, (SolverIteration) -> Unit) -> Result[Array[Double], @core.SparseError]
+
+pub fn lsqr_solve_with_iterations(@core.SparseMatrix[Double], Array[Double], Double, Int32) -> Result[(Array[Double], Int32), @core.SparseError]
+
+pub fn lsqr_solve_with_report(@core.SparseMatrix[Double], Array[Double], Double, Int32) -> IterativeSolverReport
+
+pub fn lsqr_solve_with_x0(@core.SparseMatrix[Double], Array[Double], Array[Double], Double, Int32) -> Result[Array[Double], @core.SparseError]
+
+pub fn minres_solve(@core.SparseMatrix[Double], Array[Double], Double, Int32) -> Result[Array[Double], @core.SparseError]
+
+pub fn minres_solve_with_callback(@core.SparseMatrix[Double], Array[Double], Double, Int32, (SolverIteration) -> Unit) -> Result[Array[Double], @core.SparseError]
+
+pub fn minres_solve_with_iterations(@core.SparseMatrix[Double], Array[Double], Double, Int32) -> Result[(Array[Double], Int32), @core.SparseError]
+
+pub fn minres_solve_with_report(@core.SparseMatrix[Double], Array[Double], Double, Int32) -> IterativeSolverReport
+
+pub fn minres_solve_with_x0(@core.SparseMatrix[Double], Array[Double], Array[Double], Double, Int32) -> Result[Array[Double], @core.SparseError]
+
+pub fn minres_solve_with_x0_and_callback(@core.SparseMatrix[Double], Array[Double], Array[Double], Double, Int32, (SolverIteration) -> Unit) -> Result[Array[Double], @core.SparseError]
 
 pub fn numeric_cholesky(@core.SparseMatrix[Double], ordered? : Bool, permutation? : Array[Int32]) -> Result[@core.SparseMatrix[Double], @core.SparseError]
 
@@ -104,6 +148,26 @@ pub fn solve(@core.SparseMatrix[Double], Array[Double], SolverConfig) -> Result[
 
 pub fn sparse_lower_triangular_solve(@core.SparseMatrix[Double], Array[Double]) -> Result[Array[Double], @core.SparseError]
 
+pub fn sparse_lu_factor(@core.SparseMatrix[Double]) -> Result[SparseLUFactors, @core.SparseError]
+
+pub fn sparse_lu_factor_checked(@core.SparseMatrix[Double]) -> Result[SparseLUFactors, @core.SparseError]
+
+pub fn sparse_lu_refine(SparseLUFactors, @core.SparseMatrix[Double], Array[Double], Array[Double], Int32, Double) -> Result[(Array[Double], Int32), @core.SparseError]
+
+pub fn sparse_lu_solve(@core.SparseMatrix[Double], Array[Double]) -> Result[Array[Double], @core.SparseError]
+
+pub fn sparse_lu_solve_checked(@core.SparseMatrix[Double], Array[Double]) -> Result[Array[Double], @core.SparseError]
+
+pub fn sparse_lu_solve_many(@core.SparseMatrix[Double], Array[Array[Double]]) -> Result[Array[Array[Double]], @core.SparseError]
+
+pub fn sparse_lu_solve_many_checked(@core.SparseMatrix[Double], Array[Array[Double]]) -> Result[Array[Array[Double]], @core.SparseError]
+
+pub fn sparse_lu_solve_refined(@core.SparseMatrix[Double], Array[Double], Int32, Double) -> Result[Array[Double], @core.SparseError]
+
+pub fn sparse_lu_solve_transpose(@core.SparseMatrix[Double], Array[Double]) -> Result[Array[Double], @core.SparseError]
+
+pub fn sparse_lu_solve_transpose_checked(@core.SparseMatrix[Double], Array[Double]) -> Result[Array[Double], @core.SparseError]
+
 pub fn sparse_upper_triangular_solve(@core.SparseMatrix[Double], Array[Double]) -> Result[Array[Double], @core.SparseError]
 
 pub fn structural_rank(@core.SparseMatrix[Double]) -> Int32
@@ -115,6 +179,16 @@ pub fn summarize_arnoldi_residuals(Array[ArnoldiRitzValue]) -> EigenResidualSumm
 pub fn summarize_lanczos_residuals(Array[LanczosEigenpair]) -> EigenResidualSummary
 
 pub fn symbolic_cholesky(@core.SparseMatrix[Double], ordered? : Bool, permutation? : Array[Int32]) -> Result[@core.SparseMatrix[Double], @core.SparseError]
+
+pub fn tfqmr_solve(@core.SparseMatrix[Double], Array[Double], Double, Int32) -> Result[Array[Double], @core.SparseError]
+
+pub fn tfqmr_solve_with_callback(@core.SparseMatrix[Double], Array[Double], Double, Int32, (SolverIteration) -> Unit) -> Result[Array[Double], @core.SparseError]
+
+pub fn tfqmr_solve_with_iterations(@core.SparseMatrix[Double], Array[Double], Double, Int32) -> Result[(Array[Double], Int32), @core.SparseError]
+
+pub fn tfqmr_solve_with_report(@core.SparseMatrix[Double], Array[Double], Double, Int32) -> IterativeSolverReport
+
+pub fn tfqmr_solve_with_x0(@core.SparseMatrix[Double], Array[Double], Array[Double], Double, Int32) -> Result[Array[Double], @core.SparseError]
 
 pub fn write_arnoldi_ritz_values_file(String, Array[ArnoldiRitzValue], ExportFormat) -> Result[Unit, @core.SparseError]
 
@@ -140,6 +214,19 @@ pub(all) struct ArnoldiRitzValue {
   residual_norm : Double
   converged : Bool
 }
+
+pub struct BlockJacobiPreconditioner {
+  n : Int32
+  block_size : Int32
+  block_sizes : Array[Int32]
+  block_lu : Array[Array[Array[Double]]]
+  block_pivots : Array[Array[Int32]]
+}
+pub fn BlockJacobiPreconditioner::block_size(Self) -> Int32
+pub fn BlockJacobiPreconditioner::from_matrix(@core.SparseMatrix[Double], Int32) -> Result[Self, @core.SparseError]
+pub fn BlockJacobiPreconditioner::size(Self) -> Int32
+pub impl Preconditioner for BlockJacobiPreconditioner
+pub impl PreconditionerInfo for BlockJacobiPreconditioner
 
 pub(all) struct CholeskyOrderingInfo {
   permutation : Array[Int32]
@@ -226,6 +313,22 @@ pub struct ILU0Preconditioner {
 pub fn ILU0Preconditioner::from_matrix(@core.SparseMatrix[Double]) -> Result[Self, @core.SparseError]
 pub impl Preconditioner for ILU0Preconditioner
 pub impl PreconditionerInfo for ILU0Preconditioner
+
+pub struct ILUTPreconditioner {
+  n : Int32
+  p : Int32
+  tau : Double
+  l_rows : Array[Array[(Int32, Double)]]
+  u_rows : Array[Array[(Int32, Double)]]
+  u_diag : Array[Double]
+}
+pub fn ILUTPreconditioner::drop_tolerance(Self) -> Double
+pub fn ILUTPreconditioner::factor_nnz(Self) -> Int32
+pub fn ILUTPreconditioner::fill_limit(Self) -> Int32
+pub fn ILUTPreconditioner::from_matrix(@core.SparseMatrix[Double], Int32, Double) -> Result[Self, @core.SparseError]
+pub fn ILUTPreconditioner::size(Self) -> Int32
+pub impl Preconditioner for ILUTPreconditioner
+pub impl PreconditionerInfo for ILUTPreconditioner
 
 pub struct IdentityPreconditioner {
 }
@@ -314,6 +417,22 @@ pub fn PCGSolver::solve_with_iterations(Self, @core.SparseMatrix[Double], Array[
 pub fn PCGSolver::with_preconditioner(Double, Int32, &Preconditioner) -> Self
 pub impl LinearSolver for PCGSolver
 
+pub struct PolynomialPreconditioner {
+  n : Int32
+  degree : Int32
+  omega : Double
+  row_ptr : Array[Int32]
+  col_indices : Array[Int32]
+  values : Array[Double]
+}
+pub fn PolynomialPreconditioner::degree(Self) -> Int32
+pub fn PolynomialPreconditioner::from_matrix(@core.SparseMatrix[Double], Int32) -> Result[Self, @core.SparseError]
+pub fn PolynomialPreconditioner::from_matrix_with_scale(@core.SparseMatrix[Double], Int32, Double) -> Result[Self, @core.SparseError]
+pub fn PolynomialPreconditioner::omega(Self) -> Double
+pub fn PolynomialPreconditioner::size(Self) -> Int32
+pub impl Preconditioner for PolynomialPreconditioner
+pub impl PreconditionerInfo for PolynomialPreconditioner
+
 pub(all) struct ReorderingCandidateReport {
   name : String
   experimental : Bool
@@ -373,6 +492,32 @@ pub(all) struct SolverReport {
   residual : Double
   diagnostic_msg : String
 }
+
+pub struct SparseLUFactors {
+  n : Int32
+  perm : Array[Int32]
+  inv_perm : Array[Int32]
+  l_row_ptr : Array[Int32]
+  l_row_col : Array[Int32]
+  l_row_val : Array[Double]
+  u_row_ptr : Array[Int32]
+  u_row_col : Array[Int32]
+  u_row_val : Array[Double]
+  l_col_ptr : Array[Int32]
+  l_col_row : Array[Int32]
+  l_col_val : Array[Double]
+  u_col_ptr : Array[Int32]
+  u_col_row : Array[Int32]
+  u_col_val : Array[Double]
+  u_diag : Array[Double]
+}
+pub fn SparseLUFactors::lower_nnz(Self) -> Int32
+pub fn SparseLUFactors::pivot_order(Self) -> Array[Int32]
+pub fn SparseLUFactors::size(Self) -> Int32
+pub fn SparseLUFactors::solve(Self, Array[Double]) -> Result[Array[Double], @core.SparseError]
+pub fn SparseLUFactors::solve_many(Self, Array[Array[Double]]) -> Result[Array[Array[Double]], @core.SparseError]
+pub fn SparseLUFactors::solve_transpose(Self, Array[Double]) -> Result[Array[Double], @core.SparseError]
+pub fn SparseLUFactors::upper_nnz(Self) -> Int32
 
 // Type aliases
 
