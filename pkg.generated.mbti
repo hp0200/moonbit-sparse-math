@@ -18,6 +18,8 @@ pub fn[T : @core.Zero + Eq] banded_matrix(Int32, Int32, Int32, Int32, Array[Arra
 
 pub fn[T : @core.Zero + Eq] banded_matrix_checked(Int32, Int32, Int32, Int32, Array[Array[T]]) -> Result[@core.SparseMatrix[T], @core.SparseError]
 
+pub fn[T] block_diagonal(Array[@core.SparseMatrix[T]]) -> Result[(@core.SparseMatrix[T], Array[@core.BlockDiagonalEntry]), @core.SparseError]
+
 pub fn bsr_to_csr(@core.BSRMatrix) -> @core.SparseMatrix[Double]
 
 pub fn bsr_to_csr_checked(@core.BSRMatrix) -> Result[@core.SparseMatrix[Double], @core.SparseError]
@@ -59,6 +61,8 @@ pub fn[T : @core.Zero + Eq] diagonal_matrix(Int32, Int32, Array[T]) -> @core.Spa
 pub fn[T : @core.Zero + Eq] diagonal_matrix_checked(Int32, Int32, Array[T]) -> Result[@core.SparseMatrix[T], @core.SparseError]
 
 pub fn[T : @core.Zero + Eq] drop_exact_zeros(@core.SparseMatrix[T]) -> Result[@core.SparseMatrix[T], @core.SparseError]
+
+pub fn[T : @core.SparseField + Eq] elementwise_div(@core.SparseMatrix[T], @core.SparseMatrix[T]) -> Result[@core.SparseMatrix[T], @core.SparseError]
 
 pub fn[T : @core.Zero + Eq] empty_columns(@core.SparseMatrix[T]) -> Result[Array[Int32], @core.SparseError]
 
@@ -103,6 +107,8 @@ pub fn is_structurally_singular(@core.SparseMatrix[Double]) -> Bool
 pub fn is_structurally_singular_checked(@core.SparseMatrix[Double]) -> Result[Bool, @core.SparseError]
 
 pub fn is_symmetric(@core.SparseMatrix[Double]) -> Bool
+
+pub fn[T : @core.SparseRing + Eq] kronecker_product(@core.SparseMatrix[T], @core.SparseMatrix[T]) -> Result[@core.SparseMatrix[T], @core.SparseError]
 
 pub fn lanczos_eigen(@core.SparseMatrix[Double], Int32, Int32, Double) -> Result[Array[(Double, Array[Double])], @core.SparseError]
 
@@ -182,7 +188,15 @@ pub fn sir_result_count((Int32, Int32)) -> Int32
 
 pub fn sir_result_ptr((Int32, Int32)) -> Int32
 
+pub fn[T] slice_matrix(@core.SparseMatrix[T], Int32, Int32, Int32, Int32) -> Result[@core.SparseMatrix[T], @core.SparseError]
+
+pub fn[T] slice_matrix_with_map(@core.SparseMatrix[T], Int32, Int32, Int32, Int32) -> Result[@core.SparseSubmatrix[T], @core.SparseError]
+
 pub fn solve(@core.SparseMatrix[Double], Array[Double], @solvers.SolverConfig) -> Result[@solvers.SolverReport, @core.SparseError]
+
+pub fn sparse_lower_triangular_solve(@core.SparseMatrix[Double], Array[Double]) -> Result[Array[Double], @core.SparseError]
+
+pub fn sparse_upper_triangular_solve(@core.SparseMatrix[Double], Array[Double]) -> Result[Array[Double], @core.SparseError]
 
 pub fn[T : @core.SparseRing] spmv(@core.SparseMatrix[T], Array[T]) -> Result[Array[T], @core.SparseError]
 
@@ -195,6 +209,10 @@ pub fn spmv_simd(@core.SparseMatrix[Double], Array[Double]) -> Array[Double]
 pub fn structural_rank(@core.SparseMatrix[Double]) -> Int32
 
 pub fn structural_rank_checked(@core.SparseMatrix[Double]) -> Result[Int32, @core.SparseError]
+
+pub fn[T] submatrix_by_indices(@core.SparseMatrix[T], Array[Int32], Array[Int32]) -> Result[@core.SparseMatrix[T], @core.SparseError]
+
+pub fn[T] submatrix_by_indices_with_map(@core.SparseMatrix[T], Array[Int32], Array[Int32]) -> Result[@core.SparseSubmatrix[T], @core.SparseError]
 
 pub fn symbolic_cholesky(@core.SparseMatrix[Double]) -> Result[@core.SparseMatrix[Double], @core.SparseError]
 
@@ -212,7 +230,11 @@ pub fn[T] to_dense_checked(@core.SparseMatrix[T], T) -> Result[Array[Array[T]], 
 
 pub fn[T : @core.SparseRing] transpose(@core.SparseMatrix[T]) -> @core.SparseMatrix[T]
 
+pub fn[T : @core.SparseRing] transpose_ata_mul(@core.SparseMatrix[T], Array[T]) -> Result[Array[T], @core.SparseError]
+
 pub fn[T : @core.SparseRing] transpose_checked(@core.SparseMatrix[T]) -> Result[@core.SparseMatrix[T], @core.SparseError]
+
+pub fn[T : @core.SparseRing] transpose_mul(@core.SparseMatrix[T], Array[T]) -> Result[Array[T], @core.SparseError]
 
 pub fn[T : @core.SparseMagnitude] vector_infinity_norm(Array[T]) -> Result[Double, @core.SparseError]
 
@@ -232,6 +254,8 @@ pub fn write_mtx(@core.SparseMatrix[Double], String) -> Result[Unit, String]
 pub using @solvers {type ArnoldiRitzValue}
 
 pub using @core {type BSRMatrix}
+
+pub using @core {type BlockDiagonalEntry}
 
 pub using @solvers {type CholeskySolver}
 
@@ -272,6 +296,8 @@ pub using @solvers {type SolverReport}
 pub using @core {type SparseError}
 
 pub using @core {type SparseMatrix}
+
+pub using @core {type SparseSubmatrix}
 
 pub using @solvers {trait LinearSolver}
 

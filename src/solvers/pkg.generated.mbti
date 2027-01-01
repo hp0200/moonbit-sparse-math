@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "hp0200/moonbit-sparse-math/src/solvers"
 
 import {
@@ -48,6 +48,10 @@ pub fn pcg_solve_typed_with_preconditioner(@core.SparseMatrix[Double], Array[Dou
 pub fn quick_solve(Array[Array[Double]], Array[Double]) -> Result[Array[Double], @core.SparseError]
 
 pub fn solve(@core.SparseMatrix[Double], Array[Double], SolverConfig) -> Result[SolverReport, @core.SparseError]
+
+pub fn sparse_lower_triangular_solve(@core.SparseMatrix[Double], Array[Double]) -> Result[Array[Double], @core.SparseError]
+
+pub fn sparse_upper_triangular_solve(@core.SparseMatrix[Double], Array[Double]) -> Result[Array[Double], @core.SparseError]
 
 pub fn structural_rank(@core.SparseMatrix[Double]) -> Int32
 
