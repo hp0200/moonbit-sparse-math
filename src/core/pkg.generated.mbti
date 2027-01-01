@@ -9,6 +9,8 @@ import {
 // Values
 pub fn apply_ordering(SparseMatrix[Double], Array[Int32]) -> SparseMatrix[Double]
 
+pub fn approximate_minimum_degree_ordering(SparseMatrix[Double]) -> Result[MinimumDegreeOrdering, SparseError]
+
 pub fn[T : Zero + Eq] banded_matrix(Int32, Int32, Int32, Int32, Array[Array[T]]) -> SparseMatrix[T]
 
 pub fn[T : Zero + Eq] banded_matrix_checked(Int32, Int32, Int32, Int32, Array[Array[T]]) -> Result[SparseMatrix[T], SparseError]
@@ -102,6 +104,8 @@ pub fn[T : Zero + Eq] matrix_summary(SparseMatrix[T]) -> Result[MatrixSummary, S
 pub fn[T : Zero + Eq] max_row_nnz(SparseMatrix[T]) -> Result[Int32, SparseError]
 
 pub fn[T : Add] merge_duplicate_coordinates(SparseMatrix[T]) -> Result[SparseMatrix[T], SparseError]
+
+pub fn minimum_degree_ordering(SparseMatrix[Double]) -> Result[MinimumDegreeOrdering, SparseError]
 
 pub fn[T] normalize_column_order(SparseMatrix[T]) -> Result[SparseMatrix[T], SparseError]
 
@@ -221,6 +225,11 @@ pub(all) struct MatrixSummary {
   max_row_nnz : Int32
   empty_rows : Array[Int32]
   empty_columns : Array[Int32]
+}
+
+pub(all) struct MinimumDegreeOrdering {
+  permutation : Array[Int32]
+  inverse_permutation : Array[Int32]
 }
 
 pub(all) struct SellMatrix {

@@ -4,10 +4,15 @@ package "hp0200/moonbit-sparse-math/src/solvers"
 import {
   "hp0200/moonbit-sparse-math/src/algebra",
   "hp0200/moonbit-sparse-math/src/core",
+  "moonbitlang/core/debug",
 }
 
 // Values
 pub fn arnoldi_eigen(@core.SparseMatrix[Double], Int32, Int32, Double) -> Result[Array[@algebra.Complex], @core.SparseError]
+
+pub fn arnoldi_eigen_selected(@core.SparseMatrix[Double], Int32, Int32, Double, EigenvalueTarget) -> Result[Array[@algebra.Complex], @core.SparseError]
+
+pub fn arnoldi_eigen_selected_with_residuals(@core.SparseMatrix[Double], Int32, Int32, Double, EigenvalueTarget) -> Result[Array[ArnoldiRitzValue], @core.SparseError]
 
 pub fn arnoldi_eigen_with_residuals(@core.SparseMatrix[Double], Int32, Int32, Double) -> Result[Array[ArnoldiRitzValue], @core.SparseError]
 
@@ -27,6 +32,12 @@ pub fn cholesky_ordering(@core.SparseMatrix[Double]) -> Result[CholeskyOrderingI
 
 pub fn cholesky_solve(@core.SparseMatrix[Double], Array[Double]) -> Result[Array[Double], @core.SparseError]
 
+pub fn eigenpair_residual_norm(@core.SparseMatrix[Double], Double, Array[Double]) -> Result[Double, @core.SparseError]
+
+pub fn experimental_reordering_comparison(@core.SparseMatrix[Double]) -> Result[ReorderingComparisonReport, @core.SparseError]
+
+pub fn fill_in_analysis(@core.SparseMatrix[Double], ordered? : Bool, permutation? : Array[Int32]) -> Result[FillInAnalysis, @core.SparseError]
+
 pub fn gmres_solve(@core.SparseMatrix[Double], Array[Double], Int32, Double, Int32) -> Result[Array[Double], @core.SparseError]
 
 pub fn gmres_solve_with_callback(@core.SparseMatrix[Double], Array[Double], Int32, Double, Int32, (SolverIteration) -> Unit) -> Result[Array[Double], @core.SparseError]
@@ -37,6 +48,10 @@ pub fn is_structurally_singular_checked(@core.SparseMatrix[Double]) -> Result[Bo
 
 pub fn lanczos_eigen(@core.SparseMatrix[Double], Int32, Int32, Double) -> Result[Array[(Double, Array[Double])], @core.SparseError]
 
+pub fn lanczos_eigen_selected(@core.SparseMatrix[Double], Int32, Int32, Double, EigenvalueTarget) -> Result[Array[LanczosEigenpair], @core.SparseError]
+
+pub fn lanczos_eigen_selected_with_options(@core.SparseMatrix[Double], Int32, Int32, Double, EigenvalueTarget, LanczosOptions) -> Result[Array[LanczosEigenpair], @core.SparseError]
+
 pub fn lanczos_eigen_with_options(@core.SparseMatrix[Double], Int32, Int32, Double, LanczosOptions) -> Result[Array[LanczosEigenpair], @core.SparseError]
 
 pub fn ldlt_factor(@core.SparseMatrix[Double]) -> Result[LDLTFactors, @core.SparseError]
@@ -44,6 +59,8 @@ pub fn ldlt_factor(@core.SparseMatrix[Double]) -> Result[LDLTFactors, @core.Spar
 pub fn ldlt_solve(@core.SparseMatrix[Double], Array[Double]) -> Result[Array[Double], @core.SparseError]
 
 pub fn numeric_cholesky(@core.SparseMatrix[Double], ordered? : Bool, permutation? : Array[Int32]) -> Result[@core.SparseMatrix[Double], @core.SparseError]
+
+pub fn numerical_health_report(@core.SparseMatrix[Double]) -> Result[NumericalHealthReport, @core.SparseError]
 
 pub fn pcg_solve(@core.SparseMatrix[Double], Array[Double], Double, Int32) -> Result[Array[Double], String]
 
@@ -63,6 +80,10 @@ pub fn[T : PreconditionerInfo] preconditioner_name(T) -> String
 
 pub fn quick_solve(Array[Array[Double]], Array[Double]) -> Result[Array[Double], @core.SparseError]
 
+pub fn select_arnoldi_ritz_values(Array[ArnoldiRitzValue], Int32, EigenvalueTarget) -> Result[Array[ArnoldiRitzValue], @core.SparseError]
+
+pub fn select_lanczos_eigenpairs(Array[LanczosEigenpair], Int32, EigenvalueTarget) -> Result[Array[LanczosEigenpair], @core.SparseError]
+
 pub fn solve(@core.SparseMatrix[Double], Array[Double], SolverConfig) -> Result[SolverReport, @core.SparseError]
 
 pub fn sparse_lower_triangular_solve(@core.SparseMatrix[Double], Array[Double]) -> Result[Array[Double], @core.SparseError]
@@ -72,6 +93,10 @@ pub fn sparse_upper_triangular_solve(@core.SparseMatrix[Double], Array[Double]) 
 pub fn structural_rank(@core.SparseMatrix[Double]) -> Int32
 
 pub fn structural_rank_checked(@core.SparseMatrix[Double]) -> Result[Int32, @core.SparseError]
+
+pub fn summarize_arnoldi_residuals(Array[ArnoldiRitzValue]) -> EigenResidualSummary
+
+pub fn summarize_lanczos_residuals(Array[LanczosEigenpair]) -> EigenResidualSummary
 
 pub fn symbolic_cholesky(@core.SparseMatrix[Double], ordered? : Bool, permutation? : Array[Int32]) -> Result[@core.SparseMatrix[Double], @core.SparseError]
 
@@ -94,6 +119,38 @@ pub struct CholeskySolver {
 pub fn CholeskySolver::default() -> Self
 pub fn CholeskySolver::new() -> Self
 pub impl LinearSolver for CholeskySolver
+
+pub(all) struct EigenResidualSummary {
+  available : Bool
+  count : Int32
+  converged_count : Int32
+  all_converged : Bool
+  min_residual_norm : Double?
+  max_residual_norm : Double?
+  mean_residual_norm : Double?
+  status : String
+  boundary_note : String
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum EigenvalueTarget {
+  LargestAlgebraic
+  SmallestAlgebraic
+  LargestMagnitude
+  SmallestMagnitude
+}
+
+pub(all) struct FillInAnalysis {
+  n : Int32
+  ordered : Bool
+  permutation : Array[Int32]
+  original_nnz : Int32
+  original_lower_nnz : Int32
+  factor_nnz : Int32
+  fill_nnz : Int32
+  fill_ratio : Double
+  factor_to_matrix_ratio : Double
+}
 
 pub struct GMRESSolver {
   restart : Int32
@@ -191,6 +248,22 @@ pub(all) struct LanczosOptions {
 pub fn LanczosOptions::default() -> Self
 pub fn LanczosOptions::new(Int32, Bool) -> Self
 
+pub(all) struct NumericalHealthReport {
+  rows : Int32
+  cols : Int32
+  square : Bool
+  symmetric : Bool
+  positive_definite_status : @algebra.PositiveDefiniteStatus
+  positive_definite_label : String
+  diagonally_dominant : Bool
+  condition_number_estimate : Double?
+  conditioning : String
+  structural_rank : Int32
+  structurally_singular : Bool
+  singularity_risk : String
+  notes : Array[String]
+}
+
 pub struct PCGSolver {
   tol : Double
   max_iter : Int32
@@ -201,6 +274,30 @@ pub fn PCGSolver::new(Double, Int32) -> Self
 pub fn PCGSolver::solve_with_iterations(Self, @core.SparseMatrix[Double], Array[Double]) -> Result[(Array[Double], Int32), @core.SparseError]
 pub fn PCGSolver::with_preconditioner(Double, Int32, &Preconditioner) -> Self
 pub impl LinearSolver for PCGSolver
+
+pub(all) struct ReorderingCandidateReport {
+  name : String
+  experimental : Bool
+  permutation : Array[Int32]
+  bandwidth : Int32
+  original_nnz : Int32
+  reordered_nnz : Int32
+  symbolic_factor_nnz : Int32
+  fill_nnz : Int32
+  fill_ratio : Double
+  notes : String
+}
+
+pub(all) struct ReorderingComparisonReport {
+  nodes : Int32
+  original_bandwidth : Int32
+  original_nnz : Int32
+  candidates : Array[ReorderingCandidateReport]
+  best_bandwidth : String
+  best_fill : String
+  experimental : Bool
+  disclaimer : String
+}
 
 pub struct SSORPreconditioner {
   n : Int32
