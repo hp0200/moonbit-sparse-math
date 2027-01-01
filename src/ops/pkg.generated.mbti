@@ -8,6 +8,10 @@ import {
 // Values
 pub fn add(@core.SparseMatrix[Double], @core.SparseMatrix[Double]) -> Result[@core.SparseMatrix[Double], String]
 
+pub fn bool_spgemm(@core.SparseMatrix[Bool], @core.SparseMatrix[Bool]) -> Result[@core.SparseMatrix[Bool], @core.SparseError]
+
+pub fn bool_spgemm_checked(@core.SparseMatrix[Bool], @core.SparseMatrix[Bool]) -> Result[@core.SparseMatrix[Bool], @core.SparseError]
+
 pub fn diag_scale(@core.SparseMatrix[Double], Array[Double]) -> Result[@core.SparseMatrix[Double], String]
 
 pub fn elementwise_mul(@core.SparseMatrix[Double], @core.SparseMatrix[Double]) -> Result[@core.SparseMatrix[Double], String]
@@ -15,6 +19,10 @@ pub fn elementwise_mul(@core.SparseMatrix[Double], @core.SparseMatrix[Double]) -
 pub fn get_row_slice(@core.SparseMatrix[Double], Int32, Int32) -> Result[@core.SparseMatrix[Double], String]
 
 pub fn[T : @core.SparseRing + Eq] matmul(@core.SparseMatrix[T], @core.SparseMatrix[T]) -> Result[@core.SparseMatrix[T], @core.SparseError]
+
+pub fn minplus_spgemm(@core.SparseMatrix[Double], @core.SparseMatrix[Double]) -> Result[@core.SparseMatrix[Double], @core.SparseError]
+
+pub fn minplus_spgemm_checked(@core.SparseMatrix[Double], @core.SparseMatrix[Double]) -> Result[@core.SparseMatrix[Double], @core.SparseError]
 
 pub fn scale(@core.SparseMatrix[Double], Double) -> @core.SparseMatrix[Double]
 

@@ -51,11 +51,23 @@ pub fn[T] csr_to_csc(SparseMatrix[T]) -> CscMatrix[T]
 
 pub fn[T] csr_to_csc_checked(SparseMatrix[T]) -> Result[CscMatrix[T], SparseError]
 
+pub fn csr_to_dia(SparseMatrix[Double]) -> DIAMatrix
+
+pub fn csr_to_dia_checked(SparseMatrix[Double]) -> Result[DIAMatrix, SparseError]
+
 pub fn csr_to_json(SparseMatrix[Double]) -> Result[String, SparseError]
+
+pub fn csr_to_lil(SparseMatrix[Double]) -> LILMatrix
+
+pub fn csr_to_lil_checked(SparseMatrix[Double]) -> Result[LILMatrix, SparseError]
 
 pub fn csr_to_sell(SparseMatrix[Double], Int32) -> SellMatrix
 
 pub fn csr_to_sell_checked(SparseMatrix[Double], Int32) -> Result[SellMatrix, SparseError]
+
+pub fn dia_to_csr(DIAMatrix) -> SparseMatrix[Double]
+
+pub fn dia_to_csr_checked(DIAMatrix) -> Result[SparseMatrix[Double], SparseError]
 
 pub fn[T : Zero + Eq] diagonal_matrix(Int32, Int32, Array[T]) -> SparseMatrix[T]
 
@@ -92,6 +104,10 @@ pub fn[T : One] identity_matrix_checked(Int32, Int32) -> Result[SparseMatrix[T],
 pub fn[T] is_columns_sorted(SparseMatrix[T]) -> Result[Bool, SparseError]
 
 pub fn[T : SparseRing + Eq] kronecker_product(SparseMatrix[T], SparseMatrix[T]) -> Result[SparseMatrix[T], SparseError]
+
+pub fn lil_to_csr(LILMatrix) -> SparseMatrix[Double]
+
+pub fn lil_to_csr_checked(LILMatrix) -> Result[SparseMatrix[Double], SparseError]
 
 pub fn[T : Zero + Eq] matrix_density(SparseMatrix[T]) -> Result[Double, SparseError]
 
@@ -150,6 +166,10 @@ pub fn[T] slice_matrix(SparseMatrix[T], Int32, Int32, Int32, Int32) -> Result[Sp
 pub fn[T] slice_matrix_with_map(SparseMatrix[T], Int32, Int32, Int32, Int32) -> Result[SparseSubmatrix[T], SparseError]
 
 pub fn[T : SparseRing] spmv(SparseMatrix[T], Array[T]) -> Result[Array[T], SparseError]
+
+pub fn spmv_dia(DIAMatrix, Array[Double]) -> Result[Array[Double], SparseError]
+
+pub fn spmv_lil(LILMatrix, Array[Double]) -> Result[Array[Double], SparseError]
 
 pub fn spmv_sell_scalar(SellMatrix, Array[Double]) -> Array[Double]
 
@@ -226,6 +246,34 @@ pub(all) struct CscMatrix[T] {
   rows : Int32
   cols : Int32
 }
+
+pub(all) struct DIAMatrix {
+  rows : Int32
+  cols : Int32
+  offsets : Array[Int32]
+  diagonals : Array[Array[Double]]
+}
+pub fn DIAMatrix::empty(Int32, Int32) -> Result[Self, SparseError]
+pub fn DIAMatrix::from_csr(SparseMatrix[Double]) -> Self
+pub fn DIAMatrix::from_csr_checked(SparseMatrix[Double]) -> Result[Self, SparseError]
+pub fn DIAMatrix::new(Int32, Int32, Array[Int32], Array[Array[Double]]) -> Result[Self, SparseError]
+pub fn DIAMatrix::spmv(Self, Array[Double]) -> Result[Array[Double], SparseError]
+pub fn DIAMatrix::to_csr(Self) -> SparseMatrix[Double]
+pub fn DIAMatrix::to_csr_checked(Self) -> Result[SparseMatrix[Double], SparseError]
+
+pub(all) struct LILMatrix {
+  rows : Int32
+  cols : Int32
+  row_col_indices : Array[Array[Int32]]
+  row_values : Array[Array[Double]]
+}
+pub fn LILMatrix::empty(Int32, Int32) -> Result[Self, SparseError]
+pub fn LILMatrix::from_csr(SparseMatrix[Double]) -> Self
+pub fn LILMatrix::from_csr_checked(SparseMatrix[Double]) -> Result[Self, SparseError]
+pub fn LILMatrix::new(Int32, Int32, Array[Array[Int32]], Array[Array[Double]]) -> Result[Self, SparseError]
+pub fn LILMatrix::spmv(Self, Array[Double]) -> Result[Array[Double], SparseError]
+pub fn LILMatrix::to_csr(Self) -> SparseMatrix[Double]
+pub fn LILMatrix::to_csr_checked(Self) -> Result[SparseMatrix[Double], SparseError]
 
 pub(all) struct MatrixSummary {
   rows : Int32

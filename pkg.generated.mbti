@@ -34,6 +34,10 @@ pub fn bicgstab_solve_with_report(@core.SparseMatrix[Double], Array[Double], Dou
 
 pub fn[T] block_diagonal(Array[@core.SparseMatrix[T]]) -> Result[(@core.SparseMatrix[T], Array[@core.BlockDiagonalEntry]), @core.SparseError]
 
+pub fn bool_spgemm(@core.SparseMatrix[Bool], @core.SparseMatrix[Bool]) -> Result[@core.SparseMatrix[Bool], @core.SparseError]
+
+pub fn bool_spgemm_checked(@core.SparseMatrix[Bool], @core.SparseMatrix[Bool]) -> Result[@core.SparseMatrix[Bool], @core.SparseError]
+
 pub fn bsr_to_csr(@core.BSRMatrix) -> @core.SparseMatrix[Double]
 
 pub fn bsr_to_csr_checked(@core.BSRMatrix) -> Result[@core.SparseMatrix[Double], @core.SparseError]
@@ -74,11 +78,23 @@ pub fn[T] csr_to_csc(@core.SparseMatrix[T]) -> @core.CscMatrix[T]
 
 pub fn[T] csr_to_csc_checked(@core.SparseMatrix[T]) -> Result[@core.CscMatrix[T], @core.SparseError]
 
+pub fn csr_to_dia(@core.SparseMatrix[Double]) -> @core.DIAMatrix
+
+pub fn csr_to_dia_checked(@core.SparseMatrix[Double]) -> Result[@core.DIAMatrix, @core.SparseError]
+
 pub fn csr_to_json(@core.SparseMatrix[Double]) -> Result[String, @core.SparseError]
+
+pub fn csr_to_lil(@core.SparseMatrix[Double]) -> @core.LILMatrix
+
+pub fn csr_to_lil_checked(@core.SparseMatrix[Double]) -> Result[@core.LILMatrix, @core.SparseError]
 
 pub fn csr_to_sell(@core.SparseMatrix[Double], Int32) -> @core.SellMatrix
 
 pub fn csr_to_sell_checked(@core.SparseMatrix[Double], Int32) -> Result[@core.SellMatrix, @core.SparseError]
+
+pub fn dia_to_csr(@core.DIAMatrix) -> @core.SparseMatrix[Double]
+
+pub fn dia_to_csr_checked(@core.DIAMatrix) -> Result[@core.SparseMatrix[Double], @core.SparseError]
 
 pub fn[T : @core.Zero + Eq] diagonal_matrix(Int32, Int32, Array[T]) -> @core.SparseMatrix[T]
 
@@ -216,6 +232,10 @@ pub fn ldlt_factor(@core.SparseMatrix[Double]) -> Result[@solvers.LDLTFactors, @
 
 pub fn ldlt_solve(@core.SparseMatrix[Double], Array[Double]) -> Result[Array[Double], @core.SparseError]
 
+pub fn lil_to_csr(@core.LILMatrix) -> @core.SparseMatrix[Double]
+
+pub fn lil_to_csr_checked(@core.LILMatrix) -> Result[@core.SparseMatrix[Double], @core.SparseError]
+
 pub fn lsqr_solve(@core.SparseMatrix[Double], Array[Double], Double, Int32) -> Result[Array[Double], @core.SparseError]
 
 pub fn lsqr_solve_with_callback(@core.SparseMatrix[Double], Array[Double], Double, Int32, (@solvers.SolverIteration) -> Unit) -> Result[Array[Double], @core.SparseError]
@@ -250,6 +270,10 @@ pub fn[T : Add] merge_duplicate_coordinates(@core.SparseMatrix[T]) -> Result[@co
 
 pub fn minimum_degree_ordering(@core.SparseMatrix[Double]) -> Result[@core.MinimumDegreeOrdering, @core.SparseError]
 
+pub fn minplus_spgemm(@core.SparseMatrix[Double], @core.SparseMatrix[Double]) -> Result[@core.SparseMatrix[Double], @core.SparseError]
+
+pub fn minplus_spgemm_checked(@core.SparseMatrix[Double], @core.SparseMatrix[Double]) -> Result[@core.SparseMatrix[Double], @core.SparseError]
+
 pub fn minres_solve(@core.SparseMatrix[Double], Array[Double], Double, Int32) -> Result[Array[Double], @core.SparseError]
 
 pub fn minres_solve_with_callback(@core.SparseMatrix[Double], Array[Double], Double, Int32, (@solvers.SolverIteration) -> Unit) -> Result[Array[Double], @core.SparseError]
@@ -269,6 +293,14 @@ pub fn[T : Add + @core.Zero + Eq] normalize_sparse_matrix(@core.SparseMatrix[T])
 pub fn numeric_cholesky(@core.SparseMatrix[Double], ordered? : Bool, permutation? : Array[Int32]) -> Result[@core.SparseMatrix[Double], @core.SparseError]
 
 pub fn numerical_health_report(@core.SparseMatrix[Double]) -> Result[@solvers.NumericalHealthReport, @core.SparseError]
+
+pub fn pagerank(@core.SparseMatrix[Double], Double, Double, Int32) -> Result[Array[Double], @core.SparseError]
+
+pub fn pagerank_checked(@core.SparseMatrix[Double], Array[Double], @algebra.PageRankOptions) -> Result[@algebra.PageRankReport, @core.SparseError]
+
+pub fn pagerank_with_initial(@core.SparseMatrix[Double], Array[Double], Double, Double, Int32) -> Result[@algebra.PageRankReport, @core.SparseError]
+
+pub fn pagerank_with_report(@core.SparseMatrix[Double], Array[Double], @algebra.PageRankOptions) -> @algebra.PageRankReport
 
 pub fn[T : Add + @core.Zero + @core.One + Eq] pattern_difference(@core.SparseMatrix[T], @core.SparseMatrix[T], Bool) -> Result[@core.SparseMatrix[T], @core.SparseError]
 
@@ -382,6 +414,10 @@ pub fn sparse_upper_triangular_solve(@core.SparseMatrix[Double], Array[Double]) 
 
 pub fn[T : @core.SparseRing] spmv(@core.SparseMatrix[T], Array[T]) -> Result[Array[T], @core.SparseError]
 
+pub fn spmv_dia(@core.DIAMatrix, Array[Double]) -> Result[Array[Double], @core.SparseError]
+
+pub fn spmv_lil(@core.LILMatrix, Array[Double]) -> Result[Array[Double], @core.SparseError]
+
 pub fn spmv_sell_scalar(@core.SellMatrix, Array[Double]) -> Array[Double]
 
 pub fn spmv_sell_simd(@core.SellMatrix, Array[Double]) -> Array[Double]
@@ -481,6 +517,8 @@ pub using @core {type CooMatrix}
 
 pub using @core {type CscMatrix}
 
+pub using @core {type DIAMatrix}
+
 pub using @solvers {type EigenResidualSummary}
 
 pub using @solvers {type EigenvalueTarget}
@@ -513,6 +551,8 @@ pub using @solvers {type LDLTFactors}
 
 pub using @solvers {type LDLTSolver}
 
+pub using @core {type LILMatrix}
+
 pub using @solvers {type LanczosEigenpair}
 
 pub using @solvers {type LanczosOptions}
@@ -524,6 +564,10 @@ pub using @core {type MinimumDegreeOrdering}
 pub using @solvers {type NumericalHealthReport}
 
 pub using @solvers {type PCGSolver}
+
+pub using @algebra {type PageRankOptions}
+
+pub using @algebra {type PageRankReport}
 
 pub using @solvers {type PolynomialPreconditioner}
 
