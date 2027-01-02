@@ -4,10 +4,39 @@ package "hp0200/moonbit-sparse-math"
 import {
   "hp0200/moonbit-sparse-math/src/algebra",
   "hp0200/moonbit-sparse-math/src/core",
+  "hp0200/moonbit-sparse-math/src/runtime",
   "hp0200/moonbit-sparse-math/src/solvers",
 }
 
 // Values
+pub fn adapter_axpy(Double, Array[Double], Array[Double]) -> Result[Array[Double], @core.SparseError]
+
+pub fn adapter_bicgstab_solve(@core.SparseMatrix[Double], Array[Double], Double, Int32) -> Result[Array[Double], @core.SparseError]
+
+pub fn adapter_dot(Array[Double], Array[Double]) -> Result[Double, @core.SparseError]
+
+pub fn adapter_fgmres_solve(@core.SparseMatrix[Double], Array[Double], Int32, Double, Int32) -> Result[Array[Double], @core.SparseError]
+
+pub fn adapter_gmres_solve(@core.SparseMatrix[Double], Array[Double], Int32, Double, Int32) -> Result[Array[Double], @core.SparseError]
+
+pub fn adapter_norm2(Array[Double]) -> Result[Double, @core.SparseError]
+
+pub fn adapter_pcg_solve(@core.SparseMatrix[Double], Array[Double], Double, Int32) -> Result[Array[Double], @core.SparseError]
+
+pub fn adapter_spgemm_numeric(@core.SparseMatrix[Double], @core.SparseMatrix[Double]) -> Result[@core.SparseMatrix[Double], @core.SparseError]
+
+pub fn adapter_spgemm_symbolic(@core.SparseMatrix[Double], @core.SparseMatrix[Double]) -> Result[@runtime.SpgemmSymbolicPattern, @core.SparseError]
+
+pub fn adapter_spmv_csr(@core.SparseMatrix[Double], Array[Double]) -> Result[Array[Double], @core.SparseError]
+
+pub fn adapter_spmv_view(@runtime.SparseMatrixView, Array[Double]) -> Result[Array[Double], @core.SparseError]
+
+pub let alignment_bytes_64 : Int32
+
+pub let alignment_chunk_doubles : Int32
+
+pub fn alignment_target_supports_pointer_alignment() -> Bool
+
 pub fn apply_ordering(@core.SparseMatrix[Double], Array[Int32]) -> @core.SparseMatrix[Double]
 
 pub fn approximate_minimum_degree_ordering(@core.SparseMatrix[Double]) -> Result[@core.MinimumDegreeOrdering, @core.SparseError]
@@ -322,7 +351,17 @@ pub fn pcg_solve_typed_with_report(@core.SparseMatrix[Double], Array[Double], Do
 
 pub fn[P : @solvers.Preconditioner + @solvers.PreconditionerInfo] pcg_solve_with_report(@core.SparseMatrix[Double], Array[Double], Double, Int32, P) -> @solvers.IterativeSolverReport
 
+pub fn portable_bicgstab_solve_with_workspace(@runtime.Workspace, @core.SparseMatrix[Double], Array[Double], Double, Int32) -> Result[Array[Double], @core.SparseError]
+
+pub fn portable_fgmres_solve_with_workspace(@runtime.Workspace, @core.SparseMatrix[Double], Array[Double], Int32, Double, Int32, (Int32, Array[Double]) -> Array[Double]) -> Result[Array[Double], @core.SparseError]
+
+pub fn portable_gmres_solve_with_workspace(@runtime.Workspace, @core.SparseMatrix[Double], Array[Double], Int32, Double, Int32) -> Result[Array[Double], @core.SparseError]
+
+pub fn portable_pcg_solve_with_workspace(@runtime.Workspace, @core.SparseMatrix[Double], Array[Double], Double, Int32) -> Result[Array[Double], @core.SparseError]
+
 pub fn[T : @solvers.PreconditionerInfo] preconditioner_name(T) -> String
+
+pub fn probe_backend_capabilities() -> @runtime.BackendCapabilities
 
 pub fn quick_solve(Array[Array[Double]], Array[Double]) -> Result[Array[Double], @core.SparseError]
 
@@ -357,6 +396,16 @@ pub fn restarted_arnoldi_eigen_with_residuals(@core.SparseMatrix[Double], Int32,
 pub fn[T : @core.Zero + Eq] row_nnz(@core.SparseMatrix[T]) -> Result[Array[Int32], @core.SparseError]
 
 pub fn run_sir_web_zero_copy() -> (Int32, Int32)
+
+pub fn runtime_is_finite(Double) -> Bool
+
+pub fn runtime_matrix_structural_fingerprint(@core.SparseMatrix[Double]) -> Int64
+
+pub fn runtime_spgemm_symbolic_pattern(@core.SparseMatrix[Double], @core.SparseMatrix[Double]) -> Result[@runtime.SpgemmSymbolicPattern, @core.SparseError]
+
+pub fn runtime_validate_csr(@core.SparseMatrix[Double]) -> Result[Unit, @core.SparseError]
+
+pub fn runtime_vector_is_finite(Array[Double]) -> Bool
 
 pub fn select_arnoldi_ritz_values(Array[@solvers.ArnoldiRitzValue], Int32, @solvers.EigenvalueTarget) -> Result[Array[@solvers.ArnoldiRitzValue], @core.SparseError]
 
@@ -501,19 +550,47 @@ pub fn write_vector_file(String, Array[Double], @solvers.ExportFormat) -> Result
 // Types and methods
 
 // Type aliases
+pub using @runtime {type AlignedBlock}
+
+pub using @runtime {type AlignmentMode}
+
 pub using @solvers {type ArnoldiRitzValue}
 
 pub using @core {type BSRMatrix}
+
+pub using @runtime {type BackendCapabilities}
+
+pub using @runtime {type BackendOperation}
+
+pub using @runtime {type BackendPreference}
+
+pub using @runtime {type BackendRouteInfo}
+
+pub using @runtime {type BackendRouteResult}
+
+pub using @runtime {type BackendRouter}
+
+pub using @runtime {type BicgstabWorkspace}
 
 pub using @core {type BlockDiagonalEntry}
 
 pub using @solvers {type BlockJacobiPreconditioner}
 
+pub using @runtime {type BufferPool}
+
+pub using @runtime {type BufferPoolConfig}
+
+pub using @runtime {type BufferPoolStats}
+
 pub using @solvers {type CholeskyOrderingInfo}
 
 pub using @solvers {type CholeskySolver}
 
+pub using @runtime {type CholeskySymbolicPlan}
+
 pub using @core {type CooMatrix}
+
+pub using @runtime {type CoreSimdBackend}
 
 pub using @core {type CscMatrix}
 
@@ -526,6 +603,8 @@ pub using @solvers {type EigenvalueTarget}
 pub using @algebra {type ExampleMatrix}
 
 pub using @solvers {type ExportFormat}
+
+pub using @runtime {type FgmresWorkspace}
 
 pub using @solvers {type FillInAnalysis}
 
@@ -557,11 +636,17 @@ pub using @solvers {type LanczosEigenpair}
 
 pub using @solvers {type LanczosOptions}
 
+pub using @runtime {type LuSymbolicPlan}
+
+pub using @runtime {type MatrixStorageFormat}
+
 pub using @core {type MatrixSummary}
 
 pub using @core {type MinimumDegreeOrdering}
 
 pub using @solvers {type NumericalHealthReport}
+
+pub using @runtime {type OrderingAlgorithm}
 
 pub using @solvers {type PCGSolver}
 
@@ -569,9 +654,19 @@ pub using @algebra {type PageRankOptions}
 
 pub using @algebra {type PageRankReport}
 
+pub using @runtime {type PcgWorkspace}
+
 pub using @solvers {type PolynomialPreconditioner}
 
+pub using @runtime {type PooledBuffer}
+
+pub using @runtime {type PortableScalarBackend}
+
 pub using @algebra {type PositiveDefiniteStatus}
+
+pub using @runtime {type PreconditionerSymbolicKind}
+
+pub using @runtime {type PreconditionerSymbolicPlan}
 
 pub using @solvers {type RealSchurResult}
 
@@ -580,6 +675,8 @@ pub using @solvers {type ReorderingCandidateReport}
 pub using @solvers {type ReorderingComparisonReport}
 
 pub using @solvers {type RestartedArnoldiReport}
+
+pub using @runtime {type RouterPolicy}
 
 pub using @solvers {type SSORPreconditioner}
 
@@ -603,7 +700,25 @@ pub using @solvers {type SparseLUFactors}
 
 pub using @core {type SparseMatrix}
 
+pub using @runtime {type SparseMatrixView}
+
 pub using @core {type SparseSubmatrix}
+
+pub using @runtime {type SpgemmSymbolicPattern}
+
+pub using @runtime {type SpgemmWorkspace}
+
+pub using @runtime {type SymbolicPlan}
+
+pub using @runtime {type SymbolicPlanStats}
+
+pub using @runtime {type ViewStorage}
+
+pub using @runtime {type Workspace}
+
+pub using @runtime {type WorkspaceStats}
+
+pub using @runtime {trait ComputeBackend}
 
 pub using @solvers {trait LinearSolver}
 
