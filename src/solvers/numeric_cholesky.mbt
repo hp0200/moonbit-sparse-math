@@ -146,7 +146,35 @@ pub fn cholesky_solve(
 }
 
 ///|
-fn cholesky_solve_with_factor(
+/// Numeric Cholesky factorization using a caller-supplied symbolic factor
+/// pattern (for example from `SymbolicPlan::cholesky_pattern`). The symbolic
+/// phase is not recomputed; `pattern` must be a valid lower-triangular factor
+/// layout with the same dimension and value count as its column pattern.
+pub fn numeric_cholesky_with_pattern(
+  a : @core.SparseMatrix[Double],
+  pattern : @core.SparseMatrix[Double],
+) -> Result[@core.SparseMatrix[Double], @core.SparseError] {
+  if a.row_ptr.length() == 0 || pattern.row_ptr.length() != a.row_ptr.length() {
+    return Err(@core.SparseError::DimensionMismatch)
+  }
+  let n = a.row_ptr.length() - 1
+  if pattern.cols != n ||
+    a.cols != n ||
+    pattern.values.length() != pattern.col_indices.length() ||
+    pattern.row_ptr[0] != 0 ||
+    pattern.row_ptr[n] != pattern.col_indices.length() {
+    return Err(@core.SparseError::DimensionMismatch)
+  }
+  for index = 0; index < pattern.values.length(); index = index + 1 {
+    if pattern.values[index] != 0.0 {
+      return Err(@core.SparseError::DimensionMismatch)
+    }
+  }
+  numeric_cholesky_from_pattern(a, pattern)
+}
+
+///|
+fn cholesky_solve_with_factor_sized(
   n : Int32,
   factor : @core.SparseMatrix[Double],
   b : Array[Double],
@@ -190,4 +218,38 @@ fn cholesky_solve_with_factor(
     row = row - 1
   }
   Ok(x)
+}
+
+///|
+/// Solves `L L^T x = b` using a previously computed sparse Cholesky factor.
+pub fn cholesky_solve_with_factor(
+  factor : @core.SparseMatrix[Double],
+  b : Array[Double],
+) -> Result[Array[Double], @core.SparseError] {
+  if factor.row_ptr.length() == 0 {
+    return Err(@core.SparseError::DimensionMismatch)
+  }
+  let n = factor.row_ptr.length() - 1
+  if factor.cols != n ||
+    factor.values.length() != factor.col_indices.length() ||
+    b.length() != n {
+    return Err(@core.SparseError::DimensionMismatch)
+  }
+  cholesky_solve_with_factor_sized(n, factor, b)
+}
+
+///|
+/// Solves multiple right-hand sides with one sparse Cholesky factor.
+pub fn cholesky_solve_many_with_factor(
+  factor : @core.SparseMatrix[Double],
+  rhs : Array[Array[Double]],
+) -> Result[Array[Array[Double]], @core.SparseError] {
+  let solutions : Array[Array[Double]] = []
+  for column in rhs {
+    match cholesky_solve_with_factor(factor, column) {
+      Ok(value) => solutions.push(value)
+      Err(error) => return Err(error)
+    }
+  }
+  Ok(solutions)
 }

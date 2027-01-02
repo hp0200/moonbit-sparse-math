@@ -653,3 +653,162 @@ pub impl PreconditionerInfo for PolynomialPreconditioner with fn name(
 ) -> String {
   "Polynomial"
 }
+
+///|
+/// Applies ILUT(p, tau) into `out[0..n]` using `out` as substitution
+/// scratch, without allocating a temporary vector.
+pub fn ILUTPreconditioner::apply_into(
+  self : ILUTPreconditioner,
+  r : Array[Double],
+  out : Array[Double],
+  n : Int32,
+) -> Result[Unit, @core.SparseError] {
+  if n != self.n || r.length() < n || out.length() < n {
+    return Err(@core.SparseError::DimensionMismatch)
+  }
+  for row = 0; row < n; row = row + 1 {
+    let mut sum = r[row]
+    for item in self.l_rows[row] {
+      sum = sum - item.1 * out[item.0]
+    }
+    if !precond_ext_is_finite(sum) {
+      return Err(@core.SparseError::NumericalBreakdown)
+    }
+    out[row] = sum
+  }
+  let mut row = n - 1
+  while row >= 0 {
+    let mut sum = out[row]
+    for item in self.u_rows[row] {
+      sum = sum - item.1 * out[item.0]
+    }
+    let diagonal = self.u_diag[row]
+    if !precond_ext_is_finite(diagonal) || diagonal.abs() <= 1.0e-300 {
+      return Err(@core.SparseError::NumericalBreakdown)
+    }
+    let value = sum / diagonal
+    if !precond_ext_is_finite(value) {
+      return Err(@core.SparseError::NumericalBreakdown)
+    }
+    out[row] = value
+    row = row - 1
+  }
+  Ok(())
+}
+
+///|
+/// Applies each diagonal block of block-Jacobi into `out[0..n]` in place,
+/// reusing `out` for the pivoted forward/back substitution scratch.
+pub fn BlockJacobiPreconditioner::apply_into(
+  self : BlockJacobiPreconditioner,
+  r : Array[Double],
+  out : Array[Double],
+  n : Int32,
+) -> Result[Unit, @core.SparseError] {
+  if n != self.n || r.length() < n || out.length() < n {
+    return Err(@core.SparseError::DimensionMismatch)
+  }
+  for block_index = 0
+      block_index < self.block_lu.length()
+      block_index = block_index + 1 {
+    let size = self.block_sizes[block_index]
+    let start = block_index * self.block_size
+    let lu = self.block_lu[block_index]
+    let pivots = self.block_pivots[block_index]
+    for i = 0; i < size; i = i + 1 {
+      out[start + i] = r[start + i]
+    }
+    for k = 0; k < size; k = k + 1 {
+      let pivot = pivots[k]
+      if pivot != k {
+        let saved = out[start + k]
+        out[start + k] = out[start + pivot]
+        out[start + pivot] = saved
+      }
+    }
+    for i = 0; i < size; i = i + 1 {
+      let mut sum = out[start + i]
+      for j = 0; j < i; j = j + 1 {
+        sum = sum - lu[i][j] * out[start + j]
+      }
+      if !precond_ext_is_finite(sum) {
+        return Err(@core.SparseError::NumericalBreakdown)
+      }
+      out[start + i] = sum
+    }
+    let mut i = size - 1
+    while i >= 0 {
+      let mut sum = out[start + i]
+      for j = i + 1; j < size; j = j + 1 {
+        sum = sum - lu[i][j] * out[start + j]
+      }
+      let diagonal = lu[i][i]
+      if !precond_ext_is_finite(diagonal) || diagonal.abs() <= 1.0e-300 {
+        return Err(@core.SparseError::NumericalBreakdown)
+      }
+      let value = sum / diagonal
+      if !precond_ext_is_finite(value) {
+        return Err(@core.SparseError::NumericalBreakdown)
+      }
+      out[start + i] = value
+      i = i - 1
+    }
+  }
+  Ok(())
+}
+
+///|
+/// Applies the Neumann polynomial preconditioner into `out[0..n]` using two
+/// caller-provided scratch vectors (`work_current`, `work_next`), with no
+/// allocation inside the polynomial loop.
+pub fn PolynomialPreconditioner::apply_into(
+  self : PolynomialPreconditioner,
+  r : Array[Double],
+  out : Array[Double],
+  work_current : Array[Double],
+  work_next : Array[Double],
+  n : Int32,
+) -> Result[Unit, @core.SparseError] {
+  if n != self.n ||
+    r.length() < n ||
+    out.length() < n ||
+    work_current.length() < n ||
+    work_next.length() < n {
+    return Err(@core.SparseError::DimensionMismatch)
+  }
+  for i = 0; i < n; i = i + 1 {
+    out[i] = 0.0
+    work_current[i] = r[i]
+  }
+  let mut current = work_current
+  let mut next = work_next
+  for index = 0; index <= self.degree; index = index + 1 {
+    for i = 0; i < n; i = i + 1 {
+      let value = out[i] + self.omega * current[i]
+      if !precond_ext_is_finite(value) {
+        return Err(@core.SparseError::NumericalBreakdown)
+      }
+      out[i] = value
+    }
+    if index == self.degree {
+      break
+    }
+    for row = 0; row < n; row = row + 1 {
+      let mut sum = 0.0
+      for position = self.row_ptr[row]
+          position < self.row_ptr[row + 1]
+          position = position + 1 {
+        sum = sum + self.values[position] * current[self.col_indices[position]]
+      }
+      let value = current[row] - self.omega * sum
+      if !precond_ext_is_finite(value) {
+        return Err(@core.SparseError::NumericalBreakdown)
+      }
+      next[row] = value
+    }
+    let saved = current
+    current = next
+    next = saved
+  }
+  Ok(())
+}

@@ -72,12 +72,21 @@ fn slu_empty_factors() -> SparseLUFactors {
 /// partial pivoting. Square finite CSR is required; malformed dimensions
 /// return `DimensionMismatch` (where applicable) or `NumericalBreakdown`,
 /// and zero/non-finite/singular pivots return `NumericalBreakdown`.
-pub fn sparse_lu_factor(
+pub fn sparse_lu_numeric(
   a : @core.SparseMatrix[Double],
+  plan : SparseLUSymbolicPlan,
 ) -> Result[SparseLUFactors, @core.SparseError] {
   let n = match pkg1_validate_matrix_square(a) {
     Ok(value) => value
     Err(error) => return Err(error)
+  }
+  if n != plan.n ||
+    plan.nnz != a.values.length() ||
+    plan.col_ptr.length() != n + 1 ||
+    plan.row_indices.length() != plan.nnz ||
+    plan.value_positions.length() != plan.nnz ||
+    slu_structural_fingerprint(a) != plan.structural_fingerprint {
+    return Err(@core.SparseError::DimensionMismatch)
   }
   if n == 0 {
     return Ok(slu_empty_factors())
@@ -90,30 +99,8 @@ pub fn sparse_lu_factor(
     }
   }
   let pivot_tolerance = if max_abs > 0.0 { max_abs * 1.0e-14 } else { 1.0e-300 }
-  // Convert CSR to compressed sparse columns (CSC).
-  let col_counts = Array::make(n, 0)
-  for position = 0; position < a.values.length(); position = position + 1 {
-    let col = a.col_indices[position]
-    col_counts[col] = col_counts[col] + 1
-  }
-  let col_ptr = Array::make(n + 1, 0)
-  for col = 0; col < n; col = col + 1 {
-    col_ptr[col + 1] = col_ptr[col] + col_counts[col]
-  }
-  let cursor = col_ptr.copy()
-  let a_rows = Array::make(a.values.length(), 0)
-  let a_vals = Array::make(a.values.length(), 0.0)
-  for row = 0; row < n; row = row + 1 {
-    for position = a.row_ptr[row]
-        position < a.row_ptr[row + 1]
-        position = position + 1 {
-      let col = a.col_indices[position]
-      let destination = cursor[col]
-      a_rows[destination] = row
-      a_vals[destination] = a.values[position]
-      cursor[col] = destination + 1
-    }
-  }
+  let col_ptr = plan.col_ptr
+  let a_rows = plan.row_indices
   let l_cols_orig : Array[Array[(Int32, Double)]] = []
   let u_row_entries : Array[Array[(Int32, Double)]] = []
   let u_col_entries : Array[Array[(Int32, Double)]] = []
@@ -138,7 +125,7 @@ pub fn sparse_lu_factor(
         position < col_ptr[k + 1]
         position = position + 1 {
       let row = a_rows[position]
-      let value = a_vals[position]
+      let value = a.values[plan.value_positions[position]]
       if stamp[row] != k {
         stamp[row] = k
         x[row] = 0.0
@@ -701,4 +688,118 @@ pub fn sparse_lu_solve_refined(
     Ok((solution, _)) => Ok(solution)
     Err(error) => Err(error)
   }
+}
+
+///|
+/// Cached symbolic structure for sparse LU factorization: the CSR matrix
+/// converted once into compressed sparse column structure plus the structural
+/// fingerprint used to validate reuse against a new matrix with the same
+/// pattern.
+pub struct SparseLUSymbolicPlan {
+  n : Int32
+  nnz : Int32
+  col_ptr : Array[Int32]
+  row_indices : Array[Int32]
+  value_positions : Array[Int32]
+  structural_fingerprint : Int64
+}
+
+///|
+pub fn SparseLUSymbolicPlan::size(self : SparseLUSymbolicPlan) -> Int32 {
+  self.n
+}
+
+///|
+pub fn SparseLUSymbolicPlan::nnz(self : SparseLUSymbolicPlan) -> Int32 {
+  self.nnz
+}
+
+///|
+fn slu_structural_fingerprint(a : @core.SparseMatrix[Double]) -> Int64 {
+  let mut hash = 1469598103934665603L
+  if a.row_ptr.length() == 0 {
+    return hash
+  }
+  let rows = a.row_ptr.length() - 1
+  let mix = fn(hash : Int64, value : Int64) -> Int64 {
+    ((hash ^ value) * 1099511628211L) & 0x3FFF_FFFF_FFFF_FFFFL
+  }
+  hash = mix(hash, rows.to_int64())
+  hash = mix(hash, a.cols.to_int64())
+  hash = mix(hash, a.row_ptr.length().to_int64())
+  hash = mix(hash, a.col_indices.length().to_int64())
+  for value in a.row_ptr {
+    hash = mix(hash, value.to_int64())
+  }
+  for value in a.col_indices {
+    hash = mix(hash, value.to_int64())
+  }
+  hash
+}
+
+///|
+/// Symbolic phase of sparse LU: validates the square CSR matrix and builds the
+/// CSC structure and positions once so repeated numeric factorizations with
+/// updated values can reuse it.
+pub fn sparse_lu_symbolic(
+  a : @core.SparseMatrix[Double],
+) -> Result[SparseLUSymbolicPlan, @core.SparseError] {
+  let n = match pkg1_validate_matrix_square(a) {
+    Ok(value) => value
+    Err(error) => return Err(error)
+  }
+  if n == 0 {
+    return Ok(SparseLUSymbolicPlan::{
+      n: 0,
+      nnz: a.values.length(),
+      col_ptr: [0],
+      row_indices: [],
+      value_positions: [],
+      structural_fingerprint: slu_structural_fingerprint(a),
+    })
+  }
+  let col_counts = Array::make(n, 0)
+  for position = 0; position < a.values.length(); position = position + 1 {
+    let col = a.col_indices[position]
+    col_counts[col] = col_counts[col] + 1
+  }
+  let col_ptr = Array::make(n + 1, 0)
+  for col = 0; col < n; col = col + 1 {
+    col_ptr[col + 1] = col_ptr[col] + col_counts[col]
+  }
+  let cursor = col_ptr.copy()
+  let row_indices = Array::make(a.values.length(), 0)
+  let value_positions = Array::make(a.values.length(), 0)
+  for row = 0; row < n; row = row + 1 {
+    for position = a.row_ptr[row]
+        position < a.row_ptr[row + 1]
+        position = position + 1 {
+      let col = a.col_indices[position]
+      let destination = cursor[col]
+      row_indices[destination] = row
+      value_positions[destination] = position
+      cursor[col] = destination + 1
+    }
+  }
+  Ok(SparseLUSymbolicPlan::{
+    n,
+    nnz: a.values.length(),
+    col_ptr,
+    row_indices,
+    value_positions,
+    structural_fingerprint: slu_structural_fingerprint(a),
+  })
+}
+
+///|
+/// Factors a general real sparse matrix using a cached symbolic plan. Symbolic
+/// conversion is skipped and the plan's structural fingerprint must match `a`.
+pub fn sparse_lu_factor(
+  a : @core.SparseMatrix[Double],
+) -> Result[SparseLUFactors, @core.SparseError] {
+  let plan = match sparse_lu_symbolic(a) {
+    Ok(value) => value
+    Err(error) => return Err(error)
+  }
+  sparse_lu_numeric(a, plan)
 }

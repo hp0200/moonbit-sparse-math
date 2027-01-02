@@ -235,7 +235,7 @@ fn shift_invert_with_method_apply(
             tol,
             options,
             shift_invert_solver_name(solver_kind),
-            vector => cholesky_solve_with_factor(n, factor, vector),
+            vector => cholesky_solve_with_factor_sized(n, factor, vector),
             callback,
           )
         Err(error) => Err(error)

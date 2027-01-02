@@ -425,3 +425,126 @@ pub impl LinearSolver for LDLTSolver with fn solve(
 ) -> Result[Array[Double], @core.SparseError] {
   ldlt_solve(a, b)
 }
+
+///|
+/// Cached symbolic description for symmetric indefinite LDL^T factorization.
+/// Complete pivoting in the numeric phase is value-dependent, so the symbolic
+/// plan captures the validated dimension, canonical row pattern and a
+/// structural fingerprint used to reject stale reuse.
+pub struct LDLTSymbolicPlan {
+  n : Int32
+  pattern_nnz : Int32
+  row_ptr : Array[Int32]
+  col_indices : Array[Int32]
+  structural_fingerprint : Int64
+}
+
+///|
+pub fn LDLTSymbolicPlan::size(self : LDLTSymbolicPlan) -> Int32 {
+  self.n
+}
+
+///|
+pub fn LDLTSymbolicPlan::pattern_nnz(self : LDLTSymbolicPlan) -> Int32 {
+  self.pattern_nnz
+}
+
+///|
+fn ldlt_structural_fingerprint(a : @core.SparseMatrix[Double]) -> Int64 {
+  let mut hash = 1469598103934665603L
+  if a.row_ptr.length() == 0 {
+    return hash
+  }
+  let rows = a.row_ptr.length() - 1
+  let mix = fn(hash : Int64, value : Int64) -> Int64 {
+    ((hash ^ value) * 1099511628211L) & 0x3FFF_FFFF_FFFF_FFFFL
+  }
+  hash = mix(hash, rows.to_int64())
+  hash = mix(hash, a.cols.to_int64())
+  hash = mix(hash, a.row_ptr.length().to_int64())
+  hash = mix(hash, a.col_indices.length().to_int64())
+  for value in a.row_ptr {
+    hash = mix(hash, value.to_int64())
+  }
+  for value in a.col_indices {
+    hash = mix(hash, value.to_int64())
+  }
+  hash
+}
+
+///|
+/// Symbolic phase for LDL^T: validates square CSR structure and canonicalizes
+/// the row sparsity pattern (sorted unique column indices) without numeric
+/// pivoting.
+pub fn ldlt_symbolic(
+  a : @core.SparseMatrix[Double],
+) -> Result[LDLTSymbolicPlan, @core.SparseError] {
+  if a.row_ptr.length() == 0 || a.values.length() != a.col_indices.length() {
+    return Err(@core.SparseError::DimensionMismatch)
+  }
+  let n = a.row_ptr.length() - 1
+  if a.cols != n || a.row_ptr[0] != 0 || a.row_ptr[n] != a.values.length() {
+    return Err(@core.SparseError::DimensionMismatch)
+  }
+  if n == 0 {
+    return Ok(LDLTSymbolicPlan::{
+      n: 0,
+      pattern_nnz: 0,
+      row_ptr: [0],
+      col_indices: [],
+      structural_fingerprint: ldlt_structural_fingerprint(a),
+    })
+  }
+  let row_ptr = Array::make(n + 1, 0)
+  let col_indices : Array[Int32] = []
+  for row = 0; row < n; row = row + 1 {
+    let start = a.row_ptr[row]
+    let end = a.row_ptr[row + 1]
+    if start < 0 || end < start || end > a.values.length() {
+      return Err(@core.SparseError::DimensionMismatch)
+    }
+    let entries : Array[Int32] = []
+    for position = start; position < end; position = position + 1 {
+      let col = a.col_indices[position]
+      if col < 0 || col >= n {
+        return Err(@core.SparseError::DimensionMismatch)
+      }
+      entries.push(col)
+    }
+    entries.sort_by((left, right) => left.compare(right))
+    for index = 0; index < entries.length(); index = index + 1 {
+      if index == 0 || entries[index] != entries[index - 1] {
+        col_indices.push(entries[index])
+      }
+    }
+    row_ptr[row + 1] = col_indices.length()
+  }
+  Ok(LDLTSymbolicPlan::{
+    n,
+    pattern_nnz: col_indices.length(),
+    row_ptr,
+    col_indices,
+    structural_fingerprint: ldlt_structural_fingerprint(a),
+  })
+}
+
+///|
+/// Numeric LDL^T factorization guided by a previously computed symbolic plan.
+/// The plan must match the current matrix's structure; complete pivoting then
+/// runs with the current finite numeric values.
+pub fn ldlt_numeric_with_symbolic(
+  a : @core.SparseMatrix[Double],
+  plan : LDLTSymbolicPlan,
+) -> Result[LDLTFactors, @core.SparseError] {
+  if a.row_ptr.length() == 0 {
+    return Err(@core.SparseError::DimensionMismatch)
+  }
+  let n = a.row_ptr.length() - 1
+  if n != plan.n ||
+    a.cols != n ||
+    ldlt_structural_fingerprint(a) != plan.structural_fingerprint ||
+    plan.row_ptr.length() != n + 1 {
+    return Err(@core.SparseError::DimensionMismatch)
+  }
+  ldlt_factor(a)
+}

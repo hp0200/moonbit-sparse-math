@@ -199,3 +199,52 @@ pub impl Preconditioner for ILU0Preconditioner with fn apply(
   }
   x
 }
+
+///|
+/// Applies ILU(0) in place using `out` as forward/backward substitution
+/// scratch: on return `out[0..n]` holds `M^{-1} r`. No temporary array is
+/// allocated.
+pub fn ILU0Preconditioner::apply_into(
+  self : ILU0Preconditioner,
+  r : Array[Double],
+  out : Array[Double],
+  n : Int32,
+) -> Result[Unit, @core.SparseError] {
+  if n != self.n || r.length() < n || out.length() < n {
+    return Err(@core.SparseError::DimensionMismatch)
+  }
+  for row = 0; row < n; row = row + 1 {
+    let mut sum = r[row]
+    let row_start = self.row_ptr[row]
+    let row_diag = self.diag_pos[row]
+    for position = row_start; position < row_diag; position = position + 1 {
+      let col = self.col_indices[position]
+      sum = sum - self.values[position] * out[col]
+    }
+    if !ilu0_is_finite(sum) {
+      return Err(@core.SparseError::NumericalBreakdown)
+    }
+    out[row] = sum
+  }
+  let mut row = n - 1
+  while row >= 0 {
+    let mut sum = out[row]
+    let row_diag = self.diag_pos[row]
+    let row_end = self.row_ptr[row + 1]
+    for position = row_diag + 1; position < row_end; position = position + 1 {
+      let col = self.col_indices[position]
+      sum = sum - self.values[position] * out[col]
+    }
+    let diagonal = self.values[row_diag]
+    if !ilu0_is_finite(diagonal) || diagonal == 0.0 {
+      return Err(@core.SparseError::NumericalBreakdown)
+    }
+    let value = sum / diagonal
+    if !ilu0_is_finite(value) {
+      return Err(@core.SparseError::NumericalBreakdown)
+    }
+    out[row] = value
+    row = row - 1
+  }
+  Ok(())
+}

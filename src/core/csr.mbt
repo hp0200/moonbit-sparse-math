@@ -279,6 +279,82 @@ pub fn spmv_simd(
 }
 
 ///|
+/// Computes `y = A x` into a caller-provided vector without allocating.
+///
+/// Validates CSR storage, explicit column count and output length. Returns
+/// `Err(DimensionMismatch)` for malformed dimensions and
+/// `Err(NumericalBreakdown)` if any output entry is non-finite.
+#warnings("-alert_experimental")
+pub fn spmv_into(
+  csr : SparseMatrix[Double],
+  x : Array[Double],
+  y : Array[Double],
+) -> Result[Unit, SparseError] {
+  let rows = csr.row_ptr.length() - 1
+  if !csr_structure_valid(csr) || x.length() < csr.cols || y.length() < rows {
+    return Err(DimensionMismatch)
+  }
+  spmv_into_validated(csr, x, y)
+}
+
+///|
+/// Computes `y = A x` into `y` assuming CSR structure and vector lengths were
+/// validated by the caller. Still verifies that every output entry is finite.
+#warnings("-alert_experimental")
+pub fn spmv_into_validated(
+  csr : SparseMatrix[Double],
+  x : Array[Double],
+  y : Array[Double],
+) -> Result[Unit, SparseError] {
+  if csr.row_ptr.length() == 0 {
+    return Err(DimensionMismatch)
+  }
+  let rows = csr.row_ptr.length() - 1
+  if x.length() < csr.cols || y.length() < rows {
+    return Err(DimensionMismatch)
+  }
+  let zero = @simd.f64x2_const(0.0, 0.0)
+  for i = 0; i < rows; i = i + 1 {
+    let start = csr.row_ptr[i]
+    let end = csr.row_ptr[i + 1]
+    if start < 0 || end < start || end > csr.values.length() {
+      return Err(DimensionMismatch)
+    }
+    let mut acc0 = zero
+    let mut acc1 = zero
+    let mut k = start
+    while k + 3 < end {
+      let values0 = @simd.f64x2_const(csr.values[k], csr.values[k + 1])
+      let values1 = @simd.f64x2_const(csr.values[k + 2], csr.values[k + 3])
+      let x0 = @simd.f64x2_const(
+        x[csr.col_indices[k]],
+        x[csr.col_indices[k + 1]],
+      )
+      let x1 = @simd.f64x2_const(
+        x[csr.col_indices[k + 2]],
+        x[csr.col_indices[k + 3]],
+      )
+      acc0 = @simd.f64x2_add(acc0, @simd.f64x2_mul(values0, x0))
+      acc1 = @simd.f64x2_add(acc1, @simd.f64x2_mul(values1, x1))
+      k = k + 4
+    }
+    let mut sum = @simd.f64x2_extract_lane(acc0, 0) +
+      @simd.f64x2_extract_lane(acc0, 1) +
+      @simd.f64x2_extract_lane(acc1, 0) +
+      @simd.f64x2_extract_lane(acc1, 1)
+    while k < end {
+      sum = sum + csr.values[k] * x[csr.col_indices[k]]
+      k = k + 1
+    }
+    if sum.is_nan() || sum.is_inf() {
+      return Err(NumericalBreakdown)
+    }
+    y[i] = sum
+  }
+  Ok(())
+}
+
+///|
 pub fn[T : SparseRing] transpose(csr : SparseMatrix[T]) -> SparseMatrix[T] {
   let rows = csr.row_ptr.length() - 1
   let cols = if csr.cols > 0 { csr.cols } else { 0 }

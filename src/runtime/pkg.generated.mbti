@@ -2,7 +2,9 @@
 package "hp0200/moonbit-sparse-math/src/runtime"
 
 import {
+  "hp0200/moonbit-sparse-math/src/algebra",
   "hp0200/moonbit-sparse-math/src/core",
+  "hp0200/moonbit-sparse-math/src/solvers",
   "moonbitlang/core/debug",
 }
 
@@ -34,6 +36,8 @@ pub let alignment_bytes_64 : Int32
 pub let alignment_chunk_doubles : Int32
 
 pub fn alignment_target_supports_pointer_alignment() -> Bool
+
+pub fn build_solver_preconditioner(@core.SparseMatrix[Double], PreconditionerKind, AutoPreconditionerConfig) -> Result[SolverPreconditioner, @core.SparseError]
 
 pub fn hero_axpy(Double, Array[Double], Array[Double]) -> Result[HeroKernelResult[Array[Double]], @core.SparseError]
 
@@ -79,11 +83,19 @@ pub fn portable_gmres_solve_with_workspace(Workspace, @core.SparseMatrix[Double]
 
 pub fn portable_pcg_solve_with_workspace(Workspace, @core.SparseMatrix[Double], Array[Double], Double, Int32) -> Result[Array[Double], @core.SparseError]
 
+pub fn preconditioner_diagnostics(@core.SparseMatrix[Double], AutoPreconditionerConfig) -> Result[PreconditionerDiagnostics, @core.SparseError]
+
+pub fn preconditioner_kind_from_name(String) -> PreconditionerKind?
+
 pub fn probe_backend_capabilities() -> BackendCapabilities
 
 pub fn probe_hero_capabilities() -> HeroCapabilities
 
 pub fn probe_wasm_worker_capabilities() -> WasmWorkerCapabilities
+
+pub fn route_preconditioner(@core.SparseMatrix[Double], AutoPreconditionerConfig) -> Result[PreconditionerRouteDecision, @core.SparseError]
+
+pub fn route_preconditioner_default(@core.SparseMatrix[Double]) -> Result[PreconditionerRouteDecision, @core.SparseError]
 
 pub fn runtime_balanced_chunk_starts(ArrayView[Int32], Int32, Int32, Int32) -> Array[Int32]
 
@@ -96,6 +108,14 @@ pub fn runtime_spgemm_symbolic_pattern(@core.SparseMatrix[Double], @core.SparseM
 pub fn runtime_validate_csr(@core.SparseMatrix[Double]) -> Result[Unit, @core.SparseError]
 
 pub fn runtime_vector_is_finite(Array[Double]) -> Bool
+
+pub fn solver_method_from_name(String) -> SolverMethod?
+
+pub fn solver_pipeline_solve(@core.SparseMatrix[Double], Array[Double], SolverPipelineConfig) -> Result[Array[Double], @core.SparseError]
+
+pub fn solver_pipeline_solve_with_report(@core.SparseMatrix[Double], Array[Double], SolverPipelineConfig) -> SolverPipelineReport
+
+pub fn solver_vector_scratch_prepare(Workspace) -> Result[SolverVectorScratch, @core.SparseError]
 
 pub fn wasm_worker_build_messages(Int32, WasmWorkerOpCode, Int32, Int32, Int32) -> Result[Array[WasmChunkMessage], @core.SparseError]
 
@@ -143,6 +163,32 @@ pub(all) enum AlignmentMode {
   AddressAligned64
   LogicalChunkFallback
 }
+
+pub(all) struct AutoPreconditionerConfig {
+  override_kind : PreconditionerKind?
+  jacobi_rows_threshold : Int32
+  jacobi_nnz_threshold : Int32
+  large_rows_threshold : Int32
+  ilut_max_rows : Int32
+  ilut_max_nnz : Int32
+  ilut_fill_limit : Int32
+  ilut_drop_tolerance : Double
+  block_jacobi_block_size : Int32
+  ssor_omega : Double
+  polynomial_degree : Int32
+  ill_conditioned_threshold : Double
+  moderate_condition_threshold : Double
+  condition_estimate_max_rows : Int32
+}
+pub fn AutoPreconditionerConfig::default() -> Self
+pub fn AutoPreconditionerConfig::with_block_size(Self, Int32) -> Self
+pub fn AutoPreconditionerConfig::with_condition_thresholds(Self, Double, Double, Int32) -> Self
+pub fn AutoPreconditionerConfig::with_ilut(Self, Int32, Double) -> Self
+pub fn AutoPreconditionerConfig::with_jacobi_thresholds(Self, Int32, Int32) -> Self
+pub fn AutoPreconditionerConfig::with_large_rows_threshold(Self, Int32) -> Self
+pub fn AutoPreconditionerConfig::with_override_kind(Self, PreconditionerKind) -> Self
+pub fn AutoPreconditionerConfig::with_polynomial_degree(Self, Int32) -> Self
+pub fn AutoPreconditionerConfig::with_ssor_omega(Self, Double) -> Self
 
 pub(all) struct BackendCapabilities {
   target : String
@@ -276,6 +322,8 @@ pub(all) struct BufferPoolStats {
   max_cached_buffers_per_class : Int32
 }
 
+type CachedSolverPreconditioner
+
 pub(all) struct CholeskySymbolicPlan {
   n : Int32
   factor_nnz : Int32
@@ -290,6 +338,85 @@ pub fn CoreSimdBackend::engine(Self) -> HeroKernelEngine
 pub fn CoreSimdBackend::new() -> Self
 pub fn CoreSimdBackend::with_config(HeroKernelConfig) -> Self
 pub impl ComputeBackend for CoreSimdBackend
+
+pub(all) struct DirectFactorInfo {
+  symbolic_cache_hit : Bool
+  factor_cache_hit : Bool
+  factor_nnz : Int32
+}
+
+pub(all) enum DirectShiftFactor {
+  ShiftLU(@solvers.SparseLUFactors)
+  ShiftCholesky(@core.SparseMatrix[Double])
+  ShiftLDLT(@solvers.LDLTFactors)
+}
+
+pub(all) struct DirectSolverCacheStats {
+  cholesky_factor_entries : Int32
+  cholesky_factor_hits : Int64
+  cholesky_factor_misses : Int64
+  lu_symbolic_entries : Int32
+  lu_symbolic_hits : Int64
+  lu_symbolic_misses : Int64
+  lu_factor_entries : Int32
+  lu_factor_hits : Int64
+  lu_factor_misses : Int64
+  ldlt_symbolic_entries : Int32
+  ldlt_symbolic_hits : Int64
+  ldlt_symbolic_misses : Int64
+  ldlt_factor_entries : Int32
+  ldlt_factor_hits : Int64
+  ldlt_factor_misses : Int64
+  shift_factor_entries : Int32
+  shift_factor_hits : Int64
+  shift_factor_misses : Int64
+  rhs_solves : Int64
+}
+
+pub struct DirectSolverEngine {
+  workspace : Workspace
+  symbolic_plan : SymbolicPlan
+  cholesky_factors : Map[String, @core.SparseMatrix[Double]]
+  lu_symbolic_plans : Map[String, @solvers.SparseLUSymbolicPlan]
+  lu_factors : Map[String, @solvers.SparseLUFactors]
+  ldlt_symbolic_plans : Map[String, @solvers.LDLTSymbolicPlan]
+  ldlt_factors : Map[String, @solvers.LDLTFactors]
+  shift_factors : Map[String, DirectShiftFactor]
+  mut cholesky_hits : Int64
+  mut cholesky_misses : Int64
+  mut lu_symbolic_hits : Int64
+  mut lu_symbolic_misses : Int64
+  mut lu_factor_hits : Int64
+  mut lu_factor_misses : Int64
+  mut ldlt_symbolic_hits : Int64
+  mut ldlt_symbolic_misses : Int64
+  mut ldlt_factor_hits : Int64
+  mut ldlt_factor_misses : Int64
+  mut shift_factor_hits : Int64
+  mut shift_factor_misses : Int64
+  mut rhs_solves : Int64
+}
+pub fn DirectSolverEngine::cholesky_numeric(Self, @core.SparseMatrix[Double], ordered? : Bool) -> Result[DirectFactorInfo, @core.SparseError]
+pub fn DirectSolverEngine::cholesky_solve(Self, @core.SparseMatrix[Double], Array[Double], ordered? : Bool) -> Result[Array[Double], @core.SparseError]
+pub fn DirectSolverEngine::cholesky_solve_many(Self, @core.SparseMatrix[Double], Array[Array[Double]], ordered? : Bool) -> Result[Array[Array[Double]], @core.SparseError]
+pub fn DirectSolverEngine::cholesky_symbolic(Self, @core.SparseMatrix[Double], ordered? : Bool) -> Result[CholeskySymbolicPlan, @core.SparseError]
+pub fn DirectSolverEngine::clear_caches(Self) -> Unit
+pub fn DirectSolverEngine::clear_factor_caches(Self) -> Unit
+pub fn DirectSolverEngine::default() -> Self
+pub fn DirectSolverEngine::ldlt_factor(Self, @core.SparseMatrix[Double]) -> Result[DirectFactorInfo, @core.SparseError]
+pub fn DirectSolverEngine::ldlt_solve(Self, @core.SparseMatrix[Double], Array[Double]) -> Result[Array[Double], @core.SparseError]
+pub fn DirectSolverEngine::ldlt_solve_many(Self, @core.SparseMatrix[Double], Array[Array[Double]]) -> Result[Array[Array[Double]], @core.SparseError]
+pub fn DirectSolverEngine::ldlt_symbolic(Self, @core.SparseMatrix[Double]) -> Result[@solvers.LDLTSymbolicPlan, @core.SparseError]
+pub fn DirectSolverEngine::lu_factor(Self, @core.SparseMatrix[Double]) -> Result[DirectFactorInfo, @core.SparseError]
+pub fn DirectSolverEngine::lu_solve(Self, @core.SparseMatrix[Double], Array[Double]) -> Result[Array[Double], @core.SparseError]
+pub fn DirectSolverEngine::lu_solve_many(Self, @core.SparseMatrix[Double], Array[Array[Double]]) -> Result[Array[Array[Double]], @core.SparseError]
+pub fn DirectSolverEngine::lu_symbolic(Self, @core.SparseMatrix[Double]) -> Result[@solvers.SparseLUSymbolicPlan, @core.SparseError]
+pub fn DirectSolverEngine::new() -> Self
+pub fn DirectSolverEngine::shift_invert_lanczos_with_reuse(Self, @core.SparseMatrix[Double], Double, Int32, Int32, Double, @solvers.ShiftInvertSolver, @solvers.LanczosOptions) -> Result[ShiftInvertReuseReport, @core.SparseError]
+pub fn DirectSolverEngine::stats(Self) -> DirectSolverCacheStats
+pub fn DirectSolverEngine::symbolic_plan(Self) -> SymbolicPlan
+pub fn DirectSolverEngine::with_shared(Workspace, SymbolicPlan) -> Self
+pub fn DirectSolverEngine::workspace(Self) -> Workspace
 
 pub(all) struct FgmresWorkspace {
   n : Int32
@@ -532,6 +659,36 @@ pub(all) struct PcgWorkspace {
   ap : Array[Double]
 }
 
+pub(all) struct PipelineBicgstabWorkspace {
+  n : Int32
+  x : Array[Double]
+  r : Array[Double]
+  r_hat : Array[Double]
+  p : Array[Double]
+  v : Array[Double]
+  s : Array[Double]
+  t : Array[Double]
+  ph : Array[Double]
+  sh : Array[Double]
+  ax : Array[Double]
+}
+
+pub(all) struct PipelineTfqmrWorkspace {
+  n : Int32
+  x : Array[Double]
+  rstar : Array[Double]
+  u : Array[Double]
+  w : Array[Double]
+  uhat : Array[Double]
+  v : Array[Double]
+  d : Array[Double]
+  ax : Array[Double]
+  u_next : Array[Double]
+  tmp_u : Array[Double]
+  tmp_v : Array[Double]
+  au : Array[Double]
+}
+
 pub struct PooledBuffer {
   pool : BufferPool
   buffer : Array[Double]
@@ -551,6 +708,54 @@ pub struct PortableScalarBackend {
 pub fn PortableScalarBackend::capabilities() -> BackendCapabilities
 pub fn PortableScalarBackend::new() -> Self
 pub impl ComputeBackend for PortableScalarBackend
+
+pub(all) struct PreconditionerCacheStats {
+  entries : Int32
+  hits : Int64
+  misses : Int64
+  builds : Int64
+  fallbacks : Int64
+  symbolic_plan_hits : Int64
+  symbolic_plan_misses : Int64
+}
+
+pub(all) struct PreconditionerDiagnostics {
+  rows : Int32
+  cols : Int32
+  nnz : Int32
+  density : Double
+  symmetric : Bool
+  spd_status : @algebra.PositiveDefiniteStatus
+  positive_definite_label : String
+  diagonally_dominant : Bool
+  diagonally_dominant_row_ratio : Double
+  all_diagonal_present : Bool
+  condition_estimate : Double?
+  condition_estimate_method : String
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum PreconditionerKind {
+  Jacobi
+  IC0
+  ILU0
+  SSOR
+  ILUT
+  BlockJacobi
+  Polynomial
+}
+pub fn PreconditionerKind::name(Self) -> String
+pub fn PreconditionerKind::symbolic_kind(Self) -> PreconditionerSymbolicKind?
+pub fn PreconditionerKind::tag(Self) -> String
+
+pub(all) struct PreconditionerRouteDecision {
+  kind : PreconditionerKind
+  preconditioner_name : String
+  rule : String
+  reason : String
+  override_used : Bool
+  diagnostics : PreconditionerDiagnostics
+}
 
 pub(all) enum PreconditionerSymbolicKind {
   ILU0
@@ -582,6 +787,231 @@ pub(all) struct RouterPolicy {
 pub fn RouterPolicy::default() -> Self
 pub fn RouterPolicy::new(BackendPreference, Bool, Int32, Bool) -> Self
 pub fn RouterPolicy::portable_only() -> Self
+
+pub(all) struct ShiftInvertReuseReport {
+  report : @solvers.ShiftInvertLanczosReport
+  factor_cache_hit : Bool
+  symbolic_cache_hit : Bool
+  solve_calls : Int32
+  solver_kind : @solvers.ShiftInvertSolver
+}
+
+pub(all) struct SolverAttemptReport {
+  method_used : String
+  preconditioner_name : String
+  backend : String
+  converged : Bool
+  failure_code : SolverFailureCode
+  failure_code_value : Int32
+  failure_reason : String
+  iterations : Int32
+  initial_residual_norm : Double
+  final_residual_norm : Double
+  residual_history : Array[Double]
+  relative_residual_history : Array[Double]
+}
+
+pub struct SolverBackendUsage {
+  mut used_simd : Bool
+  mut used_parallel : Bool
+  mut max_threads_used : Int32
+}
+pub fn SolverBackendUsage::backend_name(Self) -> String
+pub fn SolverBackendUsage::new() -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) enum SolverFailureCode {
+  Converged
+  DimensionMismatch
+  NumericalBreakdown
+  NotConverged
+  StructuralSingular
+}
+pub fn SolverFailureCode::from_sparse_error(@core.SparseError) -> Self
+pub fn SolverFailureCode::name(Self) -> String
+pub fn SolverFailureCode::value(Self) -> Int32
+
+pub(all) struct SolverGmresWorkspace {
+  n : Int32
+  restart : Int32
+  basis : Array[Array[Double]]
+  z_basis : Array[Array[Double]]
+  x : Array[Double]
+  trial : Array[Double]
+  w : Array[Double]
+  r : Array[Double]
+  ax : Array[Double]
+  h : Array[Double]
+  cs : Array[Double]
+  sn : Array[Double]
+  g : Array[Double]
+  y : Array[Double]
+}
+
+pub(all) struct SolverHistoryWorkspace {
+  capacity : Int32
+  residuals : Array[Double]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum SolverMethod {
+  Auto
+  Pcg
+  Gmres
+  Fgmres
+  Bicgstab
+  Tfqmr
+}
+pub fn SolverMethod::name(Self) -> String
+
+pub(all) struct SolverPcgWorkspace {
+  n : Int32
+  x : Array[Double]
+  r : Array[Double]
+  z : Array[Double]
+  p : Array[Double]
+  ap : Array[Double]
+}
+
+pub(all) struct SolverPipelineConfig {
+  method_kind : SolverMethod
+  tol : Double
+  max_iter : Int32
+  restart : Int32
+  deterministic : Bool
+  allow_simd : Bool
+  allow_parallel : Bool
+  threads : Int32
+  min_parallel_work : Int64
+  min_simd_work : Int32
+  auto_preconditioner : AutoPreconditionerConfig
+  enable_fallback : Bool
+}
+pub fn SolverPipelineConfig::default() -> Self
+pub fn SolverPipelineConfig::new(SolverMethod, Double, Int32, Int32) -> Self
+pub fn SolverPipelineConfig::portable(SolverMethod, Double, Int32, Int32) -> Self
+pub fn SolverPipelineConfig::with_allow_parallel(Self, Bool) -> Self
+pub fn SolverPipelineConfig::with_allow_simd(Self, Bool) -> Self
+pub fn SolverPipelineConfig::with_auto_preconditioner(Self, AutoPreconditionerConfig) -> Self
+pub fn SolverPipelineConfig::with_deterministic(Self, Bool) -> Self
+pub fn SolverPipelineConfig::with_fallback(Self, Bool) -> Self
+pub fn SolverPipelineConfig::with_max_iter(Self, Int32) -> Self
+pub fn SolverPipelineConfig::with_method(Self, SolverMethod) -> Self
+pub fn SolverPipelineConfig::with_min_parallel_work(Self, Int64) -> Self
+pub fn SolverPipelineConfig::with_min_simd_work(Self, Int32) -> Self
+pub fn SolverPipelineConfig::with_restart(Self, Int32) -> Self
+pub fn SolverPipelineConfig::with_threads(Self, Int32) -> Self
+pub fn SolverPipelineConfig::with_tolerance(Self, Double) -> Self
+
+pub struct SolverPipelineEngine {
+  workspace : Workspace
+  symbolic_plan : SymbolicPlan
+  preconditioner_cache : SolverPreconditionerCache
+  direct_engine : DirectSolverEngine
+  mut solves : Int64
+  mut converged_solves : Int64
+  mut failed_solves : Int64
+  mut fallback_attempts : Int64
+  mut total_iterations : Int64
+  mut iteration_allocations : Int64
+}
+pub fn SolverPipelineEngine::clear_caches(Self) -> Unit
+pub fn SolverPipelineEngine::clear_preconditioner_cache(Self) -> Unit
+pub fn SolverPipelineEngine::default() -> Self
+pub fn SolverPipelineEngine::new() -> Self
+pub fn SolverPipelineEngine::preconditioner_cache_stats(Self) -> PreconditionerCacheStats
+pub fn SolverPipelineEngine::solve(Self, @core.SparseMatrix[Double], Array[Double], SolverPipelineConfig) -> Result[Array[Double], @core.SparseError]
+pub fn SolverPipelineEngine::solve_many(Self, @core.SparseMatrix[Double], Array[Array[Double]], SolverPipelineConfig) -> Result[Array[Array[Double]], @core.SparseError]
+pub fn SolverPipelineEngine::solve_many_with_reports(Self, @core.SparseMatrix[Double], Array[Array[Double]], SolverPipelineConfig) -> Array[SolverPipelineReport]
+pub fn SolverPipelineEngine::solve_with_report(Self, @core.SparseMatrix[Double], Array[Double], SolverPipelineConfig) -> SolverPipelineReport
+pub fn SolverPipelineEngine::stats(Self) -> SolverPipelineEngineStats
+pub fn SolverPipelineEngine::symbolic_plan(Self) -> SymbolicPlan
+pub fn SolverPipelineEngine::workspace(Self) -> Workspace
+
+pub(all) struct SolverPipelineEngineStats {
+  solves : Int64
+  converged_solves : Int64
+  failed_solves : Int64
+  fallback_attempts : Int64
+  total_iterations : Int64
+  iteration_allocations : Int64
+}
+
+pub(all) struct SolverPipelineReport {
+  solution : Array[Double]
+  converged : Bool
+  method_used : String
+  requested_method : SolverMethod
+  backend : String
+  preconditioner_name : String
+  preconditioner_kind : PreconditionerKind
+  preconditioner_rule : String
+  preconditioner_reason : String
+  preconditioner_override_used : Bool
+  preconditioner_fallback_used : Bool
+  preconditioner_fallback_reason : String
+  failure_code : SolverFailureCode
+  failure_code_value : Int32
+  failure_reason : String
+  error : @core.SparseError?
+  iterations : Int32
+  matrix_nnz : Int32
+  initial_residual_norm : Double
+  final_residual_norm : Double
+  residual_history : Array[Double]
+  residual_history_relative : Array[Double]
+  iteration_history : Array[@solvers.SolverIteration]
+  elapsed_ms : Double
+  attempts : Array[SolverAttemptReport]
+  fallback_chain_used : Array[String]
+  workspace_stats : WorkspaceStats
+  iteration_allocations : Int64
+  iteration_buffer_pool_allocations : Int64
+  workspace_pool_allocations_delta : Int64
+  workspace_pool_bytes_delta : Int64
+  workspace_grow_delta : Int64
+  workspace_reuse_hits_delta : Int64
+  preconditioner_cache_hit : Bool
+  symbolic_plan_hits_delta : Int64
+  symbolic_plan_misses_delta : Int64
+  deterministic : Bool
+  allow_simd : Bool
+  allow_parallel : Bool
+  row_permutation_used : Bool
+  row_permutation_note : String
+}
+
+pub(all) enum SolverPreconditioner {
+  PrecondIdentity
+  PrecondJacobi(@solvers.JacobiPreconditioner)
+  PrecondIC0(@solvers.IC0Preconditioner)
+  PrecondILU0(@solvers.ILU0Preconditioner)
+  PrecondSSOR(@solvers.SSORPreconditioner)
+  PrecondILUT(@solvers.ILUTPreconditioner)
+  PrecondBlockJacobi(@solvers.BlockJacobiPreconditioner)
+  PrecondPolynomial(@solvers.PolynomialPreconditioner)
+}
+pub fn SolverPreconditioner::apply_into(Self, Array[Double], Array[Double], Array[Double], Array[Double], Int32) -> Result[Unit, @core.SparseError]
+pub fn SolverPreconditioner::name(Self) -> String
+
+pub struct SolverPreconditionerCache {
+  entries : Map[String, CachedSolverPreconditioner]
+  mut hits : Int64
+  mut misses : Int64
+  mut builds : Int64
+  mut fallbacks : Int64
+  mut symbolic_plan_hits : Int64
+  mut symbolic_plan_misses : Int64
+}
+pub fn SolverPreconditionerCache::clear(Self) -> Unit
+pub fn SolverPreconditionerCache::new() -> Self
+pub fn SolverPreconditionerCache::stats(Self) -> PreconditionerCacheStats
+
+pub(all) struct SolverVectorScratch {
+  chunk_starts : Array[Int32]
+  partials : Array[Double]
+  status : Array[Int32]
+}
 
 pub struct SparseMatrixView {
   format : MatrixStorageFormat
@@ -771,6 +1201,11 @@ pub fn Workspace::pool(Self) -> BufferPool
 pub fn Workspace::prepare_bicgstab(Self, Int32) -> Result[BicgstabWorkspace, @core.SparseError]
 pub fn Workspace::prepare_fgmres(Self, Int32, Int32) -> Result[FgmresWorkspace, @core.SparseError]
 pub fn Workspace::prepare_pcg(Self, Int32) -> Result[PcgWorkspace, @core.SparseError]
+pub fn Workspace::prepare_solver_bicgstab(Self, Int32) -> Result[PipelineBicgstabWorkspace, @core.SparseError]
+pub fn Workspace::prepare_solver_gmres(Self, Int32, Int32) -> Result[SolverGmresWorkspace, @core.SparseError]
+pub fn Workspace::prepare_solver_history(Self, Int32) -> Result[SolverHistoryWorkspace, @core.SparseError]
+pub fn Workspace::prepare_solver_pcg(Self, Int32) -> Result[SolverPcgWorkspace, @core.SparseError]
+pub fn Workspace::prepare_solver_tfqmr(Self, Int32) -> Result[PipelineTfqmrWorkspace, @core.SparseError]
 pub fn Workspace::prepare_spgemm(Self, Int32) -> Result[SpgemmWorkspace, @core.SparseError]
 pub fn Workspace::release_slot(Self, String) -> Bool
 pub fn Workspace::spgemm_numeric(Self, @core.SparseMatrix[Double], @core.SparseMatrix[Double]) -> Result[@core.SparseMatrix[Double], @core.SparseError]
