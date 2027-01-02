@@ -3,6 +3,7 @@ package "hp0200/moonbit-sparse-math/src/runtime"
 
 import {
   "hp0200/moonbit-sparse-math/src/core",
+  "moonbitlang/core/debug",
 }
 
 // Values
@@ -34,6 +35,42 @@ pub let alignment_chunk_doubles : Int32
 
 pub fn alignment_target_supports_pointer_alignment() -> Bool
 
+pub fn hero_axpy(Double, Array[Double], Array[Double]) -> Result[HeroKernelResult[Array[Double]], @core.SparseError]
+
+pub fn hero_dot(Array[Double], Array[Double]) -> Result[HeroKernelResult[Double], @core.SparseError]
+
+pub fn hero_norm2(Array[Double]) -> Result[HeroKernelResult[Double], @core.SparseError]
+
+pub fn hero_spgemm_numeric(@core.SparseMatrix[Double], @core.SparseMatrix[Double]) -> Result[HeroKernelResult[@core.SparseMatrix[Double]], @core.SparseError]
+
+pub fn hero_spgemm_symbolic(@core.SparseMatrix[Double], @core.SparseMatrix[Double]) -> Result[HeroKernelResult[SpgemmSymbolicPattern], @core.SparseError]
+
+pub fn hero_spmv_auto(@core.SparseMatrix[Double], Array[Double]) -> Result[HeroKernelResult[Array[Double]], @core.SparseError]
+
+pub fn hero_spmv_bsr(HeroBsrMatrix, Array[Double]) -> Result[HeroKernelResult[Array[Double]], @core.SparseError]
+
+pub fn hero_spmv_bsr_csr(@core.SparseMatrix[Double], Array[Double], Int32) -> Result[HeroKernelResult[Array[Double]], @core.SparseError]
+
+pub fn hero_spmv_csr(@core.SparseMatrix[Double], Array[Double]) -> Result[HeroKernelResult[Array[Double]], @core.SparseError]
+
+pub fn hero_spmv_sell(HeroSellMatrix, Array[Double]) -> Result[HeroKernelResult[Array[Double]], @core.SparseError]
+
+pub fn parallel_default_max_threads() -> Int32
+
+pub fn parallel_effective_threads(Int64, Int64, Int32) -> Int32
+
+pub fn parallel_max_threads() -> Int32
+
+pub fn parallel_set_max_threads(Int32) -> Int32
+
+pub fn parallel_stats() -> ParallelPoolStats
+
+pub fn parallel_target_is_native() -> Bool
+
+pub fn parallel_worker_chunk_count(Int32) -> Int32
+
+pub fn plan_wasm_worker_job(Int32, WasmWorkerConfig) -> WasmWorkerPlan
+
 pub fn portable_bicgstab_solve_with_workspace(Workspace, @core.SparseMatrix[Double], Array[Double], Double, Int32) -> Result[Array[Double], @core.SparseError]
 
 pub fn portable_fgmres_solve_with_workspace(Workspace, @core.SparseMatrix[Double], Array[Double], Int32, Double, Int32, (Int32, Array[Double]) -> Array[Double]) -> Result[Array[Double], @core.SparseError]
@@ -44,6 +81,12 @@ pub fn portable_pcg_solve_with_workspace(Workspace, @core.SparseMatrix[Double], 
 
 pub fn probe_backend_capabilities() -> BackendCapabilities
 
+pub fn probe_hero_capabilities() -> HeroCapabilities
+
+pub fn probe_wasm_worker_capabilities() -> WasmWorkerCapabilities
+
+pub fn runtime_balanced_chunk_starts(ArrayView[Int32], Int32, Int32, Int32) -> Array[Int32]
+
 pub fn runtime_is_finite(Double) -> Bool
 
 pub fn runtime_matrix_structural_fingerprint(@core.SparseMatrix[Double]) -> Int64
@@ -53,6 +96,24 @@ pub fn runtime_spgemm_symbolic_pattern(@core.SparseMatrix[Double], @core.SparseM
 pub fn runtime_validate_csr(@core.SparseMatrix[Double]) -> Result[Unit, @core.SparseError]
 
 pub fn runtime_vector_is_finite(Array[Double]) -> Bool
+
+pub fn wasm_worker_build_messages(Int32, WasmWorkerOpCode, Int32, Int32, Int32) -> Result[Array[WasmChunkMessage], @core.SparseError]
+
+pub let wasm_worker_message_words : Int32
+
+pub fn wasm_worker_opcode_code(WasmWorkerOpCode) -> Int32
+
+pub fn wasm_worker_opcode_decode(Int32) -> WasmWorkerOpCode?
+
+pub fn wasm_worker_pack_message(WasmChunkMessage) -> Array[Int32]
+
+pub let wasm_worker_protocol_magic : Int32
+
+pub let wasm_worker_protocol_version : Int32
+
+pub fn wasm_worker_shared_layout(Int32) -> Result[WasmSharedBufferLayout, @core.SparseError]
+
+pub fn wasm_worker_unpack_message(Array[Int32]) -> Result[WasmChunkMessage, @core.SparseError]
 
 // Errors
 
@@ -144,12 +205,18 @@ pub fn BackendRouter::mismatch_count(Self) -> Int64
 pub fn BackendRouter::new(RouterPolicy) -> Self
 pub fn BackendRouter::policy(Self) -> RouterPolicy
 pub fn BackendRouter::route_axpy(Self, &ComputeBackend, Double, Array[Double], Array[Double]) -> Result[BackendRouteResult[Array[Double]], @core.SparseError]
+pub fn BackendRouter::route_axpy_hero(Self, Double, Array[Double], Array[Double], tolerance? : Double, deterministic? : Bool) -> Result[BackendRouteResult[Array[Double]], @core.SparseError]
 pub fn BackendRouter::route_dot(Self, &ComputeBackend, Array[Double], Array[Double]) -> Result[BackendRouteResult[Double], @core.SparseError]
+pub fn BackendRouter::route_dot_hero(Self, Array[Double], Array[Double], tolerance? : Double, deterministic? : Bool) -> Result[BackendRouteResult[Double], @core.SparseError]
 pub fn BackendRouter::route_norm2(Self, &ComputeBackend, Array[Double]) -> Result[BackendRouteResult[Double], @core.SparseError]
+pub fn BackendRouter::route_norm2_hero(Self, Array[Double], tolerance? : Double, deterministic? : Bool) -> Result[BackendRouteResult[Double], @core.SparseError]
 pub fn BackendRouter::route_spgemm_numeric(Self, &ComputeBackend, @core.SparseMatrix[Double], @core.SparseMatrix[Double]) -> Result[BackendRouteResult[@core.SparseMatrix[Double]], @core.SparseError]
+pub fn BackendRouter::route_spgemm_numeric_hero(Self, @core.SparseMatrix[Double], @core.SparseMatrix[Double], tolerance? : Double, deterministic? : Bool) -> Result[BackendRouteResult[@core.SparseMatrix[Double]], @core.SparseError]
 pub fn BackendRouter::route_spgemm_symbolic(Self, &ComputeBackend, @core.SparseMatrix[Double], @core.SparseMatrix[Double]) -> Result[BackendRouteResult[SpgemmSymbolicPattern], @core.SparseError]
+pub fn BackendRouter::route_spgemm_symbolic_hero(Self, @core.SparseMatrix[Double], @core.SparseMatrix[Double], tolerance? : Double, deterministic? : Bool) -> Result[BackendRouteResult[SpgemmSymbolicPattern], @core.SparseError]
 pub fn BackendRouter::route_spmv(Self, &ComputeBackend, @core.SparseMatrix[Double], Array[Double]) -> Result[BackendRouteResult[Array[Double]], @core.SparseError]
 pub fn BackendRouter::route_spmv_auto(Self, @core.SparseMatrix[Double], Array[Double]) -> Result[BackendRouteResult[Array[Double]], @core.SparseError]
+pub fn BackendRouter::route_spmv_hero(Self, @core.SparseMatrix[Double], Array[Double], tolerance? : Double, deterministic? : Bool) -> Result[BackendRouteResult[Array[Double]], @core.SparseError]
 
 pub(all) struct BicgstabWorkspace {
   n : Int32
@@ -217,8 +284,11 @@ pub(all) struct CholeskySymbolicPlan {
 }
 
 pub struct CoreSimdBackend {
+  engine : HeroKernelEngine
 }
+pub fn CoreSimdBackend::engine(Self) -> HeroKernelEngine
 pub fn CoreSimdBackend::new() -> Self
+pub fn CoreSimdBackend::with_config(HeroKernelConfig) -> Self
 pub impl ComputeBackend for CoreSimdBackend
 
 pub(all) struct FgmresWorkspace {
@@ -228,6 +298,192 @@ pub(all) struct FgmresWorkspace {
   z_basis : Array[Double]
   w : Array[Double]
   r : Array[Double]
+}
+
+pub(all) struct HeroAutoTuneEntry {
+  key : String
+  format : String
+  use_simd : Bool
+  simd_us : Double
+  scalar_us : Double
+  reason : String
+  source : String
+}
+
+pub(all) struct HeroAutoTuneStats {
+  entries : Int32
+  hits : Int64
+  misses : Int64
+  rejected : Int64
+}
+
+pub struct HeroAutoTuner {
+  entries : Map[String, HeroAutoTuneEntry]
+  mut hits : Int64
+  mut misses : Int64
+  mut rejected : Int64
+}
+pub fn HeroAutoTuner::clear(Self) -> Unit
+pub fn HeroAutoTuner::default() -> Self
+pub fn HeroAutoTuner::lookup(Self, String) -> HeroAutoTuneEntry?
+pub fn HeroAutoTuner::new() -> Self
+pub fn HeroAutoTuner::record(Self, HeroAutoTuneEntry) -> Unit
+pub fn HeroAutoTuner::stats(Self) -> HeroAutoTuneStats
+
+pub struct HeroBsrMatrix {
+  rows : Int32
+  cols : Int32
+  block_size : Int32
+  block_rows : Int32
+  block_count : Int32
+  padded_nnz : Int32
+  block_row_ptr : FixedArray[Int32]
+  block_col_indices : FixedArray[Int32]
+  values : AlignedBlock
+  fingerprint : Int64
+  alignment_mode : AlignmentMode
+  address_aligned : Bool
+}
+pub fn HeroBsrMatrix::alignment_mode(Self) -> AlignmentMode
+pub fn HeroBsrMatrix::block_count(Self) -> Int32
+pub fn HeroBsrMatrix::block_rows(Self) -> Int32
+pub fn HeroBsrMatrix::block_size(Self) -> Int32
+pub fn HeroBsrMatrix::cols(Self) -> Int32
+pub fn HeroBsrMatrix::fingerprint(Self) -> Int64
+pub fn HeroBsrMatrix::from_bsr(@core.BSRMatrix) -> Result[Self, @core.SparseError]
+pub fn HeroBsrMatrix::from_csr(@core.SparseMatrix[Double], Int32) -> Result[Self, @core.SparseError]
+pub fn HeroBsrMatrix::is_address_aligned(Self) -> Bool
+pub fn HeroBsrMatrix::padded_nnz(Self) -> Int32
+pub fn HeroBsrMatrix::rows(Self) -> Int32
+
+pub(all) struct HeroCapabilities {
+  target : String
+  simd_v128 : Bool
+  native_thread_pool : Bool
+  native_pool_max_threads : Int32
+  native_pool_probe_ok : Bool
+  native_pool_probe_threads : Int32
+  native_pool_probe_chunks : Int32
+  native_pool_probe_active_workers : Int32
+  alignment_64 : Bool
+  wasm_target : Bool
+  wasm_v128 : Bool
+  wasm_worker_available : Bool
+  wasm_shared_array_buffer : Bool
+  wasm_worker : Bool
+  wasm_atomics : Bool
+  wasm_fallback_reason : String
+  detail : String
+}
+
+pub struct HeroKernelBackend {
+  engine : HeroKernelEngine
+}
+pub fn HeroKernelBackend::capabilities() -> HeroCapabilities
+pub fn HeroKernelBackend::engine(Self) -> HeroKernelEngine
+pub fn HeroKernelBackend::new() -> Self
+pub fn HeroKernelBackend::with_config(HeroKernelConfig) -> Self
+pub impl ComputeBackend for HeroKernelBackend
+
+pub(all) struct HeroKernelConfig {
+  threads : Int32
+  min_parallel_work : Int64
+  min_simd_work : Int32
+  deterministic : Bool
+  tolerance : Double
+  allow_simd : Bool
+  allow_parallel : Bool
+}
+pub fn HeroKernelConfig::default() -> Self
+pub fn HeroKernelConfig::new(Int32, Int64, Int32, Bool, Double) -> Self
+pub fn HeroKernelConfig::portable() -> Self
+pub fn HeroKernelConfig::with_allow_parallel(Self, Bool) -> Self
+pub fn HeroKernelConfig::with_allow_simd(Self, Bool) -> Self
+pub fn HeroKernelConfig::with_deterministic(Self, Bool) -> Self
+pub fn HeroKernelConfig::with_min_parallel_work(Self, Int64) -> Self
+pub fn HeroKernelConfig::with_min_simd_work(Self, Int32) -> Self
+pub fn HeroKernelConfig::with_threads(Self, Int32) -> Self
+pub fn HeroKernelConfig::with_tolerance(Self, Double) -> Self
+
+pub struct HeroKernelEngine {
+  workspace : Workspace
+  symbolic_plan : SymbolicPlan
+  autotuner : HeroAutoTuner
+  mut config : HeroKernelConfig
+  sell_cache : Map[String, HeroSellMatrix]
+  bsr_cache : Map[String, HeroBsrMatrix]
+}
+pub fn HeroKernelEngine::autotuner(Self) -> HeroAutoTuner
+pub fn HeroKernelEngine::axpy(Self, Double, Array[Double], Array[Double]) -> Result[HeroKernelResult[Array[Double]], @core.SparseError]
+pub fn HeroKernelEngine::clear_autotune(Self) -> Unit
+pub fn HeroKernelEngine::config(Self) -> HeroKernelConfig
+pub fn HeroKernelEngine::dot(Self, Array[Double], Array[Double]) -> Result[HeroKernelResult[Double], @core.SparseError]
+pub fn HeroKernelEngine::new() -> Self
+pub fn HeroKernelEngine::norm2(Self, Array[Double]) -> Result[HeroKernelResult[Double], @core.SparseError]
+pub fn HeroKernelEngine::set_config(Self, HeroKernelConfig) -> Unit
+pub fn HeroKernelEngine::spgemm_numeric(Self, @core.SparseMatrix[Double], @core.SparseMatrix[Double]) -> Result[HeroKernelResult[@core.SparseMatrix[Double]], @core.SparseError]
+pub fn HeroKernelEngine::spgemm_symbolic(Self, @core.SparseMatrix[Double], @core.SparseMatrix[Double]) -> Result[HeroKernelResult[SpgemmSymbolicPattern], @core.SparseError]
+pub fn HeroKernelEngine::spmv_auto(Self, @core.SparseMatrix[Double], Array[Double]) -> Result[HeroKernelResult[Array[Double]], @core.SparseError]
+pub fn HeroKernelEngine::spmv_bsr(Self, HeroBsrMatrix, Array[Double]) -> Result[HeroKernelResult[Array[Double]], @core.SparseError]
+pub fn HeroKernelEngine::spmv_bsr_csr(Self, @core.SparseMatrix[Double], Array[Double], Int32) -> Result[HeroKernelResult[Array[Double]], @core.SparseError]
+pub fn HeroKernelEngine::spmv_csr(Self, @core.SparseMatrix[Double], Array[Double]) -> Result[HeroKernelResult[Array[Double]], @core.SparseError]
+pub fn HeroKernelEngine::spmv_sell(Self, HeroSellMatrix, Array[Double]) -> Result[HeroKernelResult[Array[Double]], @core.SparseError]
+pub fn HeroKernelEngine::spmv_with_format(Self, @core.SparseMatrix[Double], Array[Double], HeroSpmvFormat) -> Result[HeroKernelResult[Array[Double]], @core.SparseError]
+pub fn HeroKernelEngine::symbolic_plan(Self) -> SymbolicPlan
+pub fn HeroKernelEngine::with_config(HeroKernelConfig) -> Self
+pub fn HeroKernelEngine::workspace(Self) -> Workspace
+
+pub(all) struct HeroKernelReport {
+  kernel : String
+  format : String
+  use_simd : Bool
+  use_parallel : Bool
+  effective_threads : Int32
+  chunk_count : Int32
+  aligned : Bool
+  deterministic : Bool
+  fallback_reason : String
+  simd_decision : String
+}
+
+pub(all) struct HeroKernelResult[T] {
+  value : T
+  report : HeroKernelReport
+}
+
+pub struct HeroSellMatrix {
+  rows : Int32
+  cols : Int32
+  sigma : Int32
+  block_count : Int32
+  padded_nnz : Int32
+  values : AlignedBlock
+  col_indices : FixedArray[Int32]
+  slice_lengths : FixedArray[Int32]
+  slice_offsets : FixedArray[Int32]
+  row_lengths : FixedArray[Int32]
+  row_permutation : FixedArray[Int32]
+  inverse_permutation : FixedArray[Int32]
+  fingerprint : Int64
+  alignment_mode : AlignmentMode
+  address_aligned : Bool
+}
+pub fn HeroSellMatrix::alignment_mode(Self) -> AlignmentMode
+pub fn HeroSellMatrix::block_count(Self) -> Int32
+pub fn HeroSellMatrix::cols(Self) -> Int32
+pub fn HeroSellMatrix::fingerprint(Self) -> Int64
+pub fn HeroSellMatrix::from_csr(@core.SparseMatrix[Double], Int32) -> Result[Self, @core.SparseError]
+pub fn HeroSellMatrix::from_sell(@core.SellMatrix) -> Result[Self, @core.SparseError]
+pub fn HeroSellMatrix::is_address_aligned(Self) -> Bool
+pub fn HeroSellMatrix::padded_nnz(Self) -> Int32
+pub fn HeroSellMatrix::rows(Self) -> Int32
+pub fn HeroSellMatrix::sigma(Self) -> Int32
+
+pub(all) enum HeroSpmvFormat {
+  Auto
+  SellCsr
+  BsrAligned
+  CsrChunk
 }
 
 pub(all) struct LuSymbolicPlan {
@@ -254,6 +510,18 @@ pub(all) enum OrderingAlgorithm {
   MinimumDegree
   Amd
   Colamd
+}
+
+pub(all) struct ParallelPoolStats {
+  target_supports_threads : Bool
+  max_threads : Int32
+  threads_created : Int32
+  last_chunks : Int32
+  last_effective_threads : Int32
+  active_workers : Int32
+  total_parallel_calls : Int64
+  total_serial_calls : Int64
+  total_chunks_executed : Int64
 }
 
 pub(all) struct PcgWorkspace {
@@ -413,6 +681,72 @@ pub(all) enum ViewStorage {
   SellStorage(@core.SellMatrix)
   LilStorage(@core.LILMatrix)
   DiaStorage(@core.DIAMatrix)
+}
+
+pub(all) struct WasmChunkMessage {
+  job_id : Int32
+  chunk_id : Int32
+  op : WasmWorkerOpCode
+  start : Int32
+  end : Int32
+  sequence : Int32
+}
+
+pub(all) struct WasmSharedBufferLayout {
+  header_words : Int32
+  partials_offset_words : Int32
+  partials_words : Int32
+  status_offset_words : Int32
+  status_words : Int32
+  total_words : Int32
+  total_bytes : Int64
+}
+
+pub(all) struct WasmWorkerCapabilities {
+  target : String
+  wasm_target : Bool
+  v128_simd : Bool
+  shared_array_buffer : Bool
+  worker : Bool
+  atomics : Bool
+  hardware_threads : Int32
+  available : Bool
+  reason : String
+}
+
+pub(all) struct WasmWorkerConfig {
+  worker_count : Int32
+  min_chunks_per_worker : Int32
+  min_elements : Int32
+  deterministic : Bool
+}
+pub fn WasmWorkerConfig::default() -> Self
+pub fn WasmWorkerConfig::new(Int32, Int32, Int32, Bool) -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) enum WasmWorkerMode {
+  SharedArrayBufferWorker
+  SingleThreadFallback
+}
+
+pub(all) enum WasmWorkerOpCode {
+  SpmvCsr
+  SpmvSell
+  SpmvBsr
+  Dot
+  Axpy
+  Norm2
+  SpgemmRows
+}
+
+pub(all) struct WasmWorkerPlan {
+  mode : WasmWorkerMode
+  effective_workers : Int32
+  planned_chunks : Int32
+  deterministic : Bool
+  shared_layout : WasmSharedBufferLayout?
+  reason : String
+  capabilities : WasmWorkerCapabilities
 }
 
 pub struct Workspace {

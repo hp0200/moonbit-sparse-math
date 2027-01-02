@@ -2,10 +2,13 @@ import {
   "hp0200/moonbit-sparse-math/src/core",
   "hp0200/moonbit-sparse-math/src/ops",
   "hp0200/moonbit-sparse-math/src/solvers",
+  "moonbitlang/core/bench",
   "moonbitlang/core/env",
+  "moonbitlang/core/simd",
   "moonbitlang/core/string",
 }
 
 options(
+  "allow-experimental-packages": [ "moonbitlang/core/simd" ],
   "native-stub": [ "native_stub.c" ],
 )

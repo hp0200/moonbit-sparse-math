@@ -8,16 +8,12 @@ fn gmres_is_finite(value : Double) -> Bool {
 
 ///|
 fn gmres_dot(a : Array[Double], b : Array[Double]) -> Double {
-  let mut sum = 0.0
-  for i = 0; i < a.length(); i = i + 1 {
-    sum = sum + a[i] * b[i]
-  }
-  sum
+  @core.kernel_dot(a, b)
 }
 
 ///|
 fn gmres_norm(vector : Array[Double]) -> Double {
-  gmres_dot(vector, vector).sqrt()
+  @core.kernel_norm2(vector)
 }
 
 ///|

@@ -229,6 +229,26 @@ pub fn gmres_solve_with_callback(@core.SparseMatrix[Double], Array[Double], Int3
 
 pub fn graph_structure_stats(@core.SparseMatrix[Double]) -> Result[@algebra.GraphStructureStats, @core.SparseError]
 
+pub fn hero_axpy(Double, Array[Double], Array[Double]) -> Result[@runtime.HeroKernelResult[Array[Double]], @core.SparseError]
+
+pub fn hero_dot(Array[Double], Array[Double]) -> Result[@runtime.HeroKernelResult[Double], @core.SparseError]
+
+pub fn hero_norm2(Array[Double]) -> Result[@runtime.HeroKernelResult[Double], @core.SparseError]
+
+pub fn hero_spgemm_numeric(@core.SparseMatrix[Double], @core.SparseMatrix[Double]) -> Result[@runtime.HeroKernelResult[@core.SparseMatrix[Double]], @core.SparseError]
+
+pub fn hero_spgemm_symbolic(@core.SparseMatrix[Double], @core.SparseMatrix[Double]) -> Result[@runtime.HeroKernelResult[@runtime.SpgemmSymbolicPattern], @core.SparseError]
+
+pub fn hero_spmv_auto(@core.SparseMatrix[Double], Array[Double]) -> Result[@runtime.HeroKernelResult[Array[Double]], @core.SparseError]
+
+pub fn hero_spmv_bsr(@runtime.HeroBsrMatrix, Array[Double]) -> Result[@runtime.HeroKernelResult[Array[Double]], @core.SparseError]
+
+pub fn hero_spmv_bsr_csr(@core.SparseMatrix[Double], Array[Double], Int32) -> Result[@runtime.HeroKernelResult[Array[Double]], @core.SparseError]
+
+pub fn hero_spmv_csr(@core.SparseMatrix[Double], Array[Double]) -> Result[@runtime.HeroKernelResult[Array[Double]], @core.SparseError]
+
+pub fn hero_spmv_sell(@runtime.HeroSellMatrix, Array[Double]) -> Result[@runtime.HeroKernelResult[Array[Double]], @core.SparseError]
+
 pub fn[T : @core.One] identity_matrix(Int32, Int32) -> @core.SparseMatrix[T]
 
 pub fn[T : @core.One] identity_matrix_checked(Int32, Int32) -> Result[@core.SparseMatrix[T], @core.SparseError]
@@ -246,6 +266,24 @@ pub fn is_structurally_singular(@core.SparseMatrix[Double]) -> Bool
 pub fn is_structurally_singular_checked(@core.SparseMatrix[Double]) -> Result[Bool, @core.SparseError]
 
 pub fn is_symmetric(@core.SparseMatrix[Double]) -> Bool
+
+pub fn kernel_axpy(Double, Array[Double], Array[Double]) -> Array[Double]
+
+pub fn kernel_axpy_range_scalar(Double, Array[Double], Array[Double], Array[Double], Int32, Int32) -> Unit
+
+pub fn kernel_axpy_range_simd(Double, Array[Double], Array[Double], Array[Double], Int32, Int32) -> Unit
+
+pub fn kernel_dot(Array[Double], Array[Double]) -> Double
+
+pub fn kernel_dot_range_scalar(Array[Double], Array[Double], Int32, Int32) -> Double
+
+pub fn kernel_dot_range_simd(Array[Double], Array[Double], Int32, Int32) -> Double
+
+pub fn kernel_norm2(Array[Double]) -> Double
+
+pub fn kernel_norm2_sq_range_scalar(Array[Double], Int32, Int32) -> Double
+
+pub fn kernel_norm2_sq_range_simd(Array[Double], Int32, Int32) -> Double
 
 pub fn[T : @core.SparseRing + Eq] kronecker_product(@core.SparseMatrix[T], @core.SparseMatrix[T]) -> Result[@core.SparseMatrix[T], @core.SparseError]
 
@@ -331,6 +369,20 @@ pub fn pagerank_with_initial(@core.SparseMatrix[Double], Array[Double], Double, 
 
 pub fn pagerank_with_report(@core.SparseMatrix[Double], Array[Double], @algebra.PageRankOptions) -> @algebra.PageRankReport
 
+pub fn parallel_default_max_threads() -> Int32
+
+pub fn parallel_effective_threads(Int64, Int64, Int32) -> Int32
+
+pub fn parallel_max_threads() -> Int32
+
+pub fn parallel_set_max_threads(Int32) -> Int32
+
+pub fn parallel_stats() -> @runtime.ParallelPoolStats
+
+pub fn parallel_target_is_native() -> Bool
+
+pub fn parallel_worker_chunk_count(Int32) -> Int32
+
 pub fn[T : Add + @core.Zero + @core.One + Eq] pattern_difference(@core.SparseMatrix[T], @core.SparseMatrix[T], Bool) -> Result[@core.SparseMatrix[T], @core.SparseError]
 
 pub fn[T : Add + @core.Zero + @core.One + Eq] pattern_intersection(@core.SparseMatrix[T], @core.SparseMatrix[T], Bool) -> Result[@core.SparseMatrix[T], @core.SparseError]
@@ -351,6 +403,8 @@ pub fn pcg_solve_typed_with_report(@core.SparseMatrix[Double], Array[Double], Do
 
 pub fn[P : @solvers.Preconditioner + @solvers.PreconditionerInfo] pcg_solve_with_report(@core.SparseMatrix[Double], Array[Double], Double, Int32, P) -> @solvers.IterativeSolverReport
 
+pub fn plan_wasm_worker_job(Int32, @runtime.WasmWorkerConfig) -> @runtime.WasmWorkerPlan
+
 pub fn portable_bicgstab_solve_with_workspace(@runtime.Workspace, @core.SparseMatrix[Double], Array[Double], Double, Int32) -> Result[Array[Double], @core.SparseError]
 
 pub fn portable_fgmres_solve_with_workspace(@runtime.Workspace, @core.SparseMatrix[Double], Array[Double], Int32, Double, Int32, (Int32, Array[Double]) -> Array[Double]) -> Result[Array[Double], @core.SparseError]
@@ -362,6 +416,10 @@ pub fn portable_pcg_solve_with_workspace(@runtime.Workspace, @core.SparseMatrix[
 pub fn[T : @solvers.PreconditionerInfo] preconditioner_name(T) -> String
 
 pub fn probe_backend_capabilities() -> @runtime.BackendCapabilities
+
+pub fn probe_hero_capabilities() -> @runtime.HeroCapabilities
+
+pub fn probe_wasm_worker_capabilities() -> @runtime.WasmWorkerCapabilities
 
 pub fn quick_solve(Array[Array[Double]], Array[Double]) -> Result[Array[Double], @core.SparseError]
 
@@ -396,6 +454,8 @@ pub fn restarted_arnoldi_eigen_with_residuals(@core.SparseMatrix[Double], Int32,
 pub fn[T : @core.Zero + Eq] row_nnz(@core.SparseMatrix[T]) -> Result[Array[Int32], @core.SparseError]
 
 pub fn run_sir_web_zero_copy() -> (Int32, Int32)
+
+pub fn runtime_balanced_chunk_starts(ArrayView[Int32], Int32, Int32, Int32) -> Array[Int32]
 
 pub fn runtime_is_finite(Double) -> Bool
 
@@ -523,6 +583,24 @@ pub fn[T : @core.SparseMagnitude] vector_l1_norm(Array[T]) -> Result[Double, @co
 
 pub fn[T : @core.SparseMagnitude] vector_l2_norm(Array[T]) -> Result[Double, @core.SparseError]
 
+pub fn wasm_worker_build_messages(Int32, @runtime.WasmWorkerOpCode, Int32, Int32, Int32) -> Result[Array[@runtime.WasmChunkMessage], @core.SparseError]
+
+pub let wasm_worker_message_words : Int32
+
+pub fn wasm_worker_opcode_code(@runtime.WasmWorkerOpCode) -> Int32
+
+pub fn wasm_worker_opcode_decode(Int32) -> @runtime.WasmWorkerOpCode?
+
+pub fn wasm_worker_pack_message(@runtime.WasmChunkMessage) -> Array[Int32]
+
+pub let wasm_worker_protocol_magic : Int32
+
+pub let wasm_worker_protocol_version : Int32
+
+pub fn wasm_worker_shared_layout(Int32) -> Result[@runtime.WasmSharedBufferLayout, @core.SparseError]
+
+pub fn wasm_worker_unpack_message(Array[Int32]) -> Result[@runtime.WasmChunkMessage, @core.SparseError]
+
 pub fn write_arnoldi_ritz_values_file(String, Array[@solvers.ArnoldiRitzValue], @solvers.ExportFormat) -> Result[Unit, @core.SparseError]
 
 pub fn write_csr_json(@core.SparseMatrix[Double], String) -> Result[Unit, @core.SparseError]
@@ -614,6 +692,30 @@ pub using @solvers {type GeneralizedLanczosReport}
 
 pub using @algebra {type GraphStructureStats}
 
+pub using @runtime {type HeroAutoTuneEntry}
+
+pub using @runtime {type HeroAutoTuneStats}
+
+pub using @runtime {type HeroAutoTuner}
+
+pub using @runtime {type HeroBsrMatrix}
+
+pub using @runtime {type HeroCapabilities}
+
+pub using @runtime {type HeroKernelBackend}
+
+pub using @runtime {type HeroKernelConfig}
+
+pub using @runtime {type HeroKernelEngine}
+
+pub using @runtime {type HeroKernelReport}
+
+pub using @runtime {type HeroKernelResult}
+
+pub using @runtime {type HeroSellMatrix}
+
+pub using @runtime {type HeroSpmvFormat}
+
 pub using @solvers {type IC0Preconditioner}
 
 pub using @solvers {type ILU0Preconditioner}
@@ -653,6 +755,8 @@ pub using @solvers {type PCGSolver}
 pub using @algebra {type PageRankOptions}
 
 pub using @algebra {type PageRankReport}
+
+pub using @runtime {type ParallelPoolStats}
 
 pub using @runtime {type PcgWorkspace}
 
@@ -713,6 +817,20 @@ pub using @runtime {type SymbolicPlan}
 pub using @runtime {type SymbolicPlanStats}
 
 pub using @runtime {type ViewStorage}
+
+pub using @runtime {type WasmChunkMessage}
+
+pub using @runtime {type WasmSharedBufferLayout}
+
+pub using @runtime {type WasmWorkerCapabilities}
+
+pub using @runtime {type WasmWorkerConfig}
+
+pub using @runtime {type WasmWorkerMode}
+
+pub using @runtime {type WasmWorkerOpCode}
+
+pub using @runtime {type WasmWorkerPlan}
 
 pub using @runtime {type Workspace}
 

@@ -5,16 +5,12 @@ fn pkg1_is_finite(value : Double) -> Bool {
 
 ///|
 fn pkg1_dot(a : Array[Double], b : Array[Double]) -> Double {
-  let mut sum = 0.0
-  for i = 0; i < a.length(); i = i + 1 {
-    sum = sum + a[i] * b[i]
-  }
-  sum
+  @core.kernel_dot(a, b)
 }
 
 ///|
 fn pkg1_norm_sq(a : Array[Double]) -> Double {
-  pkg1_dot(a, a)
+  @core.kernel_norm2_sq_range_simd(a, 0, a.length())
 }
 
 ///|

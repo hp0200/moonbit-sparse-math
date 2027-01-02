@@ -43,11 +43,7 @@ fn eigen_hypot3(first : Double, second : Double, third : Double) -> Double {
 
 ///|
 fn eigen_dot(first : Array[Double], second : Array[Double]) -> Double {
-  let mut sum = 0.0
-  for index = 0; index < first.length(); index = index + 1 {
-    sum = sum + first[index] * second[index]
-  }
-  sum
+  @core.kernel_dot(first, second)
 }
 
 ///|
