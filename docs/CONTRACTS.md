@@ -27,6 +27,11 @@ CSR/算法实现与模型精化；因此 **P-01 全量生产代码形式化证�
 公开签名迁移说明见 [`docsCONTRACTS.md`](../docsCONTRACTS.md) 与
 [`docs/API_CONVENTIONS.md`](API_CONVENTIONS.md)。
 
+## 0.11.0 发布基线
+
+- 当前发布版本 `0.11.0`；最终验证基线：native/wasm（含 release）441/441、`moon test test --target native` 437/437、wasm-gc/js 427/427、Harness small/medium 各 130/130、确定性变异测试 70/70（100%）、`moon prove src/contracts_proof` 4 valid（仅 `FixedArray<Int32>` / `Int32` 独立模型证书）、`moon fmt --check`、`moon check --target all --deny-warn` 与 `python tools/render_performance_report.py --check` 通过。
+- 本轮仅同步版本与文档（README / CHANGELOG / VERIFICATION / API 文档 / 性能报告），未修改生产 `.mbt` 算法、公开 API、`SparseError`、benchmark 输入或证明目标；P-01 全量生产代码证明仍阻塞于 MoonBit rc3 `moonc-prove` 前端能力缺口，Windows `moon prove` `\\?\` 路径异常与 `tools/prove_windows.ps1` workaround 说明保留。
+
 ## 公开签名迁移说明（A-03）
 
 `src/contracts.mbt` 属于 `hp0200/moonbit-sparse-math/src` 包（不是 `lib.mbt`
