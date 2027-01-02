@@ -5,7 +5,7 @@
 
 > 面向 WebAssembly 与 Native 的纯 MoonBit 稀疏线性代数库：基于 MoonBit **rc3** 工具链（`moon 0.1.20261218`、`moonc v1.0.0-rc3+59b6157b9`）与本地算术层，**零 Luna 依赖、无外部泛型生态依赖、无 METIS/BLAS/LAPACK/MKL 依赖**；核心算法全部位于 MoonBit `.mbt`。
 
-📊 [SuiteSparse 真实矩阵性能实证报告](docs/PERFORMANCE_REPORT.md) · 📐 [SELL 矩形矩阵契约](docs/SELL_RECTANGULAR.md) · 📘 [API 命名与错误语义约定](docs/API_CONVENTIONS.md) · 📚 [公开 API 参考与数学说明](docs/API_REFERENCE.md) · 🧪 [验证体系总览](VERIFICATION.md) · 🧭 [新算子基准与复杂度](docs/NEW_OPERATOR_BENCHMARKS.md) · 🧩 [示例矩阵](docs/EXAMPLE_MATRICES.md) · 🛡️ [合约与 P-01 阻塞记录](docs/CONTRACTS.md)
+📊 [SuiteSparse 真实矩阵性能实证报告](docs/PERFORMANCE_REPORT.md) · 📈 [架构 A0 Profiling 基线报告](docs/ARCH_A0_BASELINE.md) · 📐 [SELL 矩形矩阵契约](docs/SELL_RECTANGULAR.md) · 📘 [API 命名与错误语义约定](docs/API_CONVENTIONS.md) · 📚 [公开 API 参考与数学说明](docs/API_REFERENCE.md) · 🧪 [验证体系总览](VERIFICATION.md) · 🧭 [新算子基准与复杂度](docs/NEW_OPERATOR_BENCHMARKS.md) · 🧩 [示例矩阵](docs/EXAMPLE_MATRICES.md) · 🛡️ [合约与 P-01 阻塞记录](docs/CONTRACTS.md)
 
 ## 能力矩阵
 
@@ -133,6 +133,7 @@ let dia_spmv = spmv_dia(dia, x)
 | 形式化模型证书 | `moon prove src/contracts_proof`（Windows workaround） | **4 valid / 0 invalid**（仅模型证书，见下方 P-01 边界） |
 | 类型/格式检查 | `moon fmt --check`、`moon check --target all --deny-warn` | 通过 |
 | 性能报告一致性 | `python tools/render_performance_report.py --check` | 通过 |
+| A0 Profiling 报告一致性 | `python tools/render_arch_a0_report.py --check` | 通过 |
 
 测试口径说明：`moon test test` 运行 `test` 包普通测试（437 个；`test/` 中 7 个 `@bench` benchmark 不计入普通测试数）；本库 `moon test` 额外运行 `harness/external_baseline_test.mbt` 等仓库级测试，因此 native/wasm 为 441/441；wasm-gc/js 因平台条件跳过文件 I/O 等用例为 427/427。CI 与本地使用同一 `moon.mod` / `moon.pkg` 依赖集合。
 
@@ -146,6 +147,7 @@ let dia_spmv = spmv_dia(dia, x)
 ## 性能实证与基准
 
 - [SuiteSparse 真实矩阵性能报告](docs/PERFORMANCE_REPORT.md)：8 个真实矩阵（SPD / 对称不定 / 非对称 / 矩形）同机对比 SciPy、Wasm release 与 Native release；报告由基线 JSON 自动生成，`python tools/render_performance_report.py --check` 校验一致性，未实测项保留“待本地运行”，不虚构数字。
+- [架构 A0 Profiling 基线报告](docs/ARCH_A0_BASELINE.md)：15 个固定 SuiteSparse 真实矩阵 + 2 个确定性合成补充矩阵的 Native release 全模块 profiling（SpMV 多格式/SIMD、SpGEMM、迭代求解器与预条件器、直接法、特征值、排序、E2E import→solve→export、堆分配/峰值内存）、同机 SciPy 对比与 Wasm release 子集；由 `python tools/arch_a0_bench.py` 采集、`python tools/render_arch_a0_report.py --check` 校验。A0 harness/runner 新增的 benchmark 辅助入口（`a0_run_main`、`a0_run_manifest`、`A0Metrics` 等）仅位于 `harness/` 包，不改变库公开 API。
 - [新算子小规模基准与复杂度](docs/NEW_OPERATOR_BENCHMARKS.md)：范数、模式集合、Kronecker 积与 F2 算子基准；[阶段 8 优化记录](docs/STAGE8_FOLLOWUP_PERF.md)记录 SpGEMM 位图 touched 等实测收益与回退结论。
 - 本地基准入口：`moon bench --target native --release`（需在具备 C 工具链的环境运行）。
 
@@ -172,6 +174,7 @@ python tools/mutate.py --label final --output tools/mutation-report.json
 
 # 性能报告一致性
 python tools/render_performance_report.py --check
+python tools/render_arch_a0_report.py --check
 
 # 形式化模型证书（Linux/CI 需 Z3；Windows 路径异常时使用 workaround）
 moon prove src/contracts_proof

@@ -1,0 +1,142 @@
+{
+  "collected_at_utc": "2027-01-02T04:37:05+00:00",
+  "git": {
+    "branch": "perf/arch-a0-profiling-baseline",
+    "head": "a4d53ad433e62c6afe7ef6c6fa6c38014450f9a2",
+    "log_main": "a4d53ad Merge pull request #179 from hp0200/release/v0.11.0",
+    "status_short": "M README.md\n M examples/medical_convolution/pkg.generated.mbti\n M examples/medical_convolution/wasm/pkg.generated.mbti\n M examples/minimal/pkg.generated.mbti\n M harness/moon.pkg\n M harness/pkg.generated.mbti\n M harness/real_bench_runner/pkg.generated.mbti\n M harness/runner/pkg.generated.mbti\n M pkg.generated.mbti\n M src/algebra/pkg.generated.mbti\n M src/contracts_proof/pkg.generated.mbti\n M src/core/pkg.generated.mbti\n M src/ops/pkg.generated.mbti\n M src/pkg.generated.mbti\n M src/solvers/pkg.generated.mbti\n M src/wasm/pkg.generated.mbti\n M test/pkg.generated.mbti\n M tools/numpy_ffi/pkg.generated.mbti\n?? harness/a0_common.mbt\n?? harness/a0_direct_eigen_ordering.mbt\n?? harness/a0_formats.mbt\n?? harness/a0_runner.mbt\n?? harness/a0_solvers_iter.mbt\n?? harness/a0_solvers_precond.mbt\n?? harness/a0_spgemm.mbt\n?? harness/arch_a0_runner/\n?? test_data/arch_a0_bench.log\n?? test_data/arch_a0_environment.json\n?? test_data/arch_a0_manifest.json\n?? test_data/arch_a0_native_baseline.json\n?? test_data/arch_a0_scipy_baseline.json\n?? tools/arch_a0_bench.py\n?? tools/arch_a0_scipy.py\n?? tools/render_arch_a0_report.py"
+  },
+  "moon_version_all": "moon 0.1.20261218 (6ec65ea 2026-12-18) ~\\.moon\\bin\\moon.exe\nmoonc v1.0.0-rc3+59b6157b9 (2026-12-22) ~\\.moon\\bin\\moonc.exe\nmoonrun 0.1.20261218 (6ec65ea 2026-12-18) ~\\.moon\\bin\\moonrun.exe",
+  "os": "Windows-11-10.0.26200-SP0",
+  "os_system": "Windows",
+  "os_release": "11",
+  "machine": "AMD64",
+  "processor": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+  "cpu_count_logical": 24,
+  "ram_total_bytes": 16790917120,
+  "python": "3.12.0",
+  "numpy": "2.5.4",
+  "scipy": "1.18.1",
+  "suite_sparse": {
+    "status": "not_installed",
+    "detail": "sksparse/scikit-sparse not importable; SciPy uses bundled SuperLU; no SuiteSparse CHOLMOD/UMFPACK bindings"
+  },
+  "native_compiler": "Zig 0.17.1 bundled Clang 22.1.8 / LLD (x86_64-windows-gnu, MSVC-compatible wrapper)",
+  "thread_env": {
+    "NUMBER_OF_PROCESSORS": "24",
+    "PROCESSOR_IDENTIFIER": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel"
+  },
+  "matrix_manifest": "SuiteSparse Matrix Collection",
+  "matrix_ids": [
+    "thermomech_dM",
+    "turon_m",
+    "twotone",
+    "image_interp",
+    "bcsstk03",
+    "laser",
+    "gre_1107",
+    "well1033",
+    "cfd2",
+    "G3_circuit",
+    "ASIC_100k",
+    "adder_dcop_03",
+    "fv1",
+    "ct20stif",
+    "bcsstk19",
+    "synth_spd_tridiag_scaled",
+    "synth_block4_spd"
+  ],
+  "matrix_tags": {
+    "thermomech_dM": [
+      "spd",
+      "thermal",
+      "mechanics",
+      "medium"
+    ],
+    "turon_m": [
+      "symmetric_indefinite",
+      "structural",
+      "medium"
+    ],
+    "twotone": [
+      "nonsymmetric",
+      "circuit",
+      "graph",
+      "medium"
+    ],
+    "image_interp": [
+      "rectangular",
+      "computer_vision",
+      "medium"
+    ],
+    "bcsstk03": [
+      "spd",
+      "structural",
+      "small"
+    ],
+    "laser": [
+      "symmetric_indefinite",
+      "materials",
+      "small"
+    ],
+    "gre_1107": [
+      "nonsymmetric",
+      "graph",
+      "small"
+    ],
+    "well1033": [
+      "rectangular",
+      "least_squares",
+      "ill_conditioned",
+      "small"
+    ],
+    "cfd2": [
+      "spd",
+      "cfd",
+      "medium"
+    ],
+    "G3_circuit": [
+      "spd",
+      "circuit",
+      "graph",
+      "large"
+    ],
+    "ASIC_100k": [
+      "nonsymmetric",
+      "circuit",
+      "medium"
+    ],
+    "adder_dcop_03": [
+      "nonsymmetric",
+      "circuit",
+      "small"
+    ],
+    "fv1": [
+      "spd",
+      "2d3d",
+      "small"
+    ],
+    "ct20stif": [
+      "spd",
+      "structural",
+      "block_structure",
+      "medium"
+    ],
+    "bcsstk19": [
+      "spd",
+      "structural",
+      "small"
+    ],
+    "synth_spd_tridiag_scaled": [
+      "synthetic",
+      "spd",
+      "ill_conditioned",
+      "extreme"
+    ],
+    "synth_block4_spd": [
+      "synthetic",
+      "spd",
+      "block_structure"
+    ]
+  }
+}

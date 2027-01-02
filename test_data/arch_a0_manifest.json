@@ -1,0 +1,416 @@
+{
+  "schema_version": 1,
+  "source": "SuiteSparse Matrix Collection",
+  "source_url": "https://sparse.tamu.edu/",
+  "download_endpoint": "https://sparse.tamu.edu/MM/{group}/{name}.tar.gz",
+  "vector_formula": "x[i] = (i % 5) - 2",
+  "notes": "A0 fixed real SuiteSparse matrix set for architecture profiling; extends the 0.11.0 manifest_real.json set with CFD/large circuit/structural block matrices. Downloaded .mtx files are cached under test_data/real/ (git-ignored); synthetic extreme supplements are generated deterministically by tools/arch_a0_bench.py.",
+  "matrices": [
+    {
+      "id": "thermomech_dM",
+      "group": "Botonakis",
+      "name": "thermomech_dM",
+      "category": "spd",
+      "description": "Thermal mechanics stiffness matrix (symmetric positive definite)",
+      "rows": 204316,
+      "cols": 204316,
+      "stored_nnz": 813716,
+      "expanded_nnz": 1423116,
+      "symmetric": true,
+      "positive_definite": true,
+      "applicable_solvers": [
+        "pcg"
+      ],
+      "download_url": "https://sparse.tamu.edu/MM/Botonakis/thermomech_dM.tar.gz",
+      "local_file": "test_data/real/thermomech_dM.mtx",
+      "sha256_archive": "9fd9724685907852b0022fdafd209eb9fecd50c0db823b3e710bfd3698bcd31a",
+      "sha256_mtx": "dc16ccbdafd41979add439d84274bbe0f20488462ec3849287fb0a1ab18a68ac",
+      "archive_bytes": 7936283,
+      "mtx_bytes": 27996312,
+      "tags": [
+        "spd",
+        "thermal",
+        "mechanics",
+        "medium"
+      ]
+    },
+    {
+      "id": "turon_m",
+      "group": "GHS_indef",
+      "name": "turon_m",
+      "category": "symmetric_indefinite",
+      "description": "Symmetric indefinite structural mechanics matrix with zero/indefinite pivots",
+      "rows": 189924,
+      "cols": 189924,
+      "stored_nnz": 912345,
+      "expanded_nnz": 1690876,
+      "symmetric": true,
+      "positive_definite": false,
+      "applicable_solvers": [
+        "gmres"
+      ],
+      "download_url": "https://sparse.tamu.edu/MM/GHS_indef/turon_m.tar.gz",
+      "local_file": "test_data/real/turon_m.mtx",
+      "sha256_archive": "39afcf6d0ca53a02b83d6e5c8eafd3b3fbc8db6b4b25e866932440e68072ce7c",
+      "sha256_mtx": "4901bd2e656ae7aac8e8a5810adfd08a6831131d644ed17ef227be3b19d782f0",
+      "archive_bytes": 4776273,
+      "mtx_bytes": 19070047,
+      "tags": [
+        "symmetric_indefinite",
+        "structural",
+        "medium"
+      ]
+    },
+    {
+      "id": "twotone",
+      "group": "ATandT",
+      "name": "twotone",
+      "category": "nonsymmetric",
+      "description": "AT&T directed graph adjacency matrix (real general, nonsymmetric)",
+      "rows": 120750,
+      "cols": 120750,
+      "stored_nnz": 1224224,
+      "expanded_nnz": 1224224,
+      "symmetric": false,
+      "positive_definite": false,
+      "applicable_solvers": [
+        "gmres"
+      ],
+      "download_url": "https://sparse.tamu.edu/MM/ATandT/twotone.tar.gz",
+      "local_file": "test_data/real/twotone.mtx",
+      "sha256_archive": "af4f410bcdd93d4551eab883c4873010bce3417abb00a862dc3b01ab13490ee6",
+      "sha256_mtx": "9d5ffb1f79a8f3dbee39b86282bb4ba82e04e879b4a5484cc5fb49e7c7d34260",
+      "archive_bytes": 7067235,
+      "mtx_bytes": 24685173,
+      "tags": [
+        "nonsymmetric",
+        "circuit",
+        "graph",
+        "medium"
+      ]
+    },
+    {
+      "id": "image_interp",
+      "group": "Yoshiyasu",
+      "name": "image_interp",
+      "category": "rectangular",
+      "description": "Rectangular image interpolation operator with high row/column dimension variance",
+      "rows": 240000,
+      "cols": 120000,
+      "stored_nnz": 711683,
+      "expanded_nnz": 711683,
+      "symmetric": false,
+      "positive_definite": false,
+      "applicable_solvers": [],
+      "download_url": "https://sparse.tamu.edu/MM/Yoshiyasu/image_interp.tar.gz",
+      "local_file": "test_data/real/image_interp.mtx",
+      "sha256_archive": "c1e02b7f81a6d3dbdb67cd8cbc045985af8af6d4293fbde86a6e12fad6df98c3",
+      "sha256_mtx": "802277a69d2ce2ca95fa0282396dc08a59c7029853bf7d716179879956bbf76e",
+      "archive_bytes": 4383548,
+      "mtx_bytes": 12814039,
+      "tags": [
+        "rectangular",
+        "computer_vision",
+        "medium"
+      ]
+    },
+    {
+      "id": "bcsstk03",
+      "group": "HB",
+      "name": "bcsstk03",
+      "category": "spd",
+      "description": "Harwell-Boeing small structural stiffness matrix (symmetric positive definite)",
+      "positive_definite": true,
+      "applicable_solvers": [
+        "pcg"
+      ],
+      "download_url": "https://sparse.tamu.edu/MM/HB/bcsstk03.tar.gz",
+      "local_file": "test_data/real/bcsstk03.mtx",
+      "rows": 112,
+      "cols": 112,
+      "stored_nnz": 376,
+      "expanded_nnz": 640,
+      "symmetric": true,
+      "sha256_archive": "e564b471fdb5451912052dea67f611f90fcec5c8d9b3c57b1d2bbafa101b4b58",
+      "sha256_mtx": "131507c53b1edde7231b22c3b751b13243c011e2c75d06f0a5c07444e4771333",
+      "archive_bytes": 2881,
+      "mtx_bytes": 8218,
+      "tags": [
+        "spd",
+        "structural",
+        "small"
+      ]
+    },
+    {
+      "id": "laser",
+      "group": "GHS_indef",
+      "name": "laser",
+      "category": "symmetric_indefinite",
+      "description": "Symmetric indefinite laser problem from GHS_indef",
+      "positive_definite": false,
+      "applicable_solvers": [
+        "gmres"
+      ],
+      "download_url": "https://sparse.tamu.edu/MM/GHS_indef/laser.tar.gz",
+      "local_file": "test_data/real/laser.mtx",
+      "rows": 3002,
+      "cols": 3002,
+      "stored_nnz": 5000,
+      "expanded_nnz": 9000,
+      "symmetric": true,
+      "sha256_archive": "e390b6cd3c54ee56ab9cd4156f774269e84c9f11b7c2844bd74b5eac63f68e3f",
+      "sha256_mtx": "6efa2748afd46a427eb7339aba7d80ff8bc4348a98f0438e8d406d8a7778d8a1",
+      "archive_bytes": 14710,
+      "mtx_bytes": 85208,
+      "tags": [
+        "symmetric_indefinite",
+        "materials",
+        "small"
+      ]
+    },
+    {
+      "id": "gre_1107",
+      "group": "HB",
+      "name": "gre_1107",
+      "category": "nonsymmetric",
+      "description": "Harwell-Boeing Grenoble directed weighted graph matrix (real general, nonsymmetric)",
+      "positive_definite": false,
+      "applicable_solvers": [
+        "gmres"
+      ],
+      "download_url": "https://sparse.tamu.edu/MM/HB/gre_1107.tar.gz",
+      "local_file": "test_data/real/gre_1107.mtx",
+      "rows": 1107,
+      "cols": 1107,
+      "stored_nnz": 5664,
+      "expanded_nnz": 5664,
+      "symmetric": false,
+      "sha256_archive": "7601f5aa2570d7ff3294319052060aa3c786046e354080c0a4d16e31c88393ff",
+      "sha256_mtx": "4999e2e28604333e7c598bdab79d074dec905dd8bed85a95c8f28ac85237ab73",
+      "archive_bytes": 22716,
+      "mtx_bytes": 82641,
+      "tags": [
+        "nonsymmetric",
+        "graph",
+        "small"
+      ]
+    },
+    {
+      "id": "well1033",
+      "group": "HB",
+      "name": "well1033",
+      "category": "rectangular",
+      "description": "Harwell-Boeing rectangular least-squares problem",
+      "positive_definite": false,
+      "applicable_solvers": [],
+      "download_url": "https://sparse.tamu.edu/MM/HB/well1033.tar.gz",
+      "local_file": "test_data/real/well1033.mtx",
+      "rows": 1033,
+      "cols": 320,
+      "stored_nnz": 4732,
+      "expanded_nnz": 4732,
+      "symmetric": false,
+      "sha256_archive": "de5ec2ce763df98184f8305c303cd23d7a546b6ec14d695c259e6884beb72f34",
+      "sha256_mtx": "758808d2647a6f802b144a28ab14024a3cb51e4e115a114adcc5bc2528031d95",
+      "archive_bytes": 33935,
+      "mtx_bytes": 96000,
+      "tags": [
+        "rectangular",
+        "least_squares",
+        "ill_conditioned",
+        "small"
+      ]
+    },
+    {
+      "id": "cfd2",
+      "group": "Rothberg",
+      "name": "cfd2",
+      "category": "spd",
+      "description": "2D/3D computational fluid dynamics problem (symmetric positive definite; Rothberg/cfd2)",
+      "rows": 123440,
+      "cols": 123440,
+      "stored_nnz": 1605669,
+      "expanded_nnz": 3087898,
+      "symmetric": true,
+      "positive_definite": true,
+      "applicable_solvers": [
+        "pcg"
+      ],
+      "download_url": "https://sparse.tamu.edu/MM/Rothberg/cfd2.tar.gz",
+      "local_file": "test_data/real/cfd2.mtx",
+      "sha256_archive": "cf4588c54ddf73ebe815950c8285b8102e64f02eea26d3a9b806dfaf95682b8b",
+      "sha256_mtx": "80faade5d176fce67517715f6e70b4de7046e666bf2251a0c52221e079aba844",
+      "archive_bytes": 15828101,
+      "mtx_bytes": 41954205,
+      "tags": [
+        "spd",
+        "cfd",
+        "medium"
+      ]
+    },
+    {
+      "id": "G3_circuit",
+      "group": "AMD",
+      "name": "G3_circuit",
+      "category": "spd",
+      "description": "Circuit simulation problem (symmetric positive definite; AMD/G3_circuit; 1.58M nodes / 7.66M nnz)",
+      "rows": 1585478,
+      "cols": 1585478,
+      "stored_nnz": 4623152,
+      "expanded_nnz": 7660826,
+      "symmetric": true,
+      "positive_definite": true,
+      "applicable_solvers": [
+        "pcg"
+      ],
+      "download_url": "https://sparse.tamu.edu/MM/AMD/G3_circuit.tar.gz",
+      "local_file": "test_data/real/G3_circuit.mtx",
+      "sha256_archive": "9d8ada87fb062190f8b7cf53cd22ad9c11aa96c1670c4f231413b3d79c974e76",
+      "sha256_mtx": "ccaf9972ebe3f24731cec7295f281bdca59f31cb084663ef1011f0194a26a101",
+      "archive_bytes": 18150258,
+      "mtx_bytes": 106086720,
+      "tags": [
+        "spd",
+        "circuit",
+        "graph",
+        "large"
+      ]
+    },
+    {
+      "id": "ASIC_100k",
+      "group": "Sandia",
+      "name": "ASIC_100k",
+      "category": "nonsymmetric",
+      "description": "Circuit simulation problem (real unsymmetric; Sandia/ASIC_100k)",
+      "rows": 99340,
+      "cols": 99340,
+      "stored_nnz": 954163,
+      "expanded_nnz": 954163,
+      "symmetric": false,
+      "positive_definite": false,
+      "applicable_solvers": [
+        "gmres"
+      ],
+      "download_url": "https://sparse.tamu.edu/MM/Sandia/ASIC_100k.tar.gz",
+      "local_file": "test_data/real/ASIC_100k.mtx",
+      "sha256_archive": "a6a88987093686f6c753421f4a752cbfee26baa4dd6eeba45e1141a4b2f0ebdc",
+      "sha256_mtx": "19bf67d60d6b794934985ea1d5aa143f6a813592294d362c548f5cb6b4dbb725",
+      "archive_bytes": 5124797,
+      "mtx_bytes": 32055835,
+      "tags": [
+        "nonsymmetric",
+        "circuit",
+        "medium"
+      ]
+    },
+    {
+      "id": "adder_dcop_03",
+      "group": "Sandia",
+      "name": "adder_dcop_03",
+      "category": "nonsymmetric",
+      "description": "Subsequent circuit simulation problem (real unsymmetric; Sandia/adder_dcop_03)",
+      "rows": 1813,
+      "cols": 1813,
+      "stored_nnz": 11148,
+      "expanded_nnz": 11148,
+      "symmetric": false,
+      "positive_definite": false,
+      "applicable_solvers": [
+        "gmres"
+      ],
+      "download_url": "https://sparse.tamu.edu/MM/Sandia/adder_dcop_03.tar.gz",
+      "local_file": "test_data/real/adder_dcop_03.mtx",
+      "sha256_archive": "bd2cb914e71fe4d4ebbfd96005e94088b98a75d20511979ee590f7b6b28d3294",
+      "sha256_mtx": "7fce690c4129e0008ebbb7c1dfb676b998289ff4d7da8a2972a5f786feb11803",
+      "archive_bytes": 113624,
+      "mtx_bytes": 319055,
+      "tags": [
+        "nonsymmetric",
+        "circuit",
+        "small"
+      ]
+    },
+    {
+      "id": "fv1",
+      "group": "Norris",
+      "name": "fv1",
+      "category": "spd",
+      "description": "2D/3D finite-volume-like problem (real symmetric positive definite; Norris/fv1)",
+      "rows": 9604,
+      "cols": 9604,
+      "stored_nnz": 47434,
+      "expanded_nnz": 85264,
+      "symmetric": true,
+      "positive_definite": true,
+      "applicable_solvers": [
+        "pcg"
+      ],
+      "download_url": "https://sparse.tamu.edu/MM/Norris/fv1.tar.gz",
+      "local_file": "test_data/real/fv1.mtx",
+      "sha256_archive": "b485ef8bd029abaf1635c854658eaac33468c54eac776f26253544b31274cd0c",
+      "sha256_mtx": "37adfe82c081300c380cfba35ec41e35fcecbd2304b9a6c7217079d357790077",
+      "archive_bytes": 142017,
+      "mtx_bytes": 721066,
+      "tags": [
+        "spd",
+        "2d3d",
+        "small"
+      ]
+    },
+    {
+      "id": "ct20stif",
+      "group": "Boeing",
+      "name": "ct20stif",
+      "category": "spd",
+      "description": "Structural stiffness matrix with 3D solid element block structure (real symmetric positive definite; Boeing/ct20stif)",
+      "rows": 52329,
+      "cols": 52329,
+      "stored_nnz": 1375396,
+      "expanded_nnz": 2698463,
+      "symmetric": true,
+      "positive_definite": true,
+      "applicable_solvers": [
+        "pcg"
+      ],
+      "download_url": "https://sparse.tamu.edu/MM/Boeing/ct20stif.tar.gz",
+      "local_file": "test_data/real/ct20stif.mtx",
+      "sha256_archive": "b6e32b56aee0cd0910e94dc3fbb8f42411575cafe76caf8328d59b9798f2485e",
+      "sha256_mtx": "8cc830bbf60e20c934d059a07702a18f68e893ca35af63d42b7efe4c98d49912",
+      "archive_bytes": 13360169,
+      "mtx_bytes": 35196877,
+      "tags": [
+        "spd",
+        "structural",
+        "block_structure",
+        "medium"
+      ]
+    },
+    {
+      "id": "bcsstk19",
+      "group": "HB",
+      "name": "bcsstk19",
+      "category": "spd",
+      "description": "Small structural stiffness matrix (real symmetric positive definite; HB/bcsstk19; supplemental for LDLT/ordering medium scope)",
+      "rows": 817,
+      "cols": 817,
+      "stored_nnz": 3835,
+      "expanded_nnz": 6853,
+      "symmetric": true,
+      "positive_definite": true,
+      "applicable_solvers": [
+        "pcg"
+      ],
+      "download_url": "https://sparse.tamu.edu/MM/HB/bcsstk19.tar.gz",
+      "local_file": "test_data/real/bcsstk19.mtx",
+      "sha256_archive": "20c12bcaec5c6110b2ee310b7cf418c0e032194849a6586cd1cbe87571702514",
+      "sha256_mtx": "5210edba6f6e4525f9b4005313bbe6f98ec60947651df65ed566f9d8730a7524",
+      "archive_bytes": 28156,
+      "mtx_bytes": 89404,
+      "tags": [
+        "spd",
+        "structural",
+        "small"
+      ]
+    }
+  ]
+}
