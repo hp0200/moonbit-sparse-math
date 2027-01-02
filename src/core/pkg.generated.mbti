@@ -65,6 +65,8 @@ pub fn csr_to_sell(SparseMatrix[Double], Int32) -> SellMatrix
 
 pub fn csr_to_sell_checked(SparseMatrix[Double], Int32) -> Result[SellMatrix, SparseError]
 
+pub fn csv_visit_chunks(Array[String], (Int32, Int32, Double) -> Result[Unit, String]) -> Result[CsvChunkVisitMeta, String]
+
 pub fn dia_to_csr(DIAMatrix) -> SparseMatrix[Double]
 
 pub fn dia_to_csr_checked(DIAMatrix) -> Result[SparseMatrix[Double], SparseError]
@@ -149,9 +151,15 @@ pub fn[T : Add] merge_duplicate_coordinates(SparseMatrix[T]) -> Result[SparseMat
 
 pub fn minimum_degree_ordering(SparseMatrix[Double]) -> Result[MinimumDegreeOrdering, SparseError]
 
+pub fn mtx_visit_chunks(Array[String], (Int32, Int32, Double) -> Result[Unit, String]) -> Result[MtxChunkVisitMeta, String]
+
 pub fn[T] normalize_column_order(SparseMatrix[T]) -> Result[SparseMatrix[T], SparseError]
 
 pub fn[T : Add + Zero + Eq] normalize_sparse_matrix(SparseMatrix[T]) -> Result[SparseMatrix[T], SparseError]
+
+pub fn parse_csv_chunks(Array[String]) -> Result[SparseMatrix[Double], SparseError]
+
+pub fn parse_mtx_chunks(Array[String]) -> Result[SparseMatrix[Double], String]
 
 pub fn[T : Add + Zero + One + Eq] pattern_difference(SparseMatrix[T], SparseMatrix[T], Bool) -> Result[SparseMatrix[T], SparseError]
 
@@ -170,6 +178,8 @@ pub fn read_csr_json(String) -> Result[SparseMatrix[Double], SparseError]
 pub fn read_csv_matrix(String) -> Result[SparseMatrix[Double], SparseError]
 
 pub fn read_mtx(String) -> Result[SparseMatrix[Double], String]
+
+pub fn read_text_file_chunks(String, Int32) -> Result[Array[String], String]
 
 pub fn[T : SparseMagnitude] remove_below_threshold(SparseMatrix[T], Double) -> Result[SparseMatrix[T], SparseError]
 
@@ -269,6 +279,11 @@ pub(all) struct CscMatrix[T] {
   cols : Int32
 }
 
+pub(all) struct CsvChunkVisitMeta {
+  rows : Int32
+  cols : Int32
+}
+
 pub(all) struct DIAMatrix {
   rows : Int32
   cols : Int32
@@ -312,6 +327,13 @@ pub(all) struct MatrixSummary {
 pub(all) struct MinimumDegreeOrdering {
   permutation : Array[Int32]
   inverse_permutation : Array[Int32]
+}
+
+pub(all) struct MtxChunkVisitMeta {
+  rows : Int32
+  cols : Int32
+  symmetric : Bool
+  raw_nnz : Int32
 }
 
 pub(all) struct SellMatrix {

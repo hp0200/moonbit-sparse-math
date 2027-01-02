@@ -10,6 +10,8 @@ import {
   "hp0200/moonbit-sparse-math/src" @contracts,
   "moonbitlang/core/bench",
   "moonbitlang/core/bigint",
+  "moonbitlang/core/async",
+  "moonbitlang/core/double",
   "moonbitlang/core/json",
 } for "test"
 

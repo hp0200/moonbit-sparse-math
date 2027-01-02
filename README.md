@@ -5,7 +5,7 @@
 
 > 面向 WebAssembly 与 Native 的纯 MoonBit 稀疏线性代数库：基于 MoonBit **rc3** 工具链（`moon 0.1.20261218`、`moonc v1.0.0-rc3+59b6157b9`）与本地算术层，**零 Luna 依赖、无外部泛型生态依赖、无 METIS/BLAS/LAPACK/MKL 依赖**；核心算法全部位于 MoonBit `.mbt`。
 
-📊 [SuiteSparse 真实矩阵性能实证报告](docs/PERFORMANCE_REPORT.md) · 📈 [架构 A0 Profiling 基线报告](docs/ARCH_A0_BASELINE.md) · 🧱 [架构 A1 内存层与后端抽象](docs/ARCH_A1_MEMORY_BACKEND.md) · 🔥 [架构 A2 英雄内核](docs/ARCH_A2_HERO_KERNELS.md) · 🧮 [架构 A3 求解管线与零 GC 迭代](docs/ARCH_A3_SOLVER_PIPELINE.md) · 📐 [SELL 矩形矩阵契约](docs/SELL_RECTANGULAR.md) · 📘 [API 命名与错误语义约定](docs/API_CONVENTIONS.md) · 📚 [公开 API 参考与数学说明](docs/API_REFERENCE.md) · 🧪 [验证体系总览](VERIFICATION.md) · 🧭 [新算子基准与复杂度](docs/NEW_OPERATOR_BENCHMARKS.md) · 🧩 [示例矩阵](docs/EXAMPLE_MATRICES.md) · 🛡️ [合约与 P-01 阻塞记录](docs/CONTRACTS.md)
+📊 [SuiteSparse 真实矩阵性能实证报告](docs/PERFORMANCE_REPORT.md) · 📈 [架构 A0 Profiling 基线报告](docs/ARCH_A0_BASELINE.md) · 🧱 [架构 A1 内存层与后端抽象](docs/ARCH_A1_MEMORY_BACKEND.md) · 🔥 [架构 A2 英雄内核](docs/ARCH_A2_HERO_KERNELS.md) · 🧮 [架构 A3 求解管线与零 GC 迭代](docs/ARCH_A3_SOLVER_PIPELINE.md) · ⚡ [架构 A4 WebGPU 与零拷贝管线](docs/ARCH_A4_WEBGPU_ZERO_COPY.md) · 📐 [SELL 矩形矩阵契约](docs/SELL_RECTANGULAR.md) · 📘 [API 命名与错误语义约定](docs/API_CONVENTIONS.md) · 📚 [公开 API 参考与数学说明](docs/API_REFERENCE.md) · 🧪 [验证体系总览](VERIFICATION.md) · 🧭 [新算子基准与复杂度](docs/NEW_OPERATOR_BENCHMARKS.md) · 🧩 [示例矩阵](docs/EXAMPLE_MATRICES.md) · 🛡️ [合约与 P-01 阻塞记录](docs/CONTRACTS.md)
 
 ## 能力矩阵
 
@@ -15,12 +15,13 @@
 | 稀疏算子 | 标量 / V128 SIMD SpMV、泛型 SpGEMM、Bool 与 MinPlus 半环稀疏乘积、F2 算子（`transpose_mul` / `transpose_ata_mul` / Kronecker 积 / 块对角 / 逐元素除法 / 切片 / 子块 / 三角求解）、PageRank 幂迭代 |
 | 英雄内核与并行运行时 | Native 持久线程池（原子动态取块、静态均衡分块、统计）、64B 对齐 SELL-C-σ/BSR SpMV 主路径与自动调优/负优化回退、两阶段 SpGEMM（`SymbolicPlan` 符号缓存 + `Workspace` 复用）、SIMD 向量内核 `dot`/`norm2`/`axpy` 与求解器复用；Wasm 同路径 V128、Worker/SharedArrayBuffer 协议探测与显式单线程回退 |
 | 求解管线（A3） | 自动预条件路由（诊断驱动、规则可解释、可配置覆盖）、零 GC Workspace 迭代循环（PCG/GMRES/FGMRES/BiCGSTAB/TFQMR）、方法回退链与显式失败码、直接稀疏 LU 兜底、增强报告（残差/迭代历史、后端、尝试链、缓存/零分配统计）、直接法符号/数值分离与多 RHS/shift-invert 复用 |
+| WebGPU 与零拷贝（A4） | 可选 WebGPU 卸载（js 目标真实 WGSL kernel 计划/能力探测/回读容差对拍/显式回退 Portable；SpMV、dot、norm2、axpy、Jacobi/Polynomial 预条件）、流式分块 MTX/CSV 解析直写 Workspace、零拷贝/单次拷贝端到端视图管线（Managed / JS TypedArray / SharedArrayBuffer / Native raw pointer + 64B 对齐 Workspace staging）、拷贝次数与峰值内存报告 |
 | 迭代与预条件求解器 | CG、PCG、GMRES、FGMRES(m) 灵活预条件、MINRES、LSQR、TFQMR、BiCGSTAB；预条件器 Identity / Jacobi / SSOR / ILU(0) / ILUT(p, τ) / IC(0) / Block-Jacobi / Polynomial；统一回调、迭代次数与诊断报告；全部预条件器提供零分配 `apply_into` |
 | 直接法 | 稀疏 Cholesky（消去树、符号/数值分解、排序选项）、对称不定 LDL^T（1×1/2×2 块主元）、非对称稀疏 LU（部分主元、转置求解、多 RHS、残差校正迭代精化）；LU/LDLT/Cholesky 符号/数值分离 API 与 `DirectSolverEngine` 缓存复用 |
 | 特征值 | 对称 Lanczos（deflation/选择目标）、Arnoldi Ritz 值、shift-and-invert Lanczos（复用稀疏 LU / Cholesky / LDLT 或显式 solve 回调）、广义对称特征值 `A x = λ M x`（Cholesky 白化 + D-02 三值 SPD 校验）、重启 Arnoldi、实 Schur 分解与块重排 |
 | 诊断 / 图 / 填充 / 健康 | 对称性、三值正定性（`PositiveDefinite` / `NotPositiveDefinite` / `Undecidable`）、对角占优、条件数估计、结构秩/结构奇异门禁、图结构统计、符号 Cholesky 填充度分析、数值健康报告 |
 | 排序 | RCM、确定性最小度、AMD 风格近似最小度、COLAMD 风格列近似最小度（列交图/商图 + 质量消除，支持矩形按列排序） |
-| I/O / FFI / Wasm | Matrix Market `.mtx`、CSV、CSR JSON、Text/CSV/JSON 结果导出与文件写出、Python/NumPy FFI（Native `ctypes` / Wasm `wasmtime`）、Wasm 线性内存零拷贝演示 |
+| I/O / FFI / Wasm | Matrix Market `.mtx`、CSV、CSR JSON、Text/CSV/JSON 结果导出与文件写出、流式分块 MTX/CSV 解析、Python/NumPy FFI（Native `ctypes` / Wasm `wasmtime`）、Wasm 线性内存零拷贝演示 |
 
 ## 快速开始
 
@@ -107,6 +108,7 @@ let dia_spmv = spmv_dia(dia, x)
 - **预条件器**：Identity / Jacobi / SSOR / ILU(0) / ILUT(p, τ) / IC(0) / Block-Jacobi（块内 partial-pivot LU）/ Polynomial（Neumann 多项式）；统一实现 `Preconditioner` 与 `PreconditionerInfo`。
 - **直接法**：`symbolic_cholesky` / `numeric_cholesky` / `cholesky_solve`（含 `ordered` / `permutation` 选项）；`ldlt_factor` / `ldlt_solve`（1×1/2×2 块主元）；非对称稀疏 LU `sparse_lu_factor` / `sparse_lu_solve` / `sparse_lu_solve_transpose` / `sparse_lu_solve_many` / `sparse_lu_refine`（Gilbert-Peierls 左看稀疏 LU、部分主元、无 dense n×n 存储）；新增 `sparse_lu_symbolic`/`sparse_lu_numeric`、`ldlt_symbolic`/`ldlt_numeric_with_symbolic`、`numeric_cholesky_with_pattern`、`cholesky_solve_with_factor`/`cholesky_solve_many_with_factor` 与 `structural_row_permutation`。
 - **A3 求解管线（`src/runtime/solver_*.mbt`、`direct_reuse.mbt`）**：`SolverPipelineEngine` 提供诊断驱动的可解释自动预条件路由（`route_preconditioner`、`PreconditionerDiagnostics`、`AutoPreconditionerConfig`）、Workspace 零分配 PCG/GMRES/FGMRES/BiCGSTAB/TFQMR 循环、方法/预条件器确定性回退链、显式失败码与直接稀疏 LU 兜底；`SolverPipelineReport` 记录后端、路由/回退原因、完整残差/迭代历史、尝试链、Workspace/预条件器/符号计划命中与零分配增量。`DirectSolverEngine` 缓存 LU/LDLT/Cholesky 符号计划与数值因子、支持多 RHS 与 shift-invert 分解复用。
+- **A4 WebGPU 与零拷贝管线（`src/runtime/webgpu_plan.mbt`、`webgpu_backend.mbt`、`zero_copy_core.mbt`、`zero_copy_stream.mbt`、`src/core/streaming_io.mbt`）**：`WebGpuBackend` 在 js 目标探测真实适配器/设备并生成 WGSL 计划（SpMV、dot、norm2、axpy、Jacobi/Polynomial 预条件），每次调用先算 Portable 参考，满足阈值后卸载 GPU 并按容差回读对拍；默认关闭/不支持/阈值不足/不一致/执行错误均显式回退 Portable 并写入 `WebGpuExecutionInfo` 原因与 `WebGpuBackendStats`。`ZeroCopyPipelineEngine` 提供流式分块解析直写 Workspace CSR，以及 Managed / JS TypedArray / SharedArrayBuffer / Native raw pointer 的零拷贝视图、非对齐单次拷贝对齐回退、直接 SpMV/dot/norm2/axpy/PCG 与显式导出；报告记录拷贝次数、复制字节数、Workspace/aligned 分配与峰值。
 
 ### 特征值与排序
 
@@ -119,7 +121,7 @@ let dia_spmv = spmv_dia(dia, x)
 ### 诊断、I/O 与 FFI / Wasm
 
 - **诊断与报告**：对称性、三值正定性、对角占优、条件数估计、结构秩/结构奇异、图结构统计、符号 Cholesky 填充度分析、数值健康报告；畸形/非有限输入返回明确 `SparseError`。
-- **I/O 与导出**：Matrix Market `.mtx`、CSV（分隔符/注释/空单元格自动识别）、CSR JSON（保留显式列/重复/零）；Text/CSV/JSON 结果导出与 `write_*_file`；失败不覆盖目标文件。
+- **I/O 与导出**：Matrix Market `.mtx`、CSV（分隔符/注释/空单元格自动识别）、CSR JSON（保留显式列/重复/零）；流式分块解析 `parse_mtx_chunks`/`parse_csv_chunks`/`read_text_file_chunks`/`mtx_visit_chunks`/`csv_visit_chunks` 与 `zero_copy_parse_*`（不拼接全文，直写 Workspace）；Text/CSV/JSON 结果导出与 `write_*_file`；失败不覆盖目标文件。
 - **Python/NumPy FFI 与 Wasm**：`tools/numpy_ffi/` 提供独立 `foreign_library` 包与 Native `ctypes` / Wasm `wasmtime` 演示；Wasm 线性内存零拷贝用于 SIR、星云演示与动态图 CSR。
 
 ## 测试与验证基线（0.11.0）
@@ -128,10 +130,10 @@ let dia_spmv = spmv_dia(dia, x)
 
 | 验证项 | 命令 | 基线结果 |
 | :--- | :--- | :--- |
-| Test 包单元测试 | `moon test test --target native` | **474/474** |
-| 本库单元测试（native / wasm） | `moon test --target native` / `moon test --target wasm` | **478/478** |
-| Release 构建测试 | `moon test --target native --release` | **478/478** |
-| wasm-gc / js 目标 | `moon test --target all` | **464/464**（wasm-gc）、**464/464**（js） |
+| Test 包单元测试 | `moon test test --target native` | **482/482** |
+| 本库单元测试（native / wasm） | `moon test --target native` / `moon test --target wasm` | **486/486**（native）、**485/485**（wasm） |
+| Release 构建测试 | `moon test --target native --release` | **486/486** |
+| wasm-gc / js 目标 | `moon test --target all` | **470 total / 469 passed / 0 failed / 1 unsupported**（wasm-gc）、**471/471**（js） |
 | 性质 Harness | `moon run harness/runner -- --scale=small/medium` | **130/130**（small）、**130/130**（medium） |
 | 确定性变异测试 | `python tools/mutate.py` | **70/70 killed（100%）**，`--dry-run` 锚点校验通过 |
 | 形式化模型证书 | `moon prove src/contracts_proof`（Windows workaround） | **4 valid / 0 invalid**（仅模型证书，见下方 P-01 边界） |
@@ -139,7 +141,7 @@ let dia_spmv = spmv_dia(dia, x)
 | 性能报告一致性 | `python tools/render_performance_report.py --check` | 通过 |
 | A0 Profiling 报告一致性 | `python tools/render_arch_a0_report.py --check` | 通过 |
 
-测试口径说明：`moon test test` 运行 `test` 包普通测试（474 个，含 A3 新增 11 个、A2 新增 10 个与 A1 新增 16 个测试；`test/` 中 7 个 `@bench` benchmark 不计入普通测试数）；本库 `moon test` 额外运行 `harness/external_baseline_test.mbt` 等仓库级测试，因此 native/wasm 为 478/478；wasm-gc/js 因平台条件跳过文件 I/O 等用例为 464/464。CI 与本地使用同一 `moon.mod` / `moon.pkg` 依赖集合。
+测试口径说明：`moon test test` 运行 `test` 包普通测试（native 口径 482 个，含 A4 新增 9 个按 target 条件生效的测试、A3 新增 11 个、A2 新增 10 个与 A1 新增 16 个测试；`test/` 中 7 个 `@bench` benchmark 不计入普通测试数）；本库 `moon test` 额外运行 `harness/external_baseline_test.mbt` 等仓库级测试，因此 native 为 486/486、wasm 为 485/485；wasm-gc 因平台条件跳过/不支持部分用例为 470 total / 469 passed / 0 failed / 1 unsupported，js 为 471/471。A4 的 WebGPU 真实 GPU 路径由 `node tools/run_arch_a4_webgpu_edge.mjs --require-webgpu` 在 headless Edge 中单独验证（见 `docs/ARCH_A4_WEBGPU_ZERO_COPY.md`）。CI 与本地使用同一 `moon.mod` / `moon.pkg` 依赖集合。
 
 ### P-01 形式化证明边界与 Windows workaround
 
@@ -155,8 +157,9 @@ let dia_spmv = spmv_dia(dia, x)
 - [架构 A1 内存层与后端抽象](docs/ARCH_A1_MEMORY_BACKEND.md)：记录 `src/runtime/` 统一内存层（`BufferPool` / `Workspace` / 64B 对齐分块 / `SymbolicPlan`）、七格式零拷贝 `SparseMatrixView`、`ComputeBackend` 能力探测与 `PortableScalarBackend` 适配、兼容策略与测试覆盖。
 - [架构 A2 英雄内核](docs/ARCH_A2_HERO_KERNELS.md)：记录 Native 持久线程池、对齐 SELL-C-σ/BSR SpMV 主路径与自动调优/负优化回退、两阶段 SpGEMM、SIMD 向量内核与求解器复用、Wasm V128/Worker 协议与单线程回退边界，以及同机实测（含 `turon_m` SELLσ2 负优化回退、`fv1`/`adder_dcop_03` 两阶段 SpGEMM、Wasm release 与 Worker 能力环境边界）；由 `tools/arch_a2_runner` 采集，不虚构未实测数字。
 - [架构 A3 求解管线与零 GC 迭代](docs/ARCH_A3_SOLVER_PIPELINE.md)：记录自动预条件路由规则/覆盖/可解释决定、Workspace 零 GC 迭代与零分配口径、回退链/失败码/直接 LU 兜底、直接法符号与数值分离复用、`DirectSolverEngine` 多 RHS/shift-invert、测试覆盖与 `bcsstk19`/`synth_spd_tridiag_scaled`/`adder_dcop_03`/`gre_1107`/`ASIC_100k`/`twotone`/`turon_m` 本地真实测量（含仍未收敛的诚实边界）；由 `tools/arch_a3_runner` 采集。
+- [架构 A4 WebGPU 与零拷贝管线](docs/ARCH_A4_WEBGPU_ZERO_COPY.md)：记录 WebGPU 计划/WGSL 生成/真实能力探测/回读容差对拍与显式回退策略、流式 MTX/CSV 解析、零拷贝/单次拷贝判定与拷贝/峰值计数口径、Demo 与 COOP/COEP/HTTPS 部署前提、headless Edge（Intel gen-12lp）真实 GPU 对拍与 Node 回退实测、测试覆盖与限制；由 `tools/arch_a4_webgpu_runner` 与 `tools/run_arch_a4_webgpu_edge.mjs` 采集。
 - [新算子小规模基准与复杂度](docs/NEW_OPERATOR_BENCHMARKS.md)：范数、模式集合、Kronecker 积与 F2 算子基准；[阶段 8 优化记录](docs/STAGE8_FOLLOWUP_PERF.md)记录 SpGEMM 位图 touched 等实测收益与回退结论。
-- 本地基准入口：`moon bench --target native --release`（需在具备 C 工具链的环境运行）；A2 英雄内核实测入口：`moon run tools/arch_a2_runner --target native --release -- --threads=8 --iters=3 test_data/real/turon_m.mtx`（Wasm release 将 `--target native` 换为 `--target wasm` 并可加 `--spgemm`）；A3 求解管线和直接法复测入口：`moon run tools/arch_a3_runner --target native --release -- test_data/real/bcsstk19.mtx --tol=1e-8 --max-iter=3000 --restart=30 --repeat=2 --legacy-pcg`（支持 `--method=`、`--override=`、`--no-fallback`、`--direct-lu`、`--no-parallel`、`--threads=` 等参数）。
+- 本地基准入口：`moon bench --target native --release`（需在具备 C 工具链的环境运行）；A2 英雄内核实测入口：`moon run tools/arch_a2_runner --target native --release -- --threads=8 --iters=3 test_data/real/turon_m.mtx`（Wasm release 将 `--target native` 换为 `--target wasm` 并可加 `--spgemm`）；A3 求解管线和直接法复测入口：`moon run tools/arch_a3_runner --target native --release -- test_data/real/bcsstk19.mtx --tol=1e-8 --max-iter=3000 --restart=30 --repeat=2 --legacy-pcg`（支持 `--method=`、`--override=`、`--no-fallback`、`--direct-lu`、`--no-parallel`、`--threads=` 等参数）；A4 WebGPU/零拷贝复测入口：`moon build tools/arch_a4_webgpu_runner --target js --release` 后运行 `node tools/run_arch_a4_webgpu_edge.mjs --require-webgpu`（无头 Edge/Chromium + CDP；也可用 `examples/arch_a4_webgpu_demo.html` 在安全上下文查看报告）。
 
 ## 本地复现
 
@@ -179,6 +182,10 @@ moon run harness/runner --target native -- --scale=medium
 python tools/mutate.py --dry-run
 python tools/mutate.py --label final --output tools/mutation-report.json
 
+# A4 WebGPU / 零拷贝 runner（需 Edge/Chromium；无 GPU 时显式报告不可用/回退）
+moon build tools/arch_a4_webgpu_runner --target js --release
+node tools/run_arch_a4_webgpu_edge.mjs --require-webgpu
+
 # 性能报告一致性
 python tools/render_performance_report.py --check
 python tools/render_arch_a0_report.py --check
@@ -195,15 +202,15 @@ CI（`.github/workflows/ci.yml`）包含 `build-and-test`、`native`、`lint`、
 | 路径 | 职责 |
 | :--- | :--- |
 | `lib.mbt` | 根门面，统一重导出 core / ops / solvers / algebra 公开类型与 API |
-| `src/core/` | CSR、CSC、COO、BSR、SELL、LIL、DIA 存储与转换、SpMV、共享 SIMD 向量内核（`vector_kernels.mbt`）、MTX/CSV/JSON I/O、RCM/最小度/AMD/COLAMD 排序、基础构造与诊断 |
-| `src/runtime/` | A1 统一内存层/视图/后端抽象；A2 英雄内核（对齐 SELL/BSR/CSR 内核、SpMV 引擎、两阶段 SpGEMM、向量内核）、Native 线程池 C ABI 胶水与 Wasm Worker 协议/回退；A3 求解管线（自动预条件路由、预条件器缓存/回退、零 GC Krylov 循环、增强报告、直接法复用引擎） |
+| `src/core/` | CSR、CSC、COO、BSR、SELL、LIL、DIA 存储与转换、SpMV、共享 SIMD 向量内核（`vector_kernels.mbt`）、MTX/CSV/JSON I/O 与流式分块解析（`streaming_io.mbt`）、RCM/最小度/AMD/COLAMD 排序、基础构造与诊断 |
+| `src/runtime/` | A1 统一内存层/视图/后端抽象；A2 英雄内核（对齐 SELL/BSR/CSR 内核、SpMV 引擎、两阶段 SpGEMM、向量内核）、Native 线程池 C ABI 胶水与 Wasm Worker 协议/回退；A3 求解管线（自动预条件路由、预条件器缓存/回退、零 GC Krylov 循环、增强报告、直接法复用引擎）；A4 WebGPU 计划/后端与零拷贝管线（`webgpu_*.mbt`、`zero_copy_*.mbt`、Workspace 对齐槽位） |
 | `src/ops/` | 稀疏基础算子、SPA SpGEMM、Bool/MinPlus 半环 SpGEMM |
 | `src/solvers/` | 迭代求解器、预条件器、稀疏 LU、Cholesky/LDLT、符号分析、结构秩、特征值与实 Schur、导出与回调报告 |
 | `src/algebra/` | PageRank、图结构统计、对称性/三值正定性/对角占优/条件数诊断、示例矩阵、`Complex` |
 | `src/wasm/` | Wasm 线性内存零拷贝演示与动态图导出 |
 | `src/contracts.mbt` / `src/contracts_proof/` | C1–C6 运行时合约与 4 条独立模型证书（P-01 阻塞记录见上） |
 | `test/` / `harness/` | 单元测试、随机/边界/手算/稠密对拍、性质 Harness 与外部基线对拍 |
-| `tools/` / `examples/` | 变异测试、性能报告生成、NumPy FFI、最小示例与医疗卷积示例 |
+| `tools/` / `examples/` | 变异测试、性能报告生成、NumPy FFI、A2/A3/A4 runner（含 `tools/arch_a4_webgpu_runner` 与 `tools/run_arch_a4_webgpu_edge.mjs`）、最小示例、医疗卷积示例与 `examples/arch_a4_webgpu_demo.html` |
 
 ## License
 

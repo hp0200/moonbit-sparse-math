@@ -59,6 +59,8 @@ pub fn hero_spmv_csr(@core.SparseMatrix[Double], Array[Double]) -> Result[HeroKe
 
 pub fn hero_spmv_sell(HeroSellMatrix, Array[Double]) -> Result[HeroKernelResult[Array[Double]], @core.SparseError]
 
+pub fn native_raw_buffer_alloc(Int64, alignment_bytes? : Int32) -> Result[NativeRawBuffer, @core.SparseError]
+
 pub fn parallel_default_max_threads() -> Int32
 
 pub fn parallel_effective_threads(Int64, Int64, Int32) -> Int32
@@ -92,6 +94,8 @@ pub fn probe_backend_capabilities() -> BackendCapabilities
 pub fn probe_hero_capabilities() -> HeroCapabilities
 
 pub fn probe_wasm_worker_capabilities() -> WasmWorkerCapabilities
+
+pub async fn probe_webgpu_capabilities() -> WebGpuCapabilities
 
 pub fn route_preconditioner(@core.SparseMatrix[Double], AutoPreconditionerConfig) -> Result[PreconditionerRouteDecision, @core.SparseError]
 
@@ -134,6 +138,126 @@ pub let wasm_worker_protocol_version : Int32
 pub fn wasm_worker_shared_layout(Int32) -> Result[WasmSharedBufferLayout, @core.SparseError]
 
 pub fn wasm_worker_unpack_message(Array[Int32]) -> Result[WasmChunkMessage, @core.SparseError]
+
+pub fn webgpu_compare_scalars(Double, Double, Double) -> Result[WebGpuReadbackCheck, @core.SparseError]
+
+pub fn webgpu_compare_vectors(Array[Double], Array[Double], Double) -> Result[WebGpuReadbackCheck, @core.SparseError]
+
+pub fn webgpu_generate_axpy_wgsl(Int32, Int32) -> Result[String, @core.SparseError]
+
+pub fn webgpu_generate_dot_finalize_wgsl(Int32, Int32) -> Result[String, @core.SparseError]
+
+pub fn webgpu_generate_dot_partial_wgsl(Int32, Int32, Int32) -> Result[String, @core.SparseError]
+
+pub fn webgpu_generate_norm2_finalize_wgsl(Int32, Int32) -> Result[String, @core.SparseError]
+
+pub fn webgpu_generate_norm2_partial_wgsl(Int32, Int32, Int32) -> Result[String, @core.SparseError]
+
+pub fn webgpu_generate_poly_init_wgsl(Int32, Int32) -> Result[String, @core.SparseError]
+
+pub fn webgpu_generate_poly_step_wgsl(Int32, Int32) -> Result[String, @core.SparseError]
+
+pub fn webgpu_generate_precond_jacobi_wgsl(Int32, Int32) -> Result[String, @core.SparseError]
+
+pub fn webgpu_generate_spmv_wgsl(Int32, Int32) -> Result[String, @core.SparseError]
+
+pub fn webgpu_plan_axpy(Int32, workgroup_size? : Int32) -> Result[WebGpuKernelPlan, @core.SparseError]
+
+pub fn webgpu_plan_dot(Int32, workgroup_size? : Int32, max_chunks? : Int32) -> Result[WebGpuKernelPlan, @core.SparseError]
+
+pub fn webgpu_plan_norm2(Int32, workgroup_size? : Int32, max_chunks? : Int32) -> Result[WebGpuKernelPlan, @core.SparseError]
+
+pub fn webgpu_plan_preconditioner_apply(PreconditionerKind, Int32, Int32, degree? : Int32, workgroup_size? : Int32) -> Result[WebGpuPreconditionerPlan, @core.SparseError]
+
+pub fn webgpu_plan_spmv(Int32, Int32, Int32, workgroup_size? : Int32) -> Result[WebGpuKernelPlan, @core.SparseError]
+
+pub fn zero_copy_axpy_direct(Workspace, Double, ZeroCopyVector, ZeroCopyVector, ZeroCopyVector) -> Result[ZeroCopyOperationReport, @core.SparseError]
+
+pub fn zero_copy_csr_backing_kind(ZeroCopyCsrView) -> ZeroCopyBackingKind
+
+pub fn zero_copy_csr_col(ZeroCopyCsrView, Int32) -> Result[Int32, @core.SparseError]
+
+pub fn zero_copy_csr_cols(ZeroCopyCsrView) -> Int32
+
+pub fn zero_copy_csr_nnz(ZeroCopyCsrView) -> Int32
+
+pub fn zero_copy_csr_row_ptr(ZeroCopyCsrView, Int32) -> Result[Int32, @core.SparseError]
+
+pub fn zero_copy_csr_rows(ZeroCopyCsrView) -> Int32
+
+pub fn zero_copy_csr_validate(ZeroCopyCsrView) -> Result[Unit, @core.SparseError]
+
+pub fn zero_copy_csr_value(ZeroCopyCsrView, Int32) -> Result[Double, @core.SparseError]
+
+pub fn zero_copy_dot_direct(Workspace, ZeroCopyVector, ZeroCopyVector) -> Result[ZeroCopyScalarResult, @core.SparseError]
+
+pub fn zero_copy_export_vector(ZeroCopyVector, ZeroCopyVector) -> Result[ZeroCopyExportReport, @core.SparseError]
+
+pub fn zero_copy_import_csr_bytes(FixedArray[Byte], FixedArray[Byte], FixedArray[Byte], Int32, Int32, Int32, Workspace) -> Result[ZeroCopyCsrImport, @core.SparseError]
+
+pub fn zero_copy_import_csr_managed(@core.SparseMatrix[Double]) -> Result[ZeroCopyCsrImport, @core.SparseError]
+
+pub fn zero_copy_import_csr_raw(UInt64, Int32, UInt64, Int32, UInt64, Int32, Int32, Int32, Int32, Workspace) -> Result[ZeroCopyCsrImport, @core.SparseError]
+
+pub fn zero_copy_import_vector_bytes(FixedArray[Byte], Workspace) -> Result[ZeroCopyVectorImport, @core.SparseError]
+
+pub fn zero_copy_import_vector_managed(Array[Double]) -> Result[ZeroCopyVectorImport, @core.SparseError]
+
+pub fn zero_copy_import_vector_raw(UInt64, Int32, Workspace) -> Result[ZeroCopyVectorImport, @core.SparseError]
+
+pub fn zero_copy_js_alloc_f64_bytes(Int32, shared? : Bool, byte_offset? : Int32) -> Result[FixedArray[Byte], @core.SparseError]
+
+pub fn zero_copy_js_alloc_i32_bytes(Int32, shared? : Bool, byte_offset? : Int32) -> Result[FixedArray[Byte], @core.SparseError]
+
+pub fn zero_copy_js_store_f64_element(FixedArray[Byte], Int32, Double) -> Result[Unit, @core.SparseError]
+
+pub fn zero_copy_js_store_i32_element(FixedArray[Byte], Int32, Int32) -> Result[Unit, @core.SparseError]
+
+pub fn zero_copy_norm2_direct(Workspace, ZeroCopyVector) -> Result[ZeroCopyScalarResult, @core.SparseError]
+
+pub fn zero_copy_parse_csv_chunks(Array[String], Workspace) -> Result[ZeroCopyStreamParseResult, @core.SparseError]
+
+pub fn zero_copy_parse_csv_file(String, Workspace, chunk_bytes? : Int32) -> Result[ZeroCopyStreamParseResult, @core.SparseError]
+
+pub fn zero_copy_parse_mtx_chunks(Array[String], Workspace) -> Result[ZeroCopyStreamParseResult, @core.SparseError]
+
+pub fn zero_copy_parse_mtx_file(String, Workspace, chunk_bytes? : Int32) -> Result[ZeroCopyStreamParseResult, @core.SparseError]
+
+pub fn zero_copy_pcg_solve_direct(Workspace, ZeroCopyCsrView, ZeroCopyVector, ZeroCopyVector, Double, Int32, csr_report? : ZeroCopyImportReport?, b_report? : ZeroCopyImportReport?) -> Result[ZeroCopySolveResult, @core.SparseError]
+
+pub fn zero_copy_raw_load_f64(UInt64, Int32) -> Result[Double, @core.SparseError]
+
+pub fn zero_copy_raw_load_i32(UInt64, Int32) -> Result[Int32, @core.SparseError]
+
+pub fn zero_copy_raw_store_f64(UInt64, Int32, Double) -> Result[Unit, @core.SparseError]
+
+pub fn zero_copy_raw_store_i32(UInt64, Int32, Int32) -> Result[Unit, @core.SparseError]
+
+pub fn zero_copy_spmv_direct(Workspace, ZeroCopyCsrView, ZeroCopyVector, ZeroCopyVector, csr_report? : ZeroCopyImportReport?, x_report? : ZeroCopyImportReport?) -> Result[ZeroCopyOperationReport, @core.SparseError]
+
+pub fn zero_copy_vector_alignment_mode(ZeroCopyVector) -> AlignmentMode
+
+pub fn zero_copy_vector_dot(ZeroCopyVector, ZeroCopyVector) -> Result[Double, @core.SparseError]
+
+pub fn zero_copy_vector_kind(ZeroCopyVector) -> ZeroCopyBackingKind
+
+pub fn zero_copy_vector_length(ZeroCopyVector) -> Int32
+
+pub fn zero_copy_vector_load(ZeroCopyVector, Int32) -> Result[Double, @core.SparseError]
+
+pub fn zero_copy_vector_norm2(ZeroCopyVector) -> Result[Double, @core.SparseError]
+
+pub fn zero_copy_vector_store(ZeroCopyVector, Int32, Double) -> Result[Unit, @core.SparseError]
+
+pub fn zero_copy_vector_validate_finite(ZeroCopyVector) -> Result[Unit, @core.SparseError]
+
+pub fn zero_copy_wrap_js_f64_buffer(FixedArray[Byte]) -> Result[ExternalByteBuffer, @core.SparseError]
+
+pub fn zero_copy_wrap_js_i32_buffer(FixedArray[Byte]) -> Result[ExternalI32Buffer, @core.SparseError]
+
+pub fn zero_copy_wrap_native_raw_vector(UInt64, Int32) -> Result[ZeroCopyVector, @core.SparseError]
+
+pub fn zero_copy_wrap_vector_bytes(FixedArray[Byte]) -> Result[ZeroCopyVector, @core.SparseError]
 
 // Errors
 
@@ -295,6 +419,7 @@ pub fn BufferPool::clear(Self) -> Unit
 pub fn BufferPool::config(Self) -> BufferPoolConfig
 pub fn BufferPool::default() -> Self
 pub fn BufferPool::new(BufferPoolConfig) -> Result[Self, @core.SparseError]
+pub fn BufferPool::reset_peak_live_bytes(Self) -> Unit
 pub fn BufferPool::stats(Self) -> BufferPoolStats
 pub fn BufferPool::trim(Self) -> Unit
 
@@ -417,6 +542,32 @@ pub fn DirectSolverEngine::stats(Self) -> DirectSolverCacheStats
 pub fn DirectSolverEngine::symbolic_plan(Self) -> SymbolicPlan
 pub fn DirectSolverEngine::with_shared(Workspace, SymbolicPlan) -> Self
 pub fn DirectSolverEngine::workspace(Self) -> Workspace
+
+pub(all) struct ExternalByteBuffer {
+  bytes : FixedArray[Byte]
+  length_f64 : Int32
+  byte_offset : Int32
+  shared : Bool
+  aligned_chunk_64 : Bool
+  aligned_f64 : Bool
+  kind : ZeroCopyBackingKind
+}
+
+pub(all) struct ExternalCsrBytes {
+  row_ptr : ExternalI32Buffer
+  col_indices : ExternalI32Buffer
+  values : ExternalByteBuffer
+}
+
+pub(all) struct ExternalI32Buffer {
+  bytes : FixedArray[Byte]
+  length_i32 : Int32
+  byte_offset : Int32
+  shared : Bool
+  aligned_chunk_64 : Bool
+  aligned_i32 : Bool
+  kind : ZeroCopyBackingKind
+}
 
 pub(all) struct FgmresWorkspace {
   n : Int32
@@ -630,6 +781,27 @@ pub(all) enum MatrixStorageFormat {
   Sell
   Lil
   Dia
+}
+
+pub(all) struct NativeRawBuffer {
+  address : UInt64
+  byte_length : Int64
+  alignment_bytes : Int32
+}
+pub fn NativeRawBuffer::free(Self) -> Unit
+
+pub(all) struct NativeRawCsr {
+  row_ptr_address : UInt64
+  row_ptr_length : Int32
+  col_indices_address : UInt64
+  col_indices_length : Int32
+  values_address : UInt64
+  values_length : Int32
+}
+
+pub(all) struct NativeRawVector {
+  address : UInt64
+  length : Int32
 }
 
 pub(all) enum OrderingAlgorithm {
@@ -1179,6 +1351,175 @@ pub(all) struct WasmWorkerPlan {
   capabilities : WasmWorkerCapabilities
 }
 
+pub struct WebGpuBackend {
+  config : WebGpuOffloadConfig
+  mut calls : Int64
+  mut device_calls : Int64
+  mut fallback_calls : Int64
+  mut threshold_fallbacks : Int64
+  mut capability_fallbacks : Int64
+  mut execution_error_fallbacks : Int64
+  mut mismatch_count : Int64
+  mut readback_checks : Int64
+  mut max_relative_error_seen : Double
+}
+pub async fn WebGpuBackend::axpy(Self, Double, Array[Double], Array[Double]) -> Result[WebGpuResult[Array[Double]], @core.SparseError]
+pub fn WebGpuBackend::config(Self) -> WebGpuOffloadConfig
+pub fn WebGpuBackend::default() -> Self
+pub async fn WebGpuBackend::dot(Self, Array[Double], Array[Double]) -> Result[WebGpuResult[Double], @core.SparseError]
+pub fn WebGpuBackend::new() -> Self
+pub async fn WebGpuBackend::norm2(Self, Array[Double]) -> Result[WebGpuResult[Double], @core.SparseError]
+pub async fn WebGpuBackend::preconditioner_apply(Self, @core.SparseMatrix[Double], PreconditionerKind, Array[Double], AutoPreconditionerConfig) -> Result[WebGpuResult[Array[Double]], @core.SparseError]
+pub async fn WebGpuBackend::spmv(Self, @core.SparseMatrix[Double], Array[Double]) -> Result[WebGpuResult[Array[Double]], @core.SparseError]
+pub fn WebGpuBackend::stats(Self) -> WebGpuBackendStats
+pub fn WebGpuBackend::with_config(WebGpuOffloadConfig) -> Self
+
+pub(all) struct WebGpuBackendStats {
+  calls : Int64
+  device_calls : Int64
+  fallback_calls : Int64
+  threshold_fallbacks : Int64
+  capability_fallbacks : Int64
+  execution_error_fallbacks : Int64
+  mismatch_count : Int64
+  readback_checks : Int64
+  max_relative_error_seen : Double
+}
+
+pub(all) struct WebGpuBufferBinding {
+  name : String
+  element_type : String
+  element_bytes : Int32
+  element_count : Int32
+  byte_size : Int64
+  read_only : Bool
+}
+
+pub(all) struct WebGpuBufferLayout {
+  bindings : Array[WebGpuBufferBinding]
+  total_bytes : Int64
+  alignment_bytes : Int32
+  uses_f32_storage : Bool
+}
+pub fn WebGpuBufferLayout::binding(Self, String) -> WebGpuBufferBinding?
+
+pub(all) struct WebGpuCapabilities {
+  target : String
+  navigator_gpu_present : Bool
+  adapter_available : Bool
+  device_available : Bool
+  adapter_vendor : String
+  adapter_architecture : String
+  adapter_device : String
+  adapter_description : String
+  shader_f16 : Bool
+  timestamp_query : Bool
+  max_compute_workgroup_storage_size : Int32
+  max_compute_invocations_per_workgroup : Int32
+  max_compute_workgroups_per_dimension : Int32
+  max_storage_buffer_binding_size : Int64
+  max_buffer_size : Int64
+  available : Bool
+  reason : String
+}
+
+pub(all) struct WebGpuDispatch {
+  name : String
+  workgroup_size : Int32
+  workgroups_x : Int32
+  workgroups_y : Int32
+  workgroups_z : Int32
+  threads_launched : Int64
+}
+
+pub(all) struct WebGpuExecutionInfo {
+  operation : String
+  backend_used : String
+  device_used : Bool
+  dispatched : Bool
+  fallback_used : Bool
+  fallback_reason : String
+  consistency_checked : Bool
+  consistent : Bool
+  max_relative_error : Double
+  tolerance : Double
+  kernel_plan_name : String
+  workgroups_dispatched : Int32
+  preconditioner_kind : PreconditionerKind?
+  preconditioner_plan_reason : String
+  capabilities : WebGpuCapabilities
+  host_error : String
+}
+
+pub(all) struct WebGpuKernelPlan {
+  operation : WebGpuOperation
+  plan_name : String
+  layout : WebGpuBufferLayout
+  stages : Array[WebGpuKernelStage]
+  scalar_result : Bool
+  workgroup_size : Int32
+  max_chunks : Int32
+}
+
+pub(all) struct WebGpuKernelStage {
+  name : String
+  wgsl : String
+  dispatch : WebGpuDispatch
+  binding_names : Array[String]
+  repeat_count : Int32
+}
+
+pub(all) struct WebGpuOffloadConfig {
+  prefer_webgpu : Bool
+  min_spmv_nnz : Int32
+  min_vector_elements : Int32
+  workgroup_size : Int32
+  max_reduction_chunks : Int32
+  tolerance : Double
+  verify_against_portable : Bool
+  allow_preconditioner_offload : Bool
+}
+pub fn WebGpuOffloadConfig::default() -> Self
+pub fn WebGpuOffloadConfig::new(Bool, Double) -> Self
+pub fn WebGpuOffloadConfig::with_preconditioner_offload(Self, Bool) -> Self
+pub fn WebGpuOffloadConfig::with_prefer_webgpu(Self, Bool) -> Self
+pub fn WebGpuOffloadConfig::with_thresholds(Self, Int32, Int32) -> Self
+pub fn WebGpuOffloadConfig::with_tolerance(Self, Double) -> Self
+pub fn WebGpuOffloadConfig::with_verify_against_portable(Self, Bool) -> Self
+pub fn WebGpuOffloadConfig::with_workgroup_size(Self, Int32) -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) enum WebGpuOperation {
+  WebGpuSpmvCsr
+  WebGpuDot
+  WebGpuAxpy
+  WebGpuNorm2
+  WebGpuPreconditionerApply
+}
+pub fn WebGpuOperation::name(Self) -> String
+
+pub(all) struct WebGpuPreconditionerPlan {
+  kind : PreconditionerKind
+  supported : Bool
+  reason : String
+  requires_diagonal : Bool
+  polynomial_degree : Int32
+  kernel_plan : WebGpuKernelPlan?
+}
+
+pub(all) struct WebGpuReadbackCheck {
+  consistent : Bool
+  non_finite : Bool
+  elements_checked : Int32
+  max_relative_error : Double
+  tolerance : Double
+}
+
+pub(all) struct WebGpuResult[T] {
+  info : WebGpuExecutionInfo
+  value : T
+}
+
 pub struct Workspace {
   pool : BufferPool
   double_names : Array[String]
@@ -1187,12 +1528,21 @@ pub struct Workspace {
   int_buffers : Array[Array[Int32]]
   word_names : Array[String]
   word_buffers : Array[Array[UInt64]]
+  aligned_names : Array[String]
+  aligned_blocks : Array[AlignedBlock?]
   mut acquire_calls : Int64
   mut reuse_hits : Int64
   mut grow_count : Int64
   mut int_allocations : Int64
   mut word_allocations : Int64
+  mut aligned_allocations : Int64
+  mut aligned_bytes_allocated : Int64
+  mut aligned_live_bytes : Int64
+  mut aligned_peak_live_bytes : Int64
+  mut aligned_reuse_hits : Int64
 }
+pub fn Workspace::aligned_slot_count(Self) -> Int32
+pub fn Workspace::aligned_stats(Self) -> WorkspaceAlignedStats
 pub fn Workspace::clear(Self) -> Unit
 pub fn Workspace::double_slot_count(Self) -> Int32
 pub fn Workspace::int_slot_count(Self) -> Int32
@@ -1208,8 +1558,10 @@ pub fn Workspace::prepare_solver_pcg(Self, Int32) -> Result[SolverPcgWorkspace, 
 pub fn Workspace::prepare_solver_tfqmr(Self, Int32) -> Result[PipelineTfqmrWorkspace, @core.SparseError]
 pub fn Workspace::prepare_spgemm(Self, Int32) -> Result[SpgemmWorkspace, @core.SparseError]
 pub fn Workspace::release_slot(Self, String) -> Bool
+pub fn Workspace::reset_peak_memory(Self) -> Unit
 pub fn Workspace::spgemm_numeric(Self, @core.SparseMatrix[Double], @core.SparseMatrix[Double]) -> Result[@core.SparseMatrix[Double], @core.SparseError]
 pub fn Workspace::stats(Self) -> WorkspaceStats
+pub fn Workspace::temp_aligned_block(Self, String, Int32) -> Result[AlignedBlock, @core.SparseError]
 pub fn Workspace::temp_doubles(Self, String, Int32) -> Result[Array[Double], @core.SparseError]
 pub fn Workspace::temp_doubles_zeroed(Self, String, Int32) -> Result[Array[Double], @core.SparseError]
 pub fn Workspace::temp_ints(Self, String, Int32) -> Result[Array[Int32], @core.SparseError]
@@ -1217,6 +1569,21 @@ pub fn Workspace::temp_words(Self, String, Int32) -> Result[Array[UInt64], @core
 pub fn Workspace::with_config(BufferPoolConfig) -> Result[Self, @core.SparseError]
 pub fn Workspace::with_pool(BufferPool) -> Self
 pub fn Workspace::word_slot_count(Self) -> Int32
+
+pub(all) struct WorkspaceAlignedStats {
+  allocations : Int64
+  bytes_allocated : Int64
+  live_bytes : Int64
+  peak_live_bytes : Int64
+  reuse_hits : Int64
+}
+
+pub(all) struct WorkspaceStagedCsr {
+  row_ptr : Array[Int32]
+  col_indices : Array[Int32]
+  values : AlignedBlock
+  capacity_nnz : Int32
+}
 
 pub(all) struct WorkspaceStats {
   pool : BufferPoolStats
@@ -1228,6 +1595,182 @@ pub(all) struct WorkspaceStats {
   grow_count : Int64
   int_allocations : Int64
   word_allocations : Int64
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ZeroCopyBackingKind {
+  ManagedBuffer
+  WorkspaceAlignedBuffer
+  JsTypedArrayBuffer
+  JsSharedArrayBuffer
+  NativeRawPointer
+  WorkspaceStagedCopy
+}
+pub fn ZeroCopyBackingKind::name(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ZeroCopyCopyMode {
+  ZeroCopyShared
+  SingleCopyAligned
+}
+pub fn ZeroCopyCopyMode::name(Self) -> String
+
+pub(all) enum ZeroCopyCsrBacking {
+  CsrManaged(@core.SparseMatrix[Double])
+  CsrJsBytes(ExternalCsrBytes)
+  CsrNativeRaw(NativeRawCsr)
+  CsrWorkspaceStaged(WorkspaceStagedCsr)
+}
+
+pub(all) struct ZeroCopyCsrImport {
+  view : ZeroCopyCsrView
+  report : ZeroCopyImportReport
+}
+
+pub struct ZeroCopyCsrView {
+  backing : ZeroCopyCsrBacking
+  rows : Int32
+  cols : Int32
+  nnz : Int32
+}
+
+pub(all) struct ZeroCopyExportReport {
+  target_kind : ZeroCopyBackingKind
+  copy_count : Int32
+  copied_bytes : Int64
+  alignment_mode : AlignmentMode
+  alignment_verified : Bool
+  bounds_validated : Bool
+  finite_validated : Bool
+}
+
+pub(all) struct ZeroCopyImportReport {
+  source_kind : ZeroCopyBackingKind
+  copy_mode : ZeroCopyCopyMode
+  copy_count : Int32
+  copied_bytes : Int64
+  input_bytes : Int64
+  alignment_bytes : Int32
+  alignment_mode : AlignmentMode
+  alignment_checked : Bool
+  alignment_verified : Bool
+  bounds_validated : Bool
+  finite_validated : Bool
+  zero_copy_achieved : Bool
+  workspace_pool_allocations_delta : Int64
+  workspace_pool_bytes_delta : Int64
+  workspace_reuse_hits_delta : Int64
+  aligned_allocations_delta : Int64
+  aligned_bytes_allocated_delta : Int64
+  aligned_peak_live_bytes : Int64
+  note : String
+}
+
+pub(all) struct ZeroCopyOperationReport {
+  operation : String
+  csr_kind : ZeroCopyBackingKind?
+  input_kind : ZeroCopyBackingKind?
+  output_kind : ZeroCopyBackingKind
+  csr_copy_count : Int32
+  input_copy_count : Int32
+  output_copy_count : Int32
+  total_copy_count : Int32
+  input_bytes : Int64
+  output_bytes : Int64
+  copied_bytes : Int64
+  zero_copy_achieved : Bool
+  peak_bytes : Int64
+  workspace_pool_allocations_delta : Int64
+  workspace_pool_bytes_delta : Int64
+  workspace_reuse_hits_delta : Int64
+  aligned_allocations_delta : Int64
+  aligned_bytes_allocated_delta : Int64
+  aligned_peak_live_bytes : Int64
+  bounds_validated : Bool
+  finite_validated : Bool
+  alignment_mode : AlignmentMode
+  alignment_verified : Bool
+  note : String
+}
+pub fn ZeroCopyOperationReport::within_copy_budget(Self, Int32) -> Bool
+pub fn ZeroCopyOperationReport::within_peak_budget(Self, Int64) -> Bool
+
+pub struct ZeroCopyPipelineEngine {
+  workspace : Workspace
+}
+pub fn ZeroCopyPipelineEngine::axpy(Self, Double, ZeroCopyVector, ZeroCopyVector, ZeroCopyVector) -> Result[ZeroCopyOperationReport, @core.SparseError]
+pub fn ZeroCopyPipelineEngine::default() -> Self
+pub fn ZeroCopyPipelineEngine::dot(Self, ZeroCopyVector, ZeroCopyVector) -> Result[ZeroCopyScalarResult, @core.SparseError]
+pub fn ZeroCopyPipelineEngine::import_csr_bytes(Self, FixedArray[Byte], FixedArray[Byte], FixedArray[Byte], Int32, Int32, Int32) -> Result[ZeroCopyCsrImport, @core.SparseError]
+pub fn ZeroCopyPipelineEngine::import_csr_managed(Self, @core.SparseMatrix[Double]) -> Result[ZeroCopyCsrImport, @core.SparseError]
+pub fn ZeroCopyPipelineEngine::import_csr_raw(Self, UInt64, Int32, UInt64, Int32, UInt64, Int32, Int32, Int32, Int32) -> Result[ZeroCopyCsrImport, @core.SparseError]
+pub fn ZeroCopyPipelineEngine::import_csv_chunks(Self, Array[String]) -> Result[ZeroCopyStreamParseResult, @core.SparseError]
+pub fn ZeroCopyPipelineEngine::import_csv_file(Self, String, chunk_bytes? : Int32) -> Result[ZeroCopyStreamParseResult, @core.SparseError]
+pub fn ZeroCopyPipelineEngine::import_mtx_chunks(Self, Array[String]) -> Result[ZeroCopyStreamParseResult, @core.SparseError]
+pub fn ZeroCopyPipelineEngine::import_mtx_file(Self, String, chunk_bytes? : Int32) -> Result[ZeroCopyStreamParseResult, @core.SparseError]
+pub fn ZeroCopyPipelineEngine::import_vector_bytes(Self, FixedArray[Byte]) -> Result[ZeroCopyVectorImport, @core.SparseError]
+pub fn ZeroCopyPipelineEngine::import_vector_managed(Self, Array[Double]) -> Result[ZeroCopyVectorImport, @core.SparseError]
+pub fn ZeroCopyPipelineEngine::import_vector_raw(Self, UInt64, Int32) -> Result[ZeroCopyVectorImport, @core.SparseError]
+pub fn ZeroCopyPipelineEngine::new() -> Self
+pub fn ZeroCopyPipelineEngine::norm2(Self, ZeroCopyVector) -> Result[ZeroCopyScalarResult, @core.SparseError]
+pub fn ZeroCopyPipelineEngine::solve_pcg(Self, ZeroCopyCsrView, ZeroCopyVector, ZeroCopyVector, Double, Int32, csr_report? : ZeroCopyImportReport?, b_report? : ZeroCopyImportReport?) -> Result[ZeroCopySolveResult, @core.SparseError]
+pub fn ZeroCopyPipelineEngine::spmv(Self, ZeroCopyCsrView, ZeroCopyVector, ZeroCopyVector, csr_report? : ZeroCopyImportReport?, x_report? : ZeroCopyImportReport?) -> Result[ZeroCopyOperationReport, @core.SparseError]
+pub fn ZeroCopyPipelineEngine::with_workspace(Workspace) -> Self
+pub fn ZeroCopyPipelineEngine::workspace(Self) -> Workspace
+
+pub(all) struct ZeroCopyScalarResult {
+  value : Double
+  report : ZeroCopyOperationReport
+}
+
+pub(all) struct ZeroCopySolveResult {
+  report : ZeroCopyOperationReport
+  converged : Bool
+  iterations : Int32
+  initial_residual_norm : Double
+  final_residual_norm : Double
+}
+
+pub(all) struct ZeroCopyStreamParseReport {
+  format : String
+  chunks_processed : Int32
+  input_bytes : Int64
+  rows : Int32
+  cols : Int32
+  nnz : Int32
+  raw_nnz : Int32
+  parser_materialization_count : Int32
+  text_concatenation_copy_count : Int32
+  zero_copy_view : Bool
+  workspace_pool_allocations_delta : Int64
+  workspace_pool_bytes_delta : Int64
+  workspace_reuse_hits_delta : Int64
+  aligned_allocations_delta : Int64
+  aligned_bytes_allocated_delta : Int64
+  aligned_peak_live_bytes : Int64
+  peak_bytes : Int64
+  bounds_validated : Bool
+  finite_validated : Bool
+  alignment_mode : AlignmentMode
+  alignment_verified : Bool
+  note : String
+}
+
+pub(all) struct ZeroCopyStreamParseResult {
+  view : ZeroCopyCsrView
+  report : ZeroCopyStreamParseReport
+}
+
+pub(all) enum ZeroCopyVector {
+  ZcManaged(Array[Double])
+  ZcWorkspaceAligned(AlignedBlock, Int32)
+  ZcJsBytes(ExternalByteBuffer)
+  ZcNativeRaw(NativeRawVector)
+}
+
+pub(all) struct ZeroCopyVectorImport {
+  vector : ZeroCopyVector
+  report : ZeroCopyImportReport
 }
 
 // Type aliases

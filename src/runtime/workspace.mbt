@@ -30,11 +30,18 @@ pub struct Workspace {
   int_buffers : Array[Array[Int32]]
   word_names : Array[String]
   word_buffers : Array[Array[UInt64]]
+  aligned_names : Array[String]
+  aligned_blocks : Array[AlignedBlock?]
   mut acquire_calls : Int64
   mut reuse_hits : Int64
   mut grow_count : Int64
   mut int_allocations : Int64
   mut word_allocations : Int64
+  mut aligned_allocations : Int64
+  mut aligned_bytes_allocated : Int64
+  mut aligned_live_bytes : Int64
+  mut aligned_peak_live_bytes : Int64
+  mut aligned_reuse_hits : Int64
 }
 
 ///|
@@ -47,11 +54,18 @@ pub fn Workspace::new() -> Workspace {
     int_buffers: [],
     word_names: [],
     word_buffers: [],
+    aligned_names: [],
+    aligned_blocks: [],
     acquire_calls: 0L,
     reuse_hits: 0L,
     grow_count: 0L,
     int_allocations: 0L,
     word_allocations: 0L,
+    aligned_allocations: 0L,
+    aligned_bytes_allocated: 0L,
+    aligned_live_bytes: 0L,
+    aligned_peak_live_bytes: 0L,
+    aligned_reuse_hits: 0L,
   }
 }
 
@@ -65,11 +79,18 @@ pub fn Workspace::with_pool(pool : BufferPool) -> Workspace {
     int_buffers: [],
     word_names: [],
     word_buffers: [],
+    aligned_names: [],
+    aligned_blocks: [],
     acquire_calls: 0L,
     reuse_hits: 0L,
     grow_count: 0L,
     int_allocations: 0L,
     word_allocations: 0L,
+    aligned_allocations: 0L,
+    aligned_bytes_allocated: 0L,
+    aligned_live_bytes: 0L,
+    aligned_peak_live_bytes: 0L,
+    aligned_reuse_hits: 0L,
   }
 }
 
@@ -262,6 +283,9 @@ pub fn Workspace::clear(self : Workspace) -> Unit {
   self.int_buffers.clear()
   self.word_names.clear()
   self.word_buffers.clear()
+  self.aligned_names.clear()
+  self.aligned_blocks.clear()
+  self.aligned_live_bytes = 0L
 }
 
 ///|
@@ -872,4 +896,111 @@ pub fn Workspace::prepare_solver_history(
     Err(error) => return Err(error)
   }
   Ok(SolverHistoryWorkspace::{ capacity, residuals, })
+}
+
+///|
+pub(all) struct WorkspaceAlignedStats {
+  allocations : Int64
+  bytes_allocated : Int64
+  live_bytes : Int64
+  peak_live_bytes : Int64
+  reuse_hits : Int64
+}
+
+///|
+fn workspace_find_aligned_slot(self : Workspace, name : String) -> Int32 {
+  for index = 0; index < self.aligned_names.length(); index = index + 1 {
+    if self.aligned_names[index] == name {
+      return index
+    }
+  }
+  -1
+}
+
+///|
+/// Returns a reusable 64-byte-aligned `AlignedBlock` slot. On native targets
+/// the block is verified by the pointer alignment probe; other targets report
+/// the explicit logical chunk fallback from `AlignedBlock`.
+pub fn Workspace::temp_aligned_block(
+  self : Workspace,
+  name : String,
+  length : Int32,
+) -> Result[AlignedBlock, @core.SparseError] {
+  if length < 0 {
+    return Err(@core.SparseError::DimensionMismatch)
+  }
+  self.acquire_calls = self.acquire_calls + 1
+  let slot_index = workspace_find_aligned_slot(self, name)
+  if slot_index >= 0 {
+    match self.aligned_blocks[slot_index] {
+      Some(block) => {
+        if block.length() >= length {
+          self.reuse_hits = self.reuse_hits + 1L
+          self.aligned_reuse_hits = self.aligned_reuse_hits + 1L
+          return Ok(block)
+        }
+        let next = match AlignedBlock::new(length) {
+          Ok(value) => value
+          Err(error) => return Err(error)
+        }
+        let old_bytes = block.capacity().to_int64() * 8L
+        let new_bytes = next.capacity().to_int64() * 8L
+        self.aligned_live_bytes = self.aligned_live_bytes -
+          old_bytes +
+          new_bytes
+        if self.aligned_live_bytes > self.aligned_peak_live_bytes {
+          self.aligned_peak_live_bytes = self.aligned_live_bytes
+        }
+        self.aligned_allocations = self.aligned_allocations + 1L
+        self.aligned_bytes_allocated = self.aligned_bytes_allocated + new_bytes
+        self.aligned_blocks[slot_index] = Some(next)
+        self.grow_count = self.grow_count + 1L
+        return Ok(next)
+      }
+      None => ()
+    }
+  }
+  let block = match AlignedBlock::new(length) {
+    Ok(value) => value
+    Err(error) => return Err(error)
+  }
+  let bytes = block.capacity().to_int64() * 8L
+  if slot_index >= 0 {
+    self.aligned_blocks[slot_index] = Some(block)
+  } else {
+    self.aligned_names.push(name)
+    self.aligned_blocks.push(Some(block))
+  }
+  self.aligned_allocations = self.aligned_allocations + 1L
+  self.aligned_bytes_allocated = self.aligned_bytes_allocated + bytes
+  self.aligned_live_bytes = self.aligned_live_bytes + bytes
+  if self.aligned_live_bytes > self.aligned_peak_live_bytes {
+    self.aligned_peak_live_bytes = self.aligned_live_bytes
+  }
+  self.grow_count = self.grow_count + 1L
+  Ok(block)
+}
+
+///|
+pub fn Workspace::aligned_slot_count(self : Workspace) -> Int32 {
+  self.aligned_names.length()
+}
+
+///|
+pub fn Workspace::aligned_stats(self : Workspace) -> WorkspaceAlignedStats {
+  WorkspaceAlignedStats::{
+    allocations: self.aligned_allocations,
+    bytes_allocated: self.aligned_bytes_allocated,
+    live_bytes: self.aligned_live_bytes,
+    peak_live_bytes: self.aligned_peak_live_bytes,
+    reuse_hits: self.aligned_reuse_hits,
+  }
+}
+
+///|
+/// Resets the pool's peak live-byte watermark so subsequent pipeline reports
+/// measure only allocations made after this call.
+pub fn Workspace::reset_peak_memory(self : Workspace) -> Unit {
+  self.pool.reset_peak_live_bytes()
+  self.aligned_peak_live_bytes = self.aligned_live_bytes
 }

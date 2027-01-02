@@ -313,6 +313,14 @@ pub fn BufferPool::stats(self : BufferPool) -> BufferPoolStats {
 }
 
 ///|
+/// Resets the peak live bytes watermark to the current live bytes. This is a
+/// measurement helper for per-pipeline peak-memory gates; it does not release
+/// cached or checked-out buffers.
+pub fn BufferPool::reset_peak_live_bytes(self : BufferPool) -> Unit {
+  self.peak_live_bytes = self.live_bytes
+}
+
+///|
 /// Checked-out lease of one pooled buffer.  See `BufferPool` for lifecycle
 /// rules; accessing data after release is not permitted.
 pub struct PooledBuffer {

@@ -9,6 +9,12 @@ import {
   "moonbitlang/core/string",
 }
 
+#cfg(target="js")
+import {
+  "moonbitlang/core/async/js_async",
+  "moonbitlang/core/json",
+}
+
 options(
   "allow-experimental-packages": [ "moonbitlang/core/simd" ],
   "native-stub": [ "native_stub.c" ],
