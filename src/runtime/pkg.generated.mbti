@@ -1,0 +1,477 @@
+// Generated file, DON'T EDIT IT
+package "hp0200/moonbit-sparse-math/src/runtime"
+
+import {
+  "hp0200/moonbit-sparse-math/src/core",
+}
+
+// Values
+pub fn adapter_axpy(Double, Array[Double], Array[Double]) -> Result[Array[Double], @core.SparseError]
+
+pub fn adapter_bicgstab_solve(@core.SparseMatrix[Double], Array[Double], Double, Int32) -> Result[Array[Double], @core.SparseError]
+
+pub fn adapter_dot(Array[Double], Array[Double]) -> Result[Double, @core.SparseError]
+
+pub fn adapter_fgmres_solve(@core.SparseMatrix[Double], Array[Double], Int32, Double, Int32) -> Result[Array[Double], @core.SparseError]
+
+pub fn adapter_gmres_solve(@core.SparseMatrix[Double], Array[Double], Int32, Double, Int32) -> Result[Array[Double], @core.SparseError]
+
+pub fn adapter_norm2(Array[Double]) -> Result[Double, @core.SparseError]
+
+pub fn adapter_pcg_solve(@core.SparseMatrix[Double], Array[Double], Double, Int32) -> Result[Array[Double], @core.SparseError]
+
+pub fn adapter_spgemm_numeric(@core.SparseMatrix[Double], @core.SparseMatrix[Double]) -> Result[@core.SparseMatrix[Double], @core.SparseError]
+
+pub fn adapter_spgemm_symbolic(@core.SparseMatrix[Double], @core.SparseMatrix[Double]) -> Result[SpgemmSymbolicPattern, @core.SparseError]
+
+pub fn adapter_spmv_csr(@core.SparseMatrix[Double], Array[Double]) -> Result[Array[Double], @core.SparseError]
+
+pub fn adapter_spmv_view(SparseMatrixView, Array[Double]) -> Result[Array[Double], @core.SparseError]
+
+pub let alignment_bytes_64 : Int32
+
+pub let alignment_chunk_doubles : Int32
+
+pub fn alignment_target_supports_pointer_alignment() -> Bool
+
+pub fn portable_bicgstab_solve_with_workspace(Workspace, @core.SparseMatrix[Double], Array[Double], Double, Int32) -> Result[Array[Double], @core.SparseError]
+
+pub fn portable_fgmres_solve_with_workspace(Workspace, @core.SparseMatrix[Double], Array[Double], Int32, Double, Int32, (Int32, Array[Double]) -> Array[Double]) -> Result[Array[Double], @core.SparseError]
+
+pub fn portable_gmres_solve_with_workspace(Workspace, @core.SparseMatrix[Double], Array[Double], Int32, Double, Int32) -> Result[Array[Double], @core.SparseError]
+
+pub fn portable_pcg_solve_with_workspace(Workspace, @core.SparseMatrix[Double], Array[Double], Double, Int32) -> Result[Array[Double], @core.SparseError]
+
+pub fn probe_backend_capabilities() -> BackendCapabilities
+
+pub fn runtime_is_finite(Double) -> Bool
+
+pub fn runtime_matrix_structural_fingerprint(@core.SparseMatrix[Double]) -> Int64
+
+pub fn runtime_spgemm_symbolic_pattern(@core.SparseMatrix[Double], @core.SparseMatrix[Double]) -> Result[SpgemmSymbolicPattern, @core.SparseError]
+
+pub fn runtime_validate_csr(@core.SparseMatrix[Double]) -> Result[Unit, @core.SparseError]
+
+pub fn runtime_vector_is_finite(Array[Double]) -> Bool
+
+// Errors
+
+// Types and methods
+pub struct AlignedBlock {
+  storage : FixedArray[Double]
+  offset : Int32
+  length : Int32
+  alignment_bytes : Int32
+  address_aligned : Bool
+  mode : AlignmentMode
+}
+pub fn AlignedBlock::address_aligned(Self) -> Bool
+pub fn AlignedBlock::alignment_bytes(Self) -> Int32
+pub fn AlignedBlock::capacity(Self) -> Int32
+pub fn AlignedBlock::chunk_count(Self) -> Int32
+pub fn AlignedBlock::chunk_start(Self, Int32) -> Int32
+pub fn AlignedBlock::fill(Self, Double) -> Result[Unit, @core.SparseError]
+pub fn AlignedBlock::get(Self, Int32) -> Result[Double, @core.SparseError]
+pub fn AlignedBlock::length(Self) -> Int32
+pub fn AlignedBlock::mode(Self) -> AlignmentMode
+pub fn AlignedBlock::new(Int32) -> Result[Self, @core.SparseError]
+pub fn AlignedBlock::set(Self, Int32, Double) -> Result[Unit, @core.SparseError]
+pub fn AlignedBlock::to_array(Self) -> Array[Double]
+
+pub(all) enum AlignmentMode {
+  AddressAligned64
+  LogicalChunkFallback
+}
+
+pub(all) struct BackendCapabilities {
+  target : String
+  simd_v128 : Bool
+  simd_detail : String
+  logical_threads : Int32
+  thread_detail : String
+  alignment_64 : Bool
+  alignment_detail : String
+  wasm_target : Bool
+  wasm_v128 : Bool
+  wasm_shared_array_buffer : Bool
+  wasm_worker : Bool
+  wasm_webgpu_adapter : Bool
+  wasm_detail : String
+}
+
+pub(all) enum BackendOperation {
+  Spmv
+  SpgemmSymbolic
+  SpgemmNumeric
+  Dot
+  Axpy
+  Norm2
+}
+
+pub(all) enum BackendPreference {
+  PortableOnly
+  Auto
+  SimdWhenAvailable
+}
+
+pub(all) struct BackendRouteInfo {
+  operation : BackendOperation
+  preferred : BackendPreference
+  candidate : String
+  used : String
+  fallback_used : Bool
+  fallback_reason : String
+  consistency_checked : Bool
+  consistent : Bool
+}
+
+pub(all) struct BackendRouteResult[T] {
+  info : BackendRouteInfo
+  value : T
+}
+
+pub struct BackendRouter {
+  portable : PortableScalarBackend
+  policy : RouterPolicy
+  capabilities : BackendCapabilities
+  mut fallback_calls : Int64
+  mut mismatch_count : Int64
+}
+pub fn BackendRouter::capabilities(Self) -> BackendCapabilities
+pub fn BackendRouter::default() -> Self
+pub fn BackendRouter::fallback_calls(Self) -> Int64
+pub fn BackendRouter::mismatch_count(Self) -> Int64
+pub fn BackendRouter::new(RouterPolicy) -> Self
+pub fn BackendRouter::policy(Self) -> RouterPolicy
+pub fn BackendRouter::route_axpy(Self, &ComputeBackend, Double, Array[Double], Array[Double]) -> Result[BackendRouteResult[Array[Double]], @core.SparseError]
+pub fn BackendRouter::route_dot(Self, &ComputeBackend, Array[Double], Array[Double]) -> Result[BackendRouteResult[Double], @core.SparseError]
+pub fn BackendRouter::route_norm2(Self, &ComputeBackend, Array[Double]) -> Result[BackendRouteResult[Double], @core.SparseError]
+pub fn BackendRouter::route_spgemm_numeric(Self, &ComputeBackend, @core.SparseMatrix[Double], @core.SparseMatrix[Double]) -> Result[BackendRouteResult[@core.SparseMatrix[Double]], @core.SparseError]
+pub fn BackendRouter::route_spgemm_symbolic(Self, &ComputeBackend, @core.SparseMatrix[Double], @core.SparseMatrix[Double]) -> Result[BackendRouteResult[SpgemmSymbolicPattern], @core.SparseError]
+pub fn BackendRouter::route_spmv(Self, &ComputeBackend, @core.SparseMatrix[Double], Array[Double]) -> Result[BackendRouteResult[Array[Double]], @core.SparseError]
+pub fn BackendRouter::route_spmv_auto(Self, @core.SparseMatrix[Double], Array[Double]) -> Result[BackendRouteResult[Array[Double]], @core.SparseError]
+
+pub(all) struct BicgstabWorkspace {
+  n : Int32
+  r : Array[Double]
+  r_hat : Array[Double]
+  p : Array[Double]
+  v : Array[Double]
+  s : Array[Double]
+  t : Array[Double]
+}
+
+pub struct BufferPool {
+  config : BufferPoolConfig
+  buckets : Array[Array[Array[Double]]]
+  mut cached_bytes : Int64
+  mut live_bytes : Int64
+  mut peak_live_bytes : Int64
+  mut allocations : Int64
+  mut allocation_bytes : Int64
+  mut reuses : Int64
+  mut releases : Int64
+  mut drops : Int64
+  mut invalid_releases : Int64
+  mut active_leases : Int32
+}
+pub fn BufferPool::acquire(Self, Int32) -> Result[PooledBuffer, @core.SparseError]
+pub fn BufferPool::acquire_zeroed(Self, Int32) -> Result[PooledBuffer, @core.SparseError]
+pub fn BufferPool::cached_buffer_count(Self) -> Int32
+pub fn BufferPool::clear(Self) -> Unit
+pub fn BufferPool::config(Self) -> BufferPoolConfig
+pub fn BufferPool::default() -> Self
+pub fn BufferPool::new(BufferPoolConfig) -> Result[Self, @core.SparseError]
+pub fn BufferPool::stats(Self) -> BufferPoolStats
+pub fn BufferPool::trim(Self) -> Unit
+
+pub(all) struct BufferPoolConfig {
+  budget_bytes : Int64
+  max_cached_buffers_per_class : Int32
+  alignment_bytes : Int32
+}
+pub fn BufferPoolConfig::default() -> Self
+pub fn BufferPoolConfig::new(Int64, Int32) -> Self
+
+pub(all) struct BufferPoolStats {
+  allocations : Int64
+  allocation_bytes : Int64
+  reuses : Int64
+  releases : Int64
+  drops : Int64
+  invalid_releases : Int64
+  active_leases : Int32
+  live_bytes : Int64
+  cached_buffers : Int32
+  cached_bytes : Int64
+  peak_live_bytes : Int64
+  budget_bytes : Int64
+  max_cached_buffers_per_class : Int32
+}
+
+pub(all) struct CholeskySymbolicPlan {
+  n : Int32
+  factor_nnz : Int32
+  row_ptr : Array[Int32]
+  col_indices : Array[Int32]
+}
+
+pub struct CoreSimdBackend {
+}
+pub fn CoreSimdBackend::new() -> Self
+pub impl ComputeBackend for CoreSimdBackend
+
+pub(all) struct FgmresWorkspace {
+  n : Int32
+  restart : Int32
+  basis : Array[Double]
+  z_basis : Array[Double]
+  w : Array[Double]
+  r : Array[Double]
+}
+
+pub(all) struct LuSymbolicPlan {
+  n : Int32
+  l_row_ptr : Array[Int32]
+  l_col_indices : Array[Int32]
+  u_row_ptr : Array[Int32]
+  u_col_indices : Array[Int32]
+  factor_nnz : Int32
+}
+
+pub(all) enum MatrixStorageFormat {
+  Csr
+  Csc
+  Coo
+  Bsr
+  Sell
+  Lil
+  Dia
+}
+
+pub(all) enum OrderingAlgorithm {
+  Rcm
+  MinimumDegree
+  Amd
+  Colamd
+}
+
+pub(all) struct PcgWorkspace {
+  n : Int32
+  r : Array[Double]
+  z : Array[Double]
+  p : Array[Double]
+  ap : Array[Double]
+}
+
+pub struct PooledBuffer {
+  pool : BufferPool
+  buffer : Array[Double]
+  class_index : Int32
+  requested : Int32
+  mut released : Bool
+}
+pub fn PooledBuffer::capacity(Self) -> Int32
+pub fn PooledBuffer::class_index(Self) -> Int32
+pub fn PooledBuffer::data(Self) -> Array[Double]
+pub fn PooledBuffer::is_released(Self) -> Bool
+pub fn PooledBuffer::length(Self) -> Int32
+pub fn PooledBuffer::release(Self) -> Result[Unit, @core.SparseError]
+
+pub struct PortableScalarBackend {
+}
+pub fn PortableScalarBackend::capabilities() -> BackendCapabilities
+pub fn PortableScalarBackend::new() -> Self
+pub impl ComputeBackend for PortableScalarBackend
+
+pub(all) enum PreconditionerSymbolicKind {
+  ILU0
+  IC0
+  ILUT
+  SSOR
+  Polynomial
+  BlockJacobi
+}
+
+pub(all) struct PreconditionerSymbolicPlan {
+  kind : PreconditionerSymbolicKind
+  n : Int32
+  base_pattern_nnz : Int32
+  factor_pattern_nnz : Int32
+  row_ptr : Array[Int32]
+  col_indices : Array[Int32]
+  fill_limit : Int32
+  drop_tolerance : Double
+  block_size : Int32
+}
+
+pub(all) struct RouterPolicy {
+  preference : BackendPreference
+  verify_against_portable : Bool
+  simd_min_nnz : Int32
+  require_alignment_64 : Bool
+}
+pub fn RouterPolicy::default() -> Self
+pub fn RouterPolicy::new(BackendPreference, Bool, Int32, Bool) -> Self
+pub fn RouterPolicy::portable_only() -> Self
+
+pub struct SparseMatrixView {
+  format : MatrixStorageFormat
+  storage : ViewStorage
+  base_rows : Int32
+  base_cols : Int32
+  logical_rows : Int32
+  logical_cols : Int32
+  transposed : Bool
+  primary_kind : Int32
+  primary_start : Int32
+  primary_forward : Array[Int32]
+  primary_inverse : Array[Int32]
+  primary_target_len : Int32
+  secondary_kind : Int32
+  secondary_start : Int32
+  secondary_forward : Array[Int32]
+  secondary_inverse : Array[Int32]
+  secondary_target_len : Int32
+}
+pub fn SparseMatrixView::base_cols(Self) -> Int32
+pub fn SparseMatrixView::base_rows(Self) -> Int32
+pub fn SparseMatrixView::cols(Self) -> Int32
+pub fn SparseMatrixView::format(Self) -> MatrixStorageFormat
+pub fn SparseMatrixView::from_bsr(@core.BSRMatrix) -> Self
+pub fn SparseMatrixView::from_coo(@core.CooMatrix[Double]) -> Self
+pub fn SparseMatrixView::from_csc(@core.CscMatrix[Double]) -> Self
+pub fn SparseMatrixView::from_csr(@core.SparseMatrix[Double]) -> Self
+pub fn SparseMatrixView::from_dia(@core.DIAMatrix) -> Self
+pub fn SparseMatrixView::from_lil(@core.LILMatrix) -> Self
+pub fn SparseMatrixView::from_sell(@core.SellMatrix) -> Self
+pub fn SparseMatrixView::is_borrowed(Self) -> Bool
+pub fn SparseMatrixView::is_transformed(Self) -> Bool
+pub fn SparseMatrixView::is_transposed(Self) -> Bool
+pub fn SparseMatrixView::is_zero_copy(Self) -> Bool
+pub fn SparseMatrixView::logical_nnz(Self) -> Result[Int32, @core.SparseError]
+pub fn SparseMatrixView::permute(Self, Array[Int32], Array[Int32]) -> Result[Self, @core.SparseError]
+pub fn SparseMatrixView::row_slice(Self, Int32, Int32) -> Result[Self, @core.SparseError]
+pub fn SparseMatrixView::rows(Self) -> Int32
+pub fn SparseMatrixView::spmv(Self, Array[Double]) -> Result[Array[Double], @core.SparseError]
+pub fn SparseMatrixView::to_csr_with_workspace(Self, Workspace, chunk_rows? : Int32) -> Result[@core.SparseMatrix[Double], @core.SparseError]
+pub fn SparseMatrixView::transpose(Self) -> Self
+pub fn SparseMatrixView::validate(Self) -> Result[Unit, @core.SparseError]
+
+pub(all) struct SpgemmSymbolicPattern {
+  rows : Int32
+  cols : Int32
+  row_ptr : Array[Int32]
+  col_indices : Array[Int32]
+  nnz : Int32
+}
+
+pub(all) struct SpgemmWorkspace {
+  cols : Int32
+  acc : Array[Double]
+  touched : Array[UInt64]
+}
+
+pub struct SymbolicPlan {
+  spgemm_cache : Map[String, SpgemmSymbolicPattern]
+  elimination_tree_cache : Map[String, Array[Int32]]
+  cholesky_cache : Map[String, CholeskySymbolicPlan]
+  lu_cache : Map[String, LuSymbolicPlan]
+  preconditioner_cache : Map[String, PreconditionerSymbolicPlan]
+  ordering_cache : Map[String, Array[Int32]]
+  mut hits : Int64
+  mut misses : Int64
+}
+pub fn SymbolicPlan::cholesky_pattern(Self, @core.SparseMatrix[Double], ordered? : Bool) -> Result[CholeskySymbolicPlan, @core.SparseError]
+pub fn SymbolicPlan::clear(Self) -> Unit
+pub fn SymbolicPlan::default() -> Self
+pub fn SymbolicPlan::elimination_tree(Self, @core.SparseMatrix[Double]) -> Result[Array[Int32], @core.SparseError]
+pub fn SymbolicPlan::lu_pattern(Self, @core.SparseMatrix[Double]) -> Result[LuSymbolicPlan, @core.SparseError]
+pub fn SymbolicPlan::new() -> Self
+pub fn SymbolicPlan::ordering(Self, @core.SparseMatrix[Double], OrderingAlgorithm) -> Result[Array[Int32], @core.SparseError]
+pub fn SymbolicPlan::preconditioner_pattern(Self, @core.SparseMatrix[Double], PreconditionerSymbolicKind, fill_limit? : Int32, drop_tolerance? : Double, block_size? : Int32) -> Result[PreconditionerSymbolicPlan, @core.SparseError]
+pub fn SymbolicPlan::spgemm_pattern(Self, @core.SparseMatrix[Double], @core.SparseMatrix[Double]) -> Result[SpgemmSymbolicPattern, @core.SparseError]
+pub fn SymbolicPlan::stats(Self) -> SymbolicPlanStats
+
+pub(all) struct SymbolicPlanStats {
+  spgemm_entries : Int32
+  elimination_tree_entries : Int32
+  cholesky_entries : Int32
+  lu_entries : Int32
+  preconditioner_entries : Int32
+  ordering_entries : Int32
+  hits : Int64
+  misses : Int64
+  total_entries : Int32
+}
+
+pub(all) enum ViewStorage {
+  CsrStorage(@core.SparseMatrix[Double])
+  CscStorage(@core.CscMatrix[Double])
+  CooStorage(@core.CooMatrix[Double])
+  BsrStorage(@core.BSRMatrix)
+  SellStorage(@core.SellMatrix)
+  LilStorage(@core.LILMatrix)
+  DiaStorage(@core.DIAMatrix)
+}
+
+pub struct Workspace {
+  pool : BufferPool
+  double_names : Array[String]
+  double_leases : Array[PooledBuffer?]
+  int_names : Array[String]
+  int_buffers : Array[Array[Int32]]
+  word_names : Array[String]
+  word_buffers : Array[Array[UInt64]]
+  mut acquire_calls : Int64
+  mut reuse_hits : Int64
+  mut grow_count : Int64
+  mut int_allocations : Int64
+  mut word_allocations : Int64
+}
+pub fn Workspace::clear(Self) -> Unit
+pub fn Workspace::double_slot_count(Self) -> Int32
+pub fn Workspace::int_slot_count(Self) -> Int32
+pub fn Workspace::new() -> Self
+pub fn Workspace::pool(Self) -> BufferPool
+pub fn Workspace::prepare_bicgstab(Self, Int32) -> Result[BicgstabWorkspace, @core.SparseError]
+pub fn Workspace::prepare_fgmres(Self, Int32, Int32) -> Result[FgmresWorkspace, @core.SparseError]
+pub fn Workspace::prepare_pcg(Self, Int32) -> Result[PcgWorkspace, @core.SparseError]
+pub fn Workspace::prepare_spgemm(Self, Int32) -> Result[SpgemmWorkspace, @core.SparseError]
+pub fn Workspace::release_slot(Self, String) -> Bool
+pub fn Workspace::spgemm_numeric(Self, @core.SparseMatrix[Double], @core.SparseMatrix[Double]) -> Result[@core.SparseMatrix[Double], @core.SparseError]
+pub fn Workspace::stats(Self) -> WorkspaceStats
+pub fn Workspace::temp_doubles(Self, String, Int32) -> Result[Array[Double], @core.SparseError]
+pub fn Workspace::temp_doubles_zeroed(Self, String, Int32) -> Result[Array[Double], @core.SparseError]
+pub fn Workspace::temp_ints(Self, String, Int32) -> Result[Array[Int32], @core.SparseError]
+pub fn Workspace::temp_words(Self, String, Int32) -> Result[Array[UInt64], @core.SparseError]
+pub fn Workspace::with_config(BufferPoolConfig) -> Result[Self, @core.SparseError]
+pub fn Workspace::with_pool(BufferPool) -> Self
+pub fn Workspace::word_slot_count(Self) -> Int32
+
+pub(all) struct WorkspaceStats {
+  pool : BufferPoolStats
+  double_slots : Int32
+  int_slots : Int32
+  word_slots : Int32
+  acquire_calls : Int64
+  reuse_hits : Int64
+  grow_count : Int64
+  int_allocations : Int64
+  word_allocations : Int64
+}
+
+// Type aliases
+
+// Traits
+pub(open) trait ComputeBackend {
+  fn backend_name(Self) -> String
+  fn backend_capabilities(Self) -> BackendCapabilities
+  fn supports(Self, BackendOperation) -> Bool
+  fn spmv(Self, @core.SparseMatrix[Double], Array[Double]) -> Result[Array[Double], @core.SparseError]
+  fn spgemm_symbolic(Self, @core.SparseMatrix[Double], @core.SparseMatrix[Double]) -> Result[SpgemmSymbolicPattern, @core.SparseError]
+  fn spgemm_numeric(Self, @core.SparseMatrix[Double], @core.SparseMatrix[Double]) -> Result[@core.SparseMatrix[Double], @core.SparseError]
+  fn dot(Self, Array[Double], Array[Double]) -> Result[Double, @core.SparseError]
+  fn axpy(Self, Double, Array[Double], Array[Double]) -> Result[Array[Double], @core.SparseError]
+  fn norm2(Self, Array[Double]) -> Result[Double, @core.SparseError]
+}
