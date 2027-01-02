@@ -1,10 +1,6 @@
 ///|
 fn dot_product(a : Array[Double], b : Array[Double]) -> Double {
-  let mut sum = 0.0
-  for i = 0; i < a.length(); i = i + 1 {
-    sum = sum + a[i] * b[i]
-  }
-  sum
+  @core.kernel_dot(a, b)
 }
 
 ///|
@@ -115,10 +111,8 @@ pub fn cg_solve(
       return Err(@core.SparseError::NumericalBreakdown)
     }
 
-    for i = 0; i < n; i = i + 1 {
-      x[i] = x[i] + alpha * p[i]
-      r[i] = r[i] - alpha * ap[i]
-    }
+    @core.kernel_axpy_range_simd(alpha, p, x, x, 0, n)
+    @core.kernel_axpy_range_simd(-alpha, ap, r, r, 0, n)
 
     let rsnew = dot_product(r, r)
     if !solver_is_finite(rsnew) || rsnew < 0.0 {

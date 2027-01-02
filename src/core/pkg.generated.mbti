@@ -103,6 +103,24 @@ pub fn[T : One] identity_matrix_checked(Int32, Int32) -> Result[SparseMatrix[T],
 
 pub fn[T] is_columns_sorted(SparseMatrix[T]) -> Result[Bool, SparseError]
 
+pub fn kernel_axpy(Double, Array[Double], Array[Double]) -> Array[Double]
+
+pub fn kernel_axpy_range_scalar(Double, Array[Double], Array[Double], Array[Double], Int32, Int32) -> Unit
+
+pub fn kernel_axpy_range_simd(Double, Array[Double], Array[Double], Array[Double], Int32, Int32) -> Unit
+
+pub fn kernel_dot(Array[Double], Array[Double]) -> Double
+
+pub fn kernel_dot_range_scalar(Array[Double], Array[Double], Int32, Int32) -> Double
+
+pub fn kernel_dot_range_simd(Array[Double], Array[Double], Int32, Int32) -> Double
+
+pub fn kernel_norm2(Array[Double]) -> Double
+
+pub fn kernel_norm2_sq_range_scalar(Array[Double], Int32, Int32) -> Double
+
+pub fn kernel_norm2_sq_range_simd(Array[Double], Int32, Int32) -> Double
+
 pub fn[T : SparseRing + Eq] kronecker_product(SparseMatrix[T], SparseMatrix[T]) -> Result[SparseMatrix[T], SparseError]
 
 pub fn lil_to_csr(LILMatrix) -> SparseMatrix[Double]

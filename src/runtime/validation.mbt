@@ -6,8 +6,9 @@ pub fn runtime_is_finite(value : Double) -> Bool {
 
 ///|
 pub fn runtime_vector_is_finite(vector : Array[Double]) -> Bool {
-  for value in vector {
-    if !runtime_is_finite(value) {
+  let n = vector.length()
+  for index = 0; index < n; index = index + 1 {
+    if !runtime_is_finite(vector.unsafe_get(index)) {
       return false
     }
   }
@@ -23,8 +24,9 @@ pub fn runtime_validate_csr(
   if !@core.csr_structure_valid(matrix) {
     return Err(@core.SparseError::DimensionMismatch)
   }
-  for value in matrix.values {
-    if !runtime_is_finite(value) {
+  let value_count = matrix.values.length()
+  for index = 0; index < value_count; index = index + 1 {
+    if !runtime_is_finite(matrix.values.unsafe_get(index)) {
       return Err(@core.SparseError::NumericalBreakdown)
     }
   }
@@ -52,14 +54,19 @@ pub fn runtime_matrix_structural_fingerprint(
   hash = runtime_fnv_mix(hash, matrix.cols.to_int64())
   hash = runtime_fnv_mix(hash, matrix.row_ptr.length().to_int64())
   hash = runtime_fnv_mix(hash, matrix.col_indices.length().to_int64())
-  for value in matrix.row_ptr {
-    hash = runtime_fnv_mix(hash, value.to_int64())
+  let row_ptr_count = matrix.row_ptr.length()
+  for index = 0; index < row_ptr_count; index = index + 1 {
+    hash = runtime_fnv_mix(hash, matrix.row_ptr.unsafe_get(index).to_int64())
   }
   let entries = matrix.col_indices.length()
+  let value_count = matrix.values.length()
   for index = 0; index < entries; index = index + 1 {
-    hash = runtime_fnv_mix(hash, matrix.col_indices[index].to_int64())
-    let zero_flag = if index < matrix.values.length() &&
-      matrix.values[index] == 0.0 {
+    hash = runtime_fnv_mix(
+      hash,
+      matrix.col_indices.unsafe_get(index).to_int64(),
+    )
+    let zero_flag = if index < value_count &&
+      matrix.values.unsafe_get(index) == 0.0 {
       1L
     } else {
       0L

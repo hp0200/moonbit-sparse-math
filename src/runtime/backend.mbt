@@ -464,14 +464,28 @@ pub impl ComputeBackend for PortableScalarBackend with fn norm2(
 }
 
 ///|
-/// Adapter exposing the existing `@core.spmv_simd` implementation through the
-/// `ComputeBackend` trait.  It supports only SpMV; other operations are
-/// rejected so the router falls back to PortableScalarBackend.
-pub struct CoreSimdBackend {}
+/// Adapter exposing the A2 hero SpMV pipeline through the `ComputeBackend`
+/// trait.  It supports only SpMV (other operations are rejected so the router
+/// falls back to PortableScalarBackend); the A1 backend name is kept stable.
+pub struct CoreSimdBackend {
+  engine : HeroKernelEngine
+}
 
 ///|
 pub fn CoreSimdBackend::new() -> CoreSimdBackend {
-  CoreSimdBackend::{ }
+  CoreSimdBackend::{ engine: HeroKernelEngine::new(), }
+}
+
+///|
+pub fn CoreSimdBackend::with_config(
+  config : HeroKernelConfig,
+) -> CoreSimdBackend {
+  CoreSimdBackend::{ engine: HeroKernelEngine::with_config(config), }
+}
+
+///|
+pub fn CoreSimdBackend::engine(self : CoreSimdBackend) -> HeroKernelEngine {
+  self.engine
 }
 
 ///|
@@ -508,26 +522,10 @@ pub impl ComputeBackend for CoreSimdBackend with fn spmv(
   a : @core.SparseMatrix[Double],
   x : Array[Double],
 ) -> Result[Array[Double], @core.SparseError] {
-  let _ = self
-  match runtime_validate_csr(a) {
-    Ok(_) => ()
-    Err(error) => return Err(error)
+  match self.engine.spmv_auto(a, x) {
+    Ok(result) => Ok(result.value)
+    Err(error) => Err(error)
   }
-  if x.length() != a.cols {
-    return Err(@core.SparseError::DimensionMismatch)
-  }
-  if !runtime_vector_is_finite(x) {
-    return Err(@core.SparseError::NumericalBreakdown)
-  }
-  let y = @core.spmv_simd(a, x)
-  let rows = a.row_ptr.length() - 1
-  if y.length() != rows {
-    return Err(@core.SparseError::DimensionMismatch)
-  }
-  if !runtime_vector_is_finite(y) {
-    return Err(@core.SparseError::NumericalBreakdown)
-  }
-  Ok(y)
 }
 
 ///|
@@ -1372,6 +1370,901 @@ pub fn BackendRouter::route_norm2(
             "portable_scalar",
             true,
             "candidate result inconsistent with portable scalar reference",
+            true,
+            false,
+          ),
+          value: portable_value,
+        })
+      } else {
+        Ok(BackendRouteResult::{
+          info: router_info(
+            Norm2,
+            self.policy.preference,
+            candidate_name,
+            candidate_name,
+            false,
+            "",
+            checked,
+            true,
+          ),
+          value: candidate_value,
+        })
+      }
+    }
+  }
+}
+
+///|
+/// Full A2 hero backend implementing all `ComputeBackend` operations through
+/// `HeroKernelEngine` (aligned SELL/BSR/CSR SpMV, two-phase SpGEMM and vector
+/// kernels).
+pub struct HeroKernelBackend {
+  engine : HeroKernelEngine
+}
+
+///|
+pub fn HeroKernelBackend::new() -> HeroKernelBackend {
+  HeroKernelBackend::{ engine: HeroKernelEngine::new(), }
+}
+
+///|
+pub fn HeroKernelBackend::with_config(
+  config : HeroKernelConfig,
+) -> HeroKernelBackend {
+  HeroKernelBackend::{ engine: HeroKernelEngine::with_config(config), }
+}
+
+///|
+pub fn HeroKernelBackend::engine(self : HeroKernelBackend) -> HeroKernelEngine {
+  self.engine
+}
+
+///|
+pub fn HeroKernelBackend::capabilities() -> HeroCapabilities {
+  probe_hero_capabilities()
+}
+
+///|
+pub impl ComputeBackend for HeroKernelBackend with fn backend_name(
+  self : HeroKernelBackend,
+) -> String {
+  let _ = self
+  "hero_kernel_backend"
+}
+
+///|
+pub impl ComputeBackend for HeroKernelBackend with fn backend_capabilities(
+  self : HeroKernelBackend,
+) -> BackendCapabilities {
+  let _ = self
+  probe_backend_capabilities()
+}
+
+///|
+pub impl ComputeBackend for HeroKernelBackend with fn supports(
+  self : HeroKernelBackend,
+  operation : BackendOperation,
+) -> Bool {
+  let _ = (self, operation)
+  true
+}
+
+///|
+pub impl ComputeBackend for HeroKernelBackend with fn spmv(
+  self : HeroKernelBackend,
+  a : @core.SparseMatrix[Double],
+  x : Array[Double],
+) -> Result[Array[Double], @core.SparseError] {
+  match self.engine.spmv_auto(a, x) {
+    Ok(result) => Ok(result.value)
+    Err(error) => Err(error)
+  }
+}
+
+///|
+pub impl ComputeBackend for HeroKernelBackend with fn spgemm_symbolic(
+  self : HeroKernelBackend,
+  a : @core.SparseMatrix[Double],
+  b : @core.SparseMatrix[Double],
+) -> Result[SpgemmSymbolicPattern, @core.SparseError] {
+  match self.engine.spgemm_symbolic(a, b) {
+    Ok(result) => Ok(result.value)
+    Err(error) => Err(error)
+  }
+}
+
+///|
+pub impl ComputeBackend for HeroKernelBackend with fn spgemm_numeric(
+  self : HeroKernelBackend,
+  a : @core.SparseMatrix[Double],
+  b : @core.SparseMatrix[Double],
+) -> Result[@core.SparseMatrix[Double], @core.SparseError] {
+  match self.engine.spgemm_numeric(a, b) {
+    Ok(result) => Ok(result.value)
+    Err(error) => Err(error)
+  }
+}
+
+///|
+pub impl ComputeBackend for HeroKernelBackend with fn dot(
+  self : HeroKernelBackend,
+  x : Array[Double],
+  y : Array[Double],
+) -> Result[Double, @core.SparseError] {
+  match self.engine.dot(x, y) {
+    Ok(result) => Ok(result.value)
+    Err(error) => Err(error)
+  }
+}
+
+///|
+pub impl ComputeBackend for HeroKernelBackend with fn axpy(
+  self : HeroKernelBackend,
+  alpha : Double,
+  x : Array[Double],
+  y : Array[Double],
+) -> Result[Array[Double], @core.SparseError] {
+  match self.engine.axpy(alpha, x, y) {
+    Ok(result) => Ok(result.value)
+    Err(error) => Err(error)
+  }
+}
+
+///|
+pub impl ComputeBackend for HeroKernelBackend with fn norm2(
+  self : HeroKernelBackend,
+  x : Array[Double],
+) -> Result[Double, @core.SparseError] {
+  match self.engine.norm2(x) {
+    Ok(result) => Ok(result.value)
+    Err(error) => Err(error)
+  }
+}
+
+///|
+pub(all) struct HeroCapabilities {
+  target : String
+  simd_v128 : Bool
+  native_thread_pool : Bool
+  native_pool_max_threads : Int32
+  native_pool_probe_ok : Bool
+  native_pool_probe_threads : Int32
+  native_pool_probe_chunks : Int32
+  native_pool_probe_active_workers : Int32
+  alignment_64 : Bool
+  wasm_target : Bool
+  wasm_v128 : Bool
+  wasm_worker_available : Bool
+  wasm_shared_array_buffer : Bool
+  wasm_worker : Bool
+  wasm_atomics : Bool
+  wasm_fallback_reason : String
+  detail : String
+}
+
+///|
+/// Performs a real parallel functional probe of the native worker pool (unless
+/// non-native) and combines SIMD, alignment and Wasm Worker/SAB capability
+/// evidence.
+pub fn probe_hero_capabilities() -> HeroCapabilities {
+  let target = backend_target_name()
+  let simd = backend_probe_simd_v128()
+  let alignment = alignment_target_supports_pointer_alignment()
+  let wasm_caps = probe_wasm_worker_capabilities()
+  let native_supported = parallel_target_is_native()
+  let max_threads = parallel_max_threads()
+  let mut probe_ok = false
+  let mut probe_threads = 1
+  let mut probe_chunks = 0
+  let mut probe_active = 0
+  if native_supported {
+    let n = 8192
+    let x = Array::makei(n, i => (i % 13 - 6).to_double())
+    let y = Array::makei(n, i => (i % 7 - 3).to_double())
+    let want_threads = if max_threads >= 4 { 4 } else { max_threads }
+    let config = HeroKernelConfig::default()
+      .with_threads(want_threads)
+      .with_min_parallel_work(1L)
+      .with_min_simd_work(1)
+      .with_deterministic(true)
+    let engine = HeroKernelEngine::with_config(config)
+    match engine.dot(x, y) {
+      Ok(result) => {
+        let expected = @core.kernel_dot_range_scalar(x, y, 0, n)
+        let scale = if expected.abs() > 1.0 { expected.abs() } else { 1.0 }
+        let value_ok = (result.value - expected).abs() <= scale * 1.0e-9
+        probe_threads = result.report.effective_threads
+        probe_chunks = result.report.chunk_count
+        let stats = parallel_stats()
+        probe_active = stats.active_workers
+        probe_ok = value_ok && probe_threads > 1 && probe_chunks > 1
+      }
+      Err(_) => ()
+    }
+  }
+  let detail = if native_supported {
+    "native SIMD probe=\{simd}; thread pool max=\{max_threads}, probe effective_threads=\{probe_threads}, chunks=\{probe_chunks}, active_workers=\{probe_active}, probe_ok=\{probe_ok}; alignment_64=\{alignment}"
+  } else if wasm_caps.wasm_target {
+    "wasm-like target SIMD=\{simd}; Wasm worker available=\{wasm_caps.available}; fallback=\{wasm_caps.reason}"
+  } else {
+    "target=\{target}; SIMD=\{simd}; alignment_64=\{alignment}"
+  }
+  HeroCapabilities::{
+    target,
+    simd_v128: simd,
+    native_thread_pool: native_supported,
+    native_pool_max_threads: max_threads,
+    native_pool_probe_ok: probe_ok,
+    native_pool_probe_threads: probe_threads,
+    native_pool_probe_chunks: probe_chunks,
+    native_pool_probe_active_workers: probe_active,
+    alignment_64: alignment,
+    wasm_target: wasm_caps.wasm_target,
+    wasm_v128: wasm_caps.v128_simd,
+    wasm_worker_available: wasm_caps.available,
+    wasm_shared_array_buffer: wasm_caps.shared_array_buffer,
+    wasm_worker: wasm_caps.worker,
+    wasm_atomics: wasm_caps.atomics,
+    wasm_fallback_reason: wasm_caps.reason,
+    detail,
+  }
+}
+
+///|
+fn router_vectors_close_tolerance(
+  expected : Array[Double],
+  actual : Array[Double],
+  tolerance : Double,
+) -> Bool {
+  if expected.length() != actual.length() {
+    return false
+  }
+  let tol = if tolerance.is_nan() || tolerance < 0.0 {
+    1.0e-12
+  } else {
+    tolerance
+  }
+  let mut scale = 1.0
+  for value in expected {
+    let magnitude = value.abs()
+    if magnitude > scale {
+      scale = magnitude
+    }
+  }
+  for index = 0; index < expected.length(); index = index + 1 {
+    let diff = (expected[index] - actual[index]).abs()
+    if diff.is_nan() || diff > scale * tol {
+      return false
+    }
+  }
+  true
+}
+
+///|
+fn router_scalars_close_tolerance(
+  expected : Double,
+  actual : Double,
+  tolerance : Double,
+) -> Bool {
+  let tol = if tolerance.is_nan() || tolerance < 0.0 {
+    1.0e-12
+  } else {
+    tolerance
+  }
+  let scale = if expected.abs() > 1.0 { expected.abs() } else { 1.0 }
+  let diff = (expected - actual).abs()
+  !diff.is_nan() && diff <= scale * tol
+}
+
+///|
+fn router_matrices_close_tolerance(
+  expected : @core.SparseMatrix[Double],
+  actual : @core.SparseMatrix[Double],
+  tolerance : Double,
+) -> Bool {
+  if expected.cols != actual.cols ||
+    expected.row_ptr.length() != actual.row_ptr.length() ||
+    expected.values.length() != actual.values.length() {
+    return false
+  }
+  if expected.row_ptr != actual.row_ptr ||
+    expected.col_indices != actual.col_indices {
+    return false
+  }
+  for index = 0; index < expected.values.length(); index = index + 1 {
+    if !router_scalars_close_tolerance(
+        expected.values[index],
+        actual.values[index],
+        tolerance,
+      ) {
+      return false
+    }
+  }
+  true
+}
+
+///|
+pub fn BackendRouter::route_spmv_hero(
+  self : BackendRouter,
+  a : @core.SparseMatrix[Double],
+  x : Array[Double],
+  tolerance~ : Double = 1.0e-10,
+  deterministic~ : Bool = true,
+) -> Result[BackendRouteResult[Array[Double]], @core.SparseError] {
+  let portable_value = match ComputeBackend::spmv(self.portable, a, x) {
+    Ok(value) => value
+    Err(error) => return Err(error)
+  }
+  let config = HeroKernelConfig::default()
+    .with_tolerance(tolerance)
+    .with_deterministic(deterministic)
+  let candidate = HeroKernelBackend::with_config(config)
+  let candidate_ref : &ComputeBackend = candidate as &ComputeBackend
+  let candidate_name = ComputeBackend::backend_name(candidate_ref)
+  let (should_try, reason) = router_should_try(
+    self,
+    candidate_ref,
+    Spmv,
+    a.values.length(),
+  )
+  if !should_try {
+    self.fallback_calls = self.fallback_calls + 1L
+    return Ok(BackendRouteResult::{
+      info: router_info(
+        Spmv,
+        self.policy.preference,
+        candidate_name,
+        "portable_scalar",
+        true,
+        reason,
+        false,
+        true,
+      ),
+      value: portable_value,
+    })
+  }
+  match ComputeBackend::spmv(candidate_ref, a, x) {
+    Err(error) => {
+      self.fallback_calls = self.fallback_calls + 1L
+      Ok(BackendRouteResult::{
+        info: router_info(
+          Spmv,
+          self.policy.preference,
+          candidate_name,
+          "portable_scalar",
+          true,
+          "candidate error: \{backend_error_label(error)}",
+          false,
+          true,
+        ),
+        value: portable_value,
+      })
+    }
+    Ok(candidate_value) => {
+      let checked = self.policy.verify_against_portable
+      let consistent = if checked {
+        router_vectors_close_tolerance(
+          portable_value, candidate_value, tolerance,
+        )
+      } else {
+        true
+      }
+      if !consistent {
+        self.mismatch_count = self.mismatch_count + 1L
+        self.fallback_calls = self.fallback_calls + 1L
+        Ok(BackendRouteResult::{
+          info: router_info(
+            Spmv,
+            self.policy.preference,
+            candidate_name,
+            "portable_scalar",
+            true,
+            "candidate result inconsistent with portable scalar reference (tolerance=\{tolerance})",
+            true,
+            false,
+          ),
+          value: portable_value,
+        })
+      } else {
+        Ok(BackendRouteResult::{
+          info: router_info(
+            Spmv,
+            self.policy.preference,
+            candidate_name,
+            candidate_name,
+            false,
+            "",
+            checked,
+            true,
+          ),
+          value: candidate_value,
+        })
+      }
+    }
+  }
+}
+
+///|
+pub fn BackendRouter::route_spgemm_symbolic_hero(
+  self : BackendRouter,
+  a : @core.SparseMatrix[Double],
+  b : @core.SparseMatrix[Double],
+  tolerance~ : Double = 1.0e-10,
+  deterministic~ : Bool = true,
+) -> Result[BackendRouteResult[SpgemmSymbolicPattern], @core.SparseError] {
+  let portable_value = match
+    ComputeBackend::spgemm_symbolic(self.portable, a, b) {
+    Ok(value) => value
+    Err(error) => return Err(error)
+  }
+  let config = HeroKernelConfig::default()
+    .with_tolerance(tolerance)
+    .with_deterministic(deterministic)
+  let candidate = HeroKernelBackend::with_config(config)
+  let candidate_ref : &ComputeBackend = candidate as &ComputeBackend
+  let candidate_name = ComputeBackend::backend_name(candidate_ref)
+  let (should_try, reason) = router_should_try(
+    self,
+    candidate_ref,
+    SpgemmSymbolic,
+    a.values.length(),
+  )
+  if !should_try {
+    self.fallback_calls = self.fallback_calls + 1L
+    return Ok(BackendRouteResult::{
+      info: router_info(
+        SpgemmSymbolic,
+        self.policy.preference,
+        candidate_name,
+        "portable_scalar",
+        true,
+        reason,
+        false,
+        true,
+      ),
+      value: portable_value,
+    })
+  }
+  match ComputeBackend::spgemm_symbolic(candidate_ref, a, b) {
+    Err(error) => {
+      self.fallback_calls = self.fallback_calls + 1L
+      Ok(BackendRouteResult::{
+        info: router_info(
+          SpgemmSymbolic,
+          self.policy.preference,
+          candidate_name,
+          "portable_scalar",
+          true,
+          "candidate error: \{backend_error_label(error)}",
+          false,
+          true,
+        ),
+        value: portable_value,
+      })
+    }
+    Ok(candidate_value) => {
+      let checked = self.policy.verify_against_portable
+      let consistent = if checked {
+        router_patterns_equal(portable_value, candidate_value)
+      } else {
+        true
+      }
+      if !consistent {
+        self.mismatch_count = self.mismatch_count + 1L
+        self.fallback_calls = self.fallback_calls + 1L
+        Ok(BackendRouteResult::{
+          info: router_info(
+            SpgemmSymbolic,
+            self.policy.preference,
+            candidate_name,
+            "portable_scalar",
+            true,
+            "candidate symbolic pattern inconsistent with portable reference",
+            true,
+            false,
+          ),
+          value: portable_value,
+        })
+      } else {
+        Ok(BackendRouteResult::{
+          info: router_info(
+            SpgemmSymbolic,
+            self.policy.preference,
+            candidate_name,
+            candidate_name,
+            false,
+            "",
+            checked,
+            true,
+          ),
+          value: candidate_value,
+        })
+      }
+    }
+  }
+}
+
+///|
+pub fn BackendRouter::route_spgemm_numeric_hero(
+  self : BackendRouter,
+  a : @core.SparseMatrix[Double],
+  b : @core.SparseMatrix[Double],
+  tolerance~ : Double = 1.0e-10,
+  deterministic~ : Bool = true,
+) -> Result[BackendRouteResult[@core.SparseMatrix[Double]], @core.SparseError] {
+  let portable_value = match
+    ComputeBackend::spgemm_numeric(self.portable, a, b) {
+    Ok(value) => value
+    Err(error) => return Err(error)
+  }
+  let config = HeroKernelConfig::default()
+    .with_tolerance(tolerance)
+    .with_deterministic(deterministic)
+  let candidate = HeroKernelBackend::with_config(config)
+  let candidate_ref : &ComputeBackend = candidate as &ComputeBackend
+  let candidate_name = ComputeBackend::backend_name(candidate_ref)
+  let (should_try, reason) = router_should_try(
+    self,
+    candidate_ref,
+    SpgemmNumeric,
+    a.values.length(),
+  )
+  if !should_try {
+    self.fallback_calls = self.fallback_calls + 1L
+    return Ok(BackendRouteResult::{
+      info: router_info(
+        SpgemmNumeric,
+        self.policy.preference,
+        candidate_name,
+        "portable_scalar",
+        true,
+        reason,
+        false,
+        true,
+      ),
+      value: portable_value,
+    })
+  }
+  match ComputeBackend::spgemm_numeric(candidate_ref, a, b) {
+    Err(error) => {
+      self.fallback_calls = self.fallback_calls + 1L
+      Ok(BackendRouteResult::{
+        info: router_info(
+          SpgemmNumeric,
+          self.policy.preference,
+          candidate_name,
+          "portable_scalar",
+          true,
+          "candidate error: \{backend_error_label(error)}",
+          false,
+          true,
+        ),
+        value: portable_value,
+      })
+    }
+    Ok(candidate_value) => {
+      let checked = self.policy.verify_against_portable
+      let consistent = if checked {
+        router_matrices_close_tolerance(
+          portable_value, candidate_value, tolerance,
+        )
+      } else {
+        true
+      }
+      if !consistent {
+        self.mismatch_count = self.mismatch_count + 1L
+        self.fallback_calls = self.fallback_calls + 1L
+        Ok(BackendRouteResult::{
+          info: router_info(
+            SpgemmNumeric,
+            self.policy.preference,
+            candidate_name,
+            "portable_scalar",
+            true,
+            "candidate result inconsistent with portable scalar reference (tolerance=\{tolerance})",
+            true,
+            false,
+          ),
+          value: portable_value,
+        })
+      } else {
+        Ok(BackendRouteResult::{
+          info: router_info(
+            SpgemmNumeric,
+            self.policy.preference,
+            candidate_name,
+            candidate_name,
+            false,
+            "",
+            checked,
+            true,
+          ),
+          value: candidate_value,
+        })
+      }
+    }
+  }
+}
+
+///|
+pub fn BackendRouter::route_dot_hero(
+  self : BackendRouter,
+  x : Array[Double],
+  y : Array[Double],
+  tolerance~ : Double = 1.0e-10,
+  deterministic~ : Bool = true,
+) -> Result[BackendRouteResult[Double], @core.SparseError] {
+  let portable_value = match ComputeBackend::dot(self.portable, x, y) {
+    Ok(value) => value
+    Err(error) => return Err(error)
+  }
+  let config = HeroKernelConfig::default()
+    .with_tolerance(tolerance)
+    .with_deterministic(deterministic)
+  let candidate = HeroKernelBackend::with_config(config)
+  let candidate_ref : &ComputeBackend = candidate as &ComputeBackend
+  let candidate_name = ComputeBackend::backend_name(candidate_ref)
+  let (should_try, reason) = router_should_try(
+    self,
+    candidate_ref,
+    Dot,
+    x.length(),
+  )
+  if !should_try {
+    self.fallback_calls = self.fallback_calls + 1L
+    return Ok(BackendRouteResult::{
+      info: router_info(
+        Dot,
+        self.policy.preference,
+        candidate_name,
+        "portable_scalar",
+        true,
+        reason,
+        false,
+        true,
+      ),
+      value: portable_value,
+    })
+  }
+  match ComputeBackend::dot(candidate_ref, x, y) {
+    Err(error) => {
+      self.fallback_calls = self.fallback_calls + 1L
+      Ok(BackendRouteResult::{
+        info: router_info(
+          Dot,
+          self.policy.preference,
+          candidate_name,
+          "portable_scalar",
+          true,
+          "candidate error: \{backend_error_label(error)}",
+          false,
+          true,
+        ),
+        value: portable_value,
+      })
+    }
+    Ok(candidate_value) => {
+      let checked = self.policy.verify_against_portable
+      let consistent = if checked {
+        router_scalars_close_tolerance(
+          portable_value, candidate_value, tolerance,
+        )
+      } else {
+        true
+      }
+      if !consistent {
+        self.mismatch_count = self.mismatch_count + 1L
+        self.fallback_calls = self.fallback_calls + 1L
+        Ok(BackendRouteResult::{
+          info: router_info(
+            Dot,
+            self.policy.preference,
+            candidate_name,
+            "portable_scalar",
+            true,
+            "candidate result inconsistent with portable scalar reference (tolerance=\{tolerance})",
+            true,
+            false,
+          ),
+          value: portable_value,
+        })
+      } else {
+        Ok(BackendRouteResult::{
+          info: router_info(
+            Dot,
+            self.policy.preference,
+            candidate_name,
+            candidate_name,
+            false,
+            "",
+            checked,
+            true,
+          ),
+          value: candidate_value,
+        })
+      }
+    }
+  }
+}
+
+///|
+pub fn BackendRouter::route_axpy_hero(
+  self : BackendRouter,
+  alpha : Double,
+  x : Array[Double],
+  y : Array[Double],
+  tolerance~ : Double = 1.0e-10,
+  deterministic~ : Bool = true,
+) -> Result[BackendRouteResult[Array[Double]], @core.SparseError] {
+  let portable_value = match ComputeBackend::axpy(self.portable, alpha, x, y) {
+    Ok(value) => value
+    Err(error) => return Err(error)
+  }
+  let config = HeroKernelConfig::default()
+    .with_tolerance(tolerance)
+    .with_deterministic(deterministic)
+  let candidate = HeroKernelBackend::with_config(config)
+  let candidate_ref : &ComputeBackend = candidate as &ComputeBackend
+  let candidate_name = ComputeBackend::backend_name(candidate_ref)
+  let (should_try, reason) = router_should_try(
+    self,
+    candidate_ref,
+    Axpy,
+    x.length(),
+  )
+  if !should_try {
+    self.fallback_calls = self.fallback_calls + 1L
+    return Ok(BackendRouteResult::{
+      info: router_info(
+        Axpy,
+        self.policy.preference,
+        candidate_name,
+        "portable_scalar",
+        true,
+        reason,
+        false,
+        true,
+      ),
+      value: portable_value,
+    })
+  }
+  match ComputeBackend::axpy(candidate_ref, alpha, x, y) {
+    Err(error) => {
+      self.fallback_calls = self.fallback_calls + 1L
+      Ok(BackendRouteResult::{
+        info: router_info(
+          Axpy,
+          self.policy.preference,
+          candidate_name,
+          "portable_scalar",
+          true,
+          "candidate error: \{backend_error_label(error)}",
+          false,
+          true,
+        ),
+        value: portable_value,
+      })
+    }
+    Ok(candidate_value) => {
+      let checked = self.policy.verify_against_portable
+      let consistent = if checked {
+        router_vectors_close_tolerance(
+          portable_value, candidate_value, tolerance,
+        )
+      } else {
+        true
+      }
+      if !consistent {
+        self.mismatch_count = self.mismatch_count + 1L
+        self.fallback_calls = self.fallback_calls + 1L
+        Ok(BackendRouteResult::{
+          info: router_info(
+            Axpy,
+            self.policy.preference,
+            candidate_name,
+            "portable_scalar",
+            true,
+            "candidate result inconsistent with portable scalar reference (tolerance=\{tolerance})",
+            true,
+            false,
+          ),
+          value: portable_value,
+        })
+      } else {
+        Ok(BackendRouteResult::{
+          info: router_info(
+            Axpy,
+            self.policy.preference,
+            candidate_name,
+            candidate_name,
+            false,
+            "",
+            checked,
+            true,
+          ),
+          value: candidate_value,
+        })
+      }
+    }
+  }
+}
+
+///|
+pub fn BackendRouter::route_norm2_hero(
+  self : BackendRouter,
+  x : Array[Double],
+  tolerance~ : Double = 1.0e-10,
+  deterministic~ : Bool = true,
+) -> Result[BackendRouteResult[Double], @core.SparseError] {
+  let portable_value = match ComputeBackend::norm2(self.portable, x) {
+    Ok(value) => value
+    Err(error) => return Err(error)
+  }
+  let config = HeroKernelConfig::default()
+    .with_tolerance(tolerance)
+    .with_deterministic(deterministic)
+  let candidate = HeroKernelBackend::with_config(config)
+  let candidate_ref : &ComputeBackend = candidate as &ComputeBackend
+  let candidate_name = ComputeBackend::backend_name(candidate_ref)
+  let (should_try, reason) = router_should_try(
+    self,
+    candidate_ref,
+    Norm2,
+    x.length(),
+  )
+  if !should_try {
+    self.fallback_calls = self.fallback_calls + 1L
+    return Ok(BackendRouteResult::{
+      info: router_info(
+        Norm2,
+        self.policy.preference,
+        candidate_name,
+        "portable_scalar",
+        true,
+        reason,
+        false,
+        true,
+      ),
+      value: portable_value,
+    })
+  }
+  match ComputeBackend::norm2(candidate_ref, x) {
+    Err(error) => {
+      self.fallback_calls = self.fallback_calls + 1L
+      Ok(BackendRouteResult::{
+        info: router_info(
+          Norm2,
+          self.policy.preference,
+          candidate_name,
+          "portable_scalar",
+          true,
+          "candidate error: \{backend_error_label(error)}",
+          false,
+          true,
+        ),
+        value: portable_value,
+      })
+    }
+    Ok(candidate_value) => {
+      let checked = self.policy.verify_against_portable
+      let consistent = if checked {
+        router_scalars_close_tolerance(
+          portable_value, candidate_value, tolerance,
+        )
+      } else {
+        true
+      }
+      if !consistent {
+        self.mismatch_count = self.mismatch_count + 1L
+        self.fallback_calls = self.fallback_calls + 1L
+        Ok(BackendRouteResult::{
+          info: router_info(
+            Norm2,
+            self.policy.preference,
+            candidate_name,
+            "portable_scalar",
+            true,
+            "candidate result inconsistent with portable scalar reference (tolerance=\{tolerance})",
             true,
             false,
           ),
