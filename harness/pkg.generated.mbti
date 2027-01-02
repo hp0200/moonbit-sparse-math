@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "hp0200/moonbit-sparse-math/harness"
 
 import {
@@ -7,6 +7,10 @@ import {
 }
 
 // Values
+pub fn a0_run_main(Array[String], A0Metrics) -> Unit
+
+pub fn a0_run_manifest(String, Array[String], A0Metrics) -> Result[String, String]
+
 pub fn all_properties() -> Array[Property]
 
 pub fn banded(Int32, Int32, Int32) -> @core.SparseMatrix[Double]
@@ -78,6 +82,48 @@ pub fn zero_nonzeros(Int32) -> @core.SparseMatrix[Double]
 // Errors
 
 // Types and methods
+pub(all) struct A0KernelTimes {
+  n : Int32
+  spmv_ms : Double
+  dot_ms : Double
+  axpy_ms : Double
+  copy_ms : Double
+  norm_ms : Double
+}
+
+pub(all) struct A0Mem {
+  available : Bool
+  alloc_calls : Int64
+  alloc_bytes : Int64
+  heap_peak_delta_bytes : Int64
+  heap_end_delta_bytes : Int64
+  process_peak_working_set_bytes : Int64
+  process_working_set_bytes : Int64
+  process_peak_pagefile_bytes : Int64
+}
+
+pub(all) struct A0Metrics {
+  available : Bool
+  reset : () -> Unit
+  alloc_count : () -> Int64
+  alloc_bytes : () -> Int64
+  heap_peak_delta : () -> Int64
+  heap_end_delta : () -> Int64
+  process_peak_working_set : () -> Int64
+  process_working_set : () -> Int64
+  process_peak_pagefile : () -> Int64
+}
+
+pub(all) struct A0Timing {
+  median_ms : Double
+  min_ms : Double
+  max_ms : Double
+  mean_ms : Double
+  cv_pct : Double
+  samples_ms : Array[Double]
+  batch : Int32
+}
+
 pub(all) struct CorpusCase {
   name : String
   matrix : @core.SparseMatrix[Double]
