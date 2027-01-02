@@ -1,11 +1,23 @@
 # Changelog
 
-## [Unreleased]
-### Documentation
-- Finalized README, VERIFICATION, CONTRACTS, API conventions/reference and Roadmap with the final verification baseline and P-01 blocker record (Issue #170).
-- Recorded that P-01 full production-code formal verification is blocked by MoonBit rc3 `moonc-prove` frontend gaps (`Array` / `Double` / `String` / `Result` / SIMD / FFI); the 4 proved goals are only `FixedArray<Int32>` / `Int32` model certificates, not production CSR/algorithm proofs; #169 branch cleaned and not merged.
+## [0.11.0] - 2027-01-01
+### Added
+- 功能补齐包 1/3（Issue #172）：新增迭代求解器 `fgmres_*`（灵活 GMRES(m)）、`minres_*`（对称不定）、`lsqr_*`（矩形最小二乘）、`tfqmr_*`；新增预条件器 `ILUTPreconditioner`、`BlockJacobiPreconditioner`、`PolynomialPreconditioner`；新增非对称稀疏 LU `sparse_lu_*`（部分主元、转置求解、多 RHS 与残差校正迭代精化）。
+- 功能补齐包 2/3（Issue #174）：新增 COLAMD 风格列近似最小度排序 `colamd_ordering(_checked)`；新增 shift-and-invert Lanczos（复用稀疏 LU / Cholesky / LDLT 或显式 solve 回调）、广义对称特征值 `A x = λ M x`（Cholesky 白化 + 三值 SPD 校验）、显式重启 Arnoldi 与实 Schur 分解/块重排（`real_schur_decomposition` / `real_schur_reorder`）。
+- 功能补齐包 3/3（Issue #176）：新增幂迭代 PageRank（`pagerank` / `pagerank_checked` / `pagerank_with_initial` / `pagerank_with_report`，含悬挂节点均匀分配、初始向量、阻尼/容差校验与残差历史）；新增 Bool 与 MinPlus 半环稀疏乘积（`bool_spgemm(_checked)` / `minplus_spgemm(_checked)`）；新增 LIL / DIA 存储变体（`LILMatrix`、`DIAMatrix`、CSR↔LIL/DIA 转换与 SpMV）。
+- 新增公开 API 与类型全部由根门面 `lib.mbt` 重导出，`.mbti` 由工具生成；新增手算、稠密参考对拍、边界（空/矩形/0 列/重复/悬挂节点/无穷/非法参数/畸形输入）与固定种子随机测试。
+
+### Changed
+- 版本更新为 `0.11.0`；README、VERIFICATION、docs/CONTRACTS、docs/API_CONVENTIONS、docs/API_REFERENCE、docs/PERFORMANCE_REPORT 及相关基准/说明文档同步 0.11.0 最终基线、完整能力矩阵与 MoonBit rc3 工具链/零 Luna 依赖说明，移除过期测试数字与旧 Roadmap。
+- 性能报告生成器同步当前验证基线，`python tools/render_performance_report.py --check` 校验报告与基线一致；未改动生产算法、公开 API 默认行为、`SparseError` 语义、benchmark 输入或 P-01 证明边界。
+
+### Verification
+- 最终验证基线：`moon test --target native` / `--release` 与 wasm 均为 441/441，`moon test test --target native` 为 437/437，wasm-gc/js 均为 427/427，Harness small/medium 各 130/130，确定性变异测试 70/70 killed（100%），`moon fmt --check`、`moon check --target all --deny-warn` 与 `python tools/render_performance_report.py --check` 通过。
+- `moon prove src/contracts_proof` 的 4 条 `proven` 仍仅为 `FixedArray<Int32>` / `Int32` 独立模型证书（Windows 上经 `tools/prove_windows.ps1` 等价复算得到 `valid: 4 / invalid: 0`），不代表生产 CSR/算法已被证明。
+
 ### Known limitations
 - Production numerical semantics, IEEE-754 floating point/tolerance, SIMD, FFI/Wasm export refinement and C1-C6 business semantics remain unproved; C1-C6 stay `unknown / runtime-only`.
+- P-01 full production-code formal verification remains blocked by MoonBit rc3 `moonc-prove` frontend gaps (`Array` / `Double` / `String` / `Result` / SIMD / FFI); `#169` fake full-coverage branch remains cleaned and not merged.
 - Windows `moon prove` retains the `\\?\` verbatim path anomaly; `tools/prove_windows.ps1` remains the documented equivalent workaround for the 4 model-certificate goals and is not a production proof.
 
 ## [0.10.0] - 2026-12-18

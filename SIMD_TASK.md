@@ -32,7 +32,7 @@ benchmark 数据。
 - [x] 选择 SpMV 作为首个向量化热点，实现标量尾循环回退路径。
 - [x] 增加正确性测试，覆盖边界尺寸和非对齐数据。
 - [x] 增加 benchmark 并记录优化前后数据。
-- [x] 更新 README Roadmap 中的 SIMD 状态。
+- [x] 更新 README 中的 SIMD 能力说明。
 
 ## 测试计划
 

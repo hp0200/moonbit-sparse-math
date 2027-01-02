@@ -263,4 +263,7 @@ job 在 Linux/Z3 环境持续校验；本次文档与状态同步不减少证明
 `docsCONTRACTS.md`、`VERIFICATION.md`、`docs/API_CONVENTIONS.md` 与受影响测试；
 合法输入结果、`SparseError` 既有语义、无关算法、benchmark 输入、4 条证明目标与 CI
 门槛均未改变。P-01 全量生产代码形式化证明已确认阻塞、未完成，不宣称完成；#169 假
-全覆盖分支已清理并关闭，最终文档/Roadmap 收尾见 Issue #170。
+全覆盖分支已清理并关闭，最终文档/Roadmap 收尾见 Issue #170。0.11.0 发版文档同步
+（Issue #178）仅更新版本号与当前验证基线（native/wasm 441/441、test 437/437、
+wasm-gc/js 427/427、Harness 130/130、mutation 70/70、prove 4 valid 模型证书），
+未修改任何生产算法、公开 API、`SparseError`、benchmark 输入或 P-01 证明边界与证明目标。
