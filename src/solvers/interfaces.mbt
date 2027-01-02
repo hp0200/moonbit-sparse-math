@@ -104,3 +104,41 @@ pub impl Preconditioner for JacobiPreconditioner with fn apply(
   }
   scaled
 }
+
+///|
+/// Writes `r` into `out[0..n]` without allocating (Identity preconditioner).
+pub fn IdentityPreconditioner::apply_into(
+  _self : IdentityPreconditioner,
+  r : Array[Double],
+  out : Array[Double],
+  n : Int32,
+) -> Result[Unit, @core.SparseError] {
+  if n < 0 || r.length() < n || out.length() < n {
+    return Err(@core.SparseError::DimensionMismatch)
+  }
+  for index = 0; index < n; index = index + 1 {
+    out[index] = r[index]
+  }
+  Ok(())
+}
+
+///|
+/// Applies Jacobi scaling into `out[0..n]` without allocating.
+pub fn JacobiPreconditioner::apply_into(
+  self : JacobiPreconditioner,
+  r : Array[Double],
+  out : Array[Double],
+  n : Int32,
+) -> Result[Unit, @core.SparseError] {
+  if n != self.inv_diag.length() || r.length() < n || out.length() < n {
+    return Err(@core.SparseError::DimensionMismatch)
+  }
+  for index = 0; index < n; index = index + 1 {
+    let value = self.inv_diag[index] * r[index]
+    if !interfaces_is_finite(value) {
+      return Err(@core.SparseError::NumericalBreakdown)
+    }
+    out[index] = value
+  }
+  Ok(())
+}

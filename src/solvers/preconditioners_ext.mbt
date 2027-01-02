@@ -463,3 +463,114 @@ pub impl PreconditionerInfo for IC0Preconditioner with fn name(
 ) -> String {
   "IC(0)"
 }
+
+///|
+/// Applies SSOR into `out[0..n]` reusing `out` as forward/backward
+/// substitution scratch, without allocating temporary vectors.
+pub fn SSORPreconditioner::apply_into(
+  self : SSORPreconditioner,
+  r : Array[Double],
+  out : Array[Double],
+  n : Int32,
+) -> Result[Unit, @core.SparseError] {
+  if n != self.n || r.length() < n || out.length() < n {
+    return Err(@core.SparseError::DimensionMismatch)
+  }
+  for row = 0; row < n; row = row + 1 {
+    let mut sum = r[row]
+    for position = self.row_ptr[row]
+        position < self.diag_pos[row]
+        position = position + 1 {
+      let col = self.col_indices[position]
+      sum = sum - self.omega * self.values[position] * out[col]
+    }
+    let diagonal = self.values[self.diag_pos[row]]
+    if !precond_ext_is_finite(diagonal) || diagonal == 0.0 {
+      return Err(@core.SparseError::NumericalBreakdown)
+    }
+    let value = sum / diagonal
+    if !precond_ext_is_finite(value) {
+      return Err(@core.SparseError::NumericalBreakdown)
+    }
+    out[row] = value
+  }
+  let mut row = n - 1
+  while row >= 0 {
+    let diagonal = self.values[self.diag_pos[row]]
+    let mut sum = diagonal * out[row]
+    for position = self.diag_pos[row] + 1
+        position < self.row_ptr[row + 1]
+        position = position + 1 {
+      let col = self.col_indices[position]
+      sum = sum - self.omega * self.values[position] * out[col]
+    }
+    let value = sum / diagonal
+    if !precond_ext_is_finite(value) {
+      return Err(@core.SparseError::NumericalBreakdown)
+    }
+    out[row] = value
+    row = row - 1
+  }
+  let scale = self.omega * (2.0 - self.omega)
+  for index = 0; index < n; index = index + 1 {
+    let value = out[index] * scale
+    if !precond_ext_is_finite(value) {
+      return Err(@core.SparseError::NumericalBreakdown)
+    }
+    out[index] = value
+  }
+  Ok(())
+}
+
+///|
+/// Applies IC(0) into `out[0..n]` reusing `out` for forward/backward
+/// substitution scratch, without allocating temporary vectors.
+pub fn IC0Preconditioner::apply_into(
+  self : IC0Preconditioner,
+  r : Array[Double],
+  out : Array[Double],
+  n : Int32,
+) -> Result[Unit, @core.SparseError] {
+  if n != self.n || r.length() < n || out.length() < n {
+    return Err(@core.SparseError::DimensionMismatch)
+  }
+  for row = 0; row < n; row = row + 1 {
+    let mut sum = r[row]
+    for position = self.lower_row_ptr[row]
+        position < self.lower_diag_pos[row]
+        position = position + 1 {
+      let col = self.lower_col_indices[position]
+      sum = sum - self.lower_values[position] * out[col]
+    }
+    let diagonal = self.lower_values[self.lower_diag_pos[row]]
+    if !precond_ext_is_finite(diagonal) || diagonal == 0.0 {
+      return Err(@core.SparseError::NumericalBreakdown)
+    }
+    let value = sum / diagonal
+    if !precond_ext_is_finite(value) {
+      return Err(@core.SparseError::NumericalBreakdown)
+    }
+    out[row] = value
+  }
+  let mut row = n - 1
+  while row >= 0 {
+    let start = self.upper_row_ptr[row]
+    let end = self.upper_row_ptr[row + 1]
+    let diagonal = self.upper_values[start]
+    if !precond_ext_is_finite(diagonal) || diagonal == 0.0 {
+      return Err(@core.SparseError::NumericalBreakdown)
+    }
+    let mut sum = out[row]
+    for position = start + 1; position < end; position = position + 1 {
+      let col = self.upper_col_indices[position]
+      sum = sum - self.upper_values[position] * out[col]
+    }
+    let value = sum / diagonal
+    if !precond_ext_is_finite(value) {
+      return Err(@core.SparseError::NumericalBreakdown)
+    }
+    out[row] = value
+    row = row - 1
+  }
+  Ok(())
+}

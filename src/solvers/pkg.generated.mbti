@@ -32,6 +32,10 @@ pub fn cholesky_ordering(@core.SparseMatrix[Double]) -> Result[CholeskyOrderingI
 
 pub fn cholesky_solve(@core.SparseMatrix[Double], Array[Double]) -> Result[Array[Double], @core.SparseError]
 
+pub fn cholesky_solve_many_with_factor(@core.SparseMatrix[Double], Array[Array[Double]]) -> Result[Array[Array[Double]], @core.SparseError]
+
+pub fn cholesky_solve_with_factor(@core.SparseMatrix[Double], Array[Double]) -> Result[Array[Double], @core.SparseError]
+
 pub fn eigenpair_residual_norm(@core.SparseMatrix[Double], Double, Array[Double]) -> Result[Double, @core.SparseError]
 
 pub fn experimental_reordering_comparison(@core.SparseMatrix[Double]) -> Result[ReorderingComparisonReport, @core.SparseError]
@@ -104,7 +108,11 @@ pub fn lanczos_eigen_with_options(@core.SparseMatrix[Double], Int32, Int32, Doub
 
 pub fn ldlt_factor(@core.SparseMatrix[Double]) -> Result[LDLTFactors, @core.SparseError]
 
+pub fn ldlt_numeric_with_symbolic(@core.SparseMatrix[Double], LDLTSymbolicPlan) -> Result[LDLTFactors, @core.SparseError]
+
 pub fn ldlt_solve(@core.SparseMatrix[Double], Array[Double]) -> Result[Array[Double], @core.SparseError]
+
+pub fn ldlt_symbolic(@core.SparseMatrix[Double]) -> Result[LDLTSymbolicPlan, @core.SparseError]
 
 pub fn lsqr_solve(@core.SparseMatrix[Double], Array[Double], Double, Int32) -> Result[Array[Double], @core.SparseError]
 
@@ -129,6 +137,8 @@ pub fn minres_solve_with_x0(@core.SparseMatrix[Double], Array[Double], Array[Dou
 pub fn minres_solve_with_x0_and_callback(@core.SparseMatrix[Double], Array[Double], Array[Double], Double, Int32, (SolverIteration) -> Unit) -> Result[Array[Double], @core.SparseError]
 
 pub fn numeric_cholesky(@core.SparseMatrix[Double], ordered? : Bool, permutation? : Array[Int32]) -> Result[@core.SparseMatrix[Double], @core.SparseError]
+
+pub fn numeric_cholesky_with_pattern(@core.SparseMatrix[Double], @core.SparseMatrix[Double]) -> Result[@core.SparseMatrix[Double], @core.SparseError]
 
 pub fn numerical_health_report(@core.SparseMatrix[Double]) -> Result[NumericalHealthReport, @core.SparseError]
 
@@ -188,6 +198,8 @@ pub fn sparse_lu_factor(@core.SparseMatrix[Double]) -> Result[SparseLUFactors, @
 
 pub fn sparse_lu_factor_checked(@core.SparseMatrix[Double]) -> Result[SparseLUFactors, @core.SparseError]
 
+pub fn sparse_lu_numeric(@core.SparseMatrix[Double], SparseLUSymbolicPlan) -> Result[SparseLUFactors, @core.SparseError]
+
 pub fn sparse_lu_refine(SparseLUFactors, @core.SparseMatrix[Double], Array[Double], Array[Double], Int32, Double) -> Result[(Array[Double], Int32), @core.SparseError]
 
 pub fn sparse_lu_solve(@core.SparseMatrix[Double], Array[Double]) -> Result[Array[Double], @core.SparseError]
@@ -204,11 +216,15 @@ pub fn sparse_lu_solve_transpose(@core.SparseMatrix[Double], Array[Double]) -> R
 
 pub fn sparse_lu_solve_transpose_checked(@core.SparseMatrix[Double], Array[Double]) -> Result[Array[Double], @core.SparseError]
 
+pub fn sparse_lu_symbolic(@core.SparseMatrix[Double]) -> Result[SparseLUSymbolicPlan, @core.SparseError]
+
 pub fn sparse_upper_triangular_solve(@core.SparseMatrix[Double], Array[Double]) -> Result[Array[Double], @core.SparseError]
 
 pub fn structural_rank(@core.SparseMatrix[Double]) -> Int32
 
 pub fn structural_rank_checked(@core.SparseMatrix[Double]) -> Result[Int32, @core.SparseError]
+
+pub fn structural_row_permutation(@core.SparseMatrix[Double]) -> Result[Array[Int32], @core.SparseError]
 
 pub fn summarize_arnoldi_residuals(Array[ArnoldiRitzValue]) -> EigenResidualSummary
 
@@ -258,6 +274,7 @@ pub struct BlockJacobiPreconditioner {
   block_lu : Array[Array[Array[Double]]]
   block_pivots : Array[Array[Int32]]
 }
+pub fn BlockJacobiPreconditioner::apply_into(Self, Array[Double], Array[Double], Int32) -> Result[Unit, @core.SparseError]
 pub fn BlockJacobiPreconditioner::block_size(Self) -> Int32
 pub fn BlockJacobiPreconditioner::from_matrix(@core.SparseMatrix[Double], Int32) -> Result[Self, @core.SparseError]
 pub fn BlockJacobiPreconditioner::size(Self) -> Int32
@@ -345,6 +362,7 @@ pub struct IC0Preconditioner {
   upper_col_indices : Array[Int32]
   upper_values : Array[Double]
 }
+pub fn IC0Preconditioner::apply_into(Self, Array[Double], Array[Double], Int32) -> Result[Unit, @core.SparseError]
 pub fn IC0Preconditioner::factor_nnz(Self) -> Int32
 pub fn IC0Preconditioner::from_matrix(@core.SparseMatrix[Double]) -> Result[Self, @core.SparseError]
 pub fn IC0Preconditioner::size(Self) -> Int32
@@ -358,6 +376,7 @@ pub struct ILU0Preconditioner {
   values : Array[Double]
   diag_pos : Array[Int32]
 }
+pub fn ILU0Preconditioner::apply_into(Self, Array[Double], Array[Double], Int32) -> Result[Unit, @core.SparseError]
 pub fn ILU0Preconditioner::from_matrix(@core.SparseMatrix[Double]) -> Result[Self, @core.SparseError]
 pub impl Preconditioner for ILU0Preconditioner
 pub impl PreconditionerInfo for ILU0Preconditioner
@@ -370,6 +389,7 @@ pub struct ILUTPreconditioner {
   u_rows : Array[Array[(Int32, Double)]]
   u_diag : Array[Double]
 }
+pub fn ILUTPreconditioner::apply_into(Self, Array[Double], Array[Double], Int32) -> Result[Unit, @core.SparseError]
 pub fn ILUTPreconditioner::drop_tolerance(Self) -> Double
 pub fn ILUTPreconditioner::factor_nnz(Self) -> Int32
 pub fn ILUTPreconditioner::fill_limit(Self) -> Int32
@@ -380,6 +400,7 @@ pub impl PreconditionerInfo for ILUTPreconditioner
 
 pub struct IdentityPreconditioner {
 }
+pub fn IdentityPreconditioner::apply_into(Self, Array[Double], Array[Double], Int32) -> Result[Unit, @core.SparseError]
 pub fn IdentityPreconditioner::new() -> Self
 pub impl Preconditioner for IdentityPreconditioner
 pub impl PreconditionerInfo for IdentityPreconditioner
@@ -403,6 +424,7 @@ pub(all) struct IterativeSolverReport {
 pub struct JacobiPreconditioner {
   inv_diag : Array[Double]
 }
+pub fn JacobiPreconditioner::apply_into(Self, Array[Double], Array[Double], Int32) -> Result[Unit, @core.SparseError]
 pub fn JacobiPreconditioner::from_matrix(@core.SparseMatrix[Double]) -> Result[Self, @core.SparseError]
 pub impl Preconditioner for JacobiPreconditioner
 pub impl PreconditionerInfo for JacobiPreconditioner
@@ -423,6 +445,16 @@ pub struct LDLTSolver {
 pub fn LDLTSolver::default() -> Self
 pub fn LDLTSolver::new() -> Self
 pub impl LinearSolver for LDLTSolver
+
+pub struct LDLTSymbolicPlan {
+  n : Int32
+  pattern_nnz : Int32
+  row_ptr : Array[Int32]
+  col_indices : Array[Int32]
+  structural_fingerprint : Int64
+}
+pub fn LDLTSymbolicPlan::pattern_nnz(Self) -> Int32
+pub fn LDLTSymbolicPlan::size(Self) -> Int32
 
 pub(all) struct LanczosEigenpair {
   eigenvalue : Double
@@ -473,6 +505,7 @@ pub struct PolynomialPreconditioner {
   col_indices : Array[Int32]
   values : Array[Double]
 }
+pub fn PolynomialPreconditioner::apply_into(Self, Array[Double], Array[Double], Array[Double], Array[Double], Int32) -> Result[Unit, @core.SparseError]
 pub fn PolynomialPreconditioner::degree(Self) -> Int32
 pub fn PolynomialPreconditioner::from_matrix(@core.SparseMatrix[Double], Int32) -> Result[Self, @core.SparseError]
 pub fn PolynomialPreconditioner::from_matrix_with_scale(@core.SparseMatrix[Double], Int32, Double) -> Result[Self, @core.SparseError]
@@ -543,6 +576,7 @@ pub struct SSORPreconditioner {
   diag_pos : Array[Int32]
   omega : Double
 }
+pub fn SSORPreconditioner::apply_into(Self, Array[Double], Array[Double], Int32) -> Result[Unit, @core.SparseError]
 pub fn SSORPreconditioner::from_matrix(@core.SparseMatrix[Double], Double) -> Result[Self, @core.SparseError]
 pub fn SSORPreconditioner::omega(Self) -> Double
 pub fn SSORPreconditioner::size(Self) -> Int32
@@ -623,6 +657,17 @@ pub fn SparseLUFactors::solve(Self, Array[Double]) -> Result[Array[Double], @cor
 pub fn SparseLUFactors::solve_many(Self, Array[Array[Double]]) -> Result[Array[Array[Double]], @core.SparseError]
 pub fn SparseLUFactors::solve_transpose(Self, Array[Double]) -> Result[Array[Double], @core.SparseError]
 pub fn SparseLUFactors::upper_nnz(Self) -> Int32
+
+pub struct SparseLUSymbolicPlan {
+  n : Int32
+  nnz : Int32
+  col_ptr : Array[Int32]
+  row_indices : Array[Int32]
+  value_positions : Array[Int32]
+  structural_fingerprint : Int64
+}
+pub fn SparseLUSymbolicPlan::nnz(Self) -> Int32
+pub fn SparseLUSymbolicPlan::size(Self) -> Int32
 
 // Type aliases
 

@@ -582,3 +582,294 @@ pub fn Workspace::spgemm_numeric(
     cols: b.cols,
   })
 }
+
+///|
+/// Reusable solver PCG scratch including the solution vector.
+pub(all) struct SolverPcgWorkspace {
+  n : Int32
+  x : Array[Double]
+  r : Array[Double]
+  z : Array[Double]
+  p : Array[Double]
+  ap : Array[Double]
+}
+
+///|
+/// Prepares or reuses the A3 zero-GC PCG scratch slots (`x`, `r`, `z`, `p`,
+/// `ap`).
+pub fn Workspace::prepare_solver_pcg(
+  self : Workspace,
+  n : Int32,
+) -> Result[SolverPcgWorkspace, @core.SparseError] {
+  if n < 0 {
+    return Err(@core.SparseError::DimensionMismatch)
+  }
+  let x = match self.temp_doubles("solver.pcg.x", n) {
+    Ok(value) => value
+    Err(error) => return Err(error)
+  }
+  let r = match self.temp_doubles("solver.pcg.r", n) {
+    Ok(value) => value
+    Err(error) => return Err(error)
+  }
+  let z = match self.temp_doubles("solver.pcg.z", n) {
+    Ok(value) => value
+    Err(error) => return Err(error)
+  }
+  let p = match self.temp_doubles("solver.pcg.p", n) {
+    Ok(value) => value
+    Err(error) => return Err(error)
+  }
+  let ap = match self.temp_doubles("solver.pcg.ap", n) {
+    Ok(value) => value
+    Err(error) => return Err(error)
+  }
+  Ok(SolverPcgWorkspace::{ n, x, r, z, p, ap, })
+}
+
+///|
+/// Reusable GMRES/FGMRES(m) scratch with per-column basis arrays so that
+/// Arnoldi operations run on whole vectors without slicing or allocating.
+pub(all) struct SolverGmresWorkspace {
+  n : Int32
+  restart : Int32
+  basis : Array[Array[Double]]
+  z_basis : Array[Array[Double]]
+  x : Array[Double]
+  trial : Array[Double]
+  w : Array[Double]
+  r : Array[Double]
+  ax : Array[Double]
+  h : Array[Double]
+  cs : Array[Double]
+  sn : Array[Double]
+  g : Array[Double]
+  y : Array[Double]
+}
+
+///|
+/// Prepares or reuses A3 zero-GC GMRES/FGMRES(m) bases, Hessenberg and
+/// rotation scratch for size `n` and restart `restart`.
+pub fn Workspace::prepare_solver_gmres(
+  self : Workspace,
+  n : Int32,
+  restart : Int32,
+) -> Result[SolverGmresWorkspace, @core.SparseError] {
+  if n < 0 || restart <= 0 {
+    return Err(@core.SparseError::DimensionMismatch)
+  }
+  let basis_length = n.to_int64() * (restart.to_int64() + 1L)
+  let h_length = (restart.to_int64() + 1L) * restart.to_int64()
+  if basis_length > 2147483647L || h_length > 2147483647L {
+    return Err(@core.SparseError::DimensionMismatch)
+  }
+  let basis : Array[Array[Double]] = []
+  for index = 0; index <= restart; index = index + 1 {
+    let row = match self.temp_doubles("solver.gmres.v.\{index}", n) {
+      Ok(value) => value
+      Err(error) => return Err(error)
+    }
+    basis.push(row)
+  }
+  let z_basis : Array[Array[Double]] = []
+  for index = 0; index < restart; index = index + 1 {
+    let row = match self.temp_doubles("solver.gmres.z.\{index}", n) {
+      Ok(value) => value
+      Err(error) => return Err(error)
+    }
+    z_basis.push(row)
+  }
+  let w = match self.temp_doubles("solver.gmres.w", n) {
+    Ok(value) => value
+    Err(error) => return Err(error)
+  }
+  let r = match self.temp_doubles("solver.gmres.r", n) {
+    Ok(value) => value
+    Err(error) => return Err(error)
+  }
+  let ax = match self.temp_doubles("solver.gmres.ax", n) {
+    Ok(value) => value
+    Err(error) => return Err(error)
+  }
+  let trial = match self.temp_doubles("solver.gmres.trial", n) {
+    Ok(value) => value
+    Err(error) => return Err(error)
+  }
+  let x = match self.temp_doubles("solver.gmres.x", n) {
+    Ok(value) => value
+    Err(error) => return Err(error)
+  }
+  let h = match self.temp_doubles("solver.gmres.h", h_length.to_int()) {
+    Ok(value) => value
+    Err(error) => return Err(error)
+  }
+  let cs = match self.temp_doubles("solver.gmres.cs", restart) {
+    Ok(value) => value
+    Err(error) => return Err(error)
+  }
+  let sn = match self.temp_doubles("solver.gmres.sn", restart) {
+    Ok(value) => value
+    Err(error) => return Err(error)
+  }
+  let g = match self.temp_doubles("solver.gmres.g", restart + 1) {
+    Ok(value) => value
+    Err(error) => return Err(error)
+  }
+  let y = match self.temp_doubles("solver.gmres.y", restart) {
+    Ok(value) => value
+    Err(error) => return Err(error)
+  }
+  Ok(SolverGmresWorkspace::{
+    n,
+    restart,
+    basis,
+    z_basis,
+    x,
+    trial,
+    w,
+    r,
+    ax,
+    h,
+    cs,
+    sn,
+    g,
+    y,
+  })
+}
+
+///|
+/// Reusable right-preconditioned BiCGSTAB scratch including the solution and
+/// preconditioned search vectors.
+pub(all) struct PipelineBicgstabWorkspace {
+  n : Int32
+  x : Array[Double]
+  r : Array[Double]
+  r_hat : Array[Double]
+  p : Array[Double]
+  v : Array[Double]
+  s : Array[Double]
+  t : Array[Double]
+  ph : Array[Double]
+  sh : Array[Double]
+  ax : Array[Double]
+}
+
+///|
+/// Prepares or reuses the A3 zero-GC BiCGSTAB workspace.
+pub fn Workspace::prepare_solver_bicgstab(
+  self : Workspace,
+  n : Int32,
+) -> Result[PipelineBicgstabWorkspace, @core.SparseError] {
+  if n < 0 {
+    return Err(@core.SparseError::DimensionMismatch)
+  }
+  let names = [
+    "solver.bicgstab.x", "solver.bicgstab.r", "solver.bicgstab.r_hat", "solver.bicgstab.p",
+    "solver.bicgstab.v", "solver.bicgstab.s", "solver.bicgstab.t", "solver.bicgstab.ph",
+    "solver.bicgstab.sh", "solver.bicgstab.ax",
+  ]
+  let buffers : Array[Array[Double]] = []
+  for name in names {
+    let buffer = match self.temp_doubles(name, n) {
+      Ok(value) => value
+      Err(error) => return Err(error)
+    }
+    buffers.push(buffer)
+  }
+  Ok(PipelineBicgstabWorkspace::{
+    n,
+    x: buffers[0],
+    r: buffers[1],
+    r_hat: buffers[2],
+    p: buffers[3],
+    v: buffers[4],
+    s: buffers[5],
+    t: buffers[6],
+    ph: buffers[7],
+    sh: buffers[8],
+    ax: buffers[9],
+  })
+}
+
+///|
+/// Reusable TFQMR scratch vectors.
+pub(all) struct PipelineTfqmrWorkspace {
+  n : Int32
+  x : Array[Double]
+  rstar : Array[Double]
+  u : Array[Double]
+  w : Array[Double]
+  uhat : Array[Double]
+  v : Array[Double]
+  d : Array[Double]
+  ax : Array[Double]
+  u_next : Array[Double]
+  tmp_u : Array[Double]
+  tmp_v : Array[Double]
+  au : Array[Double]
+}
+
+///|
+/// Prepares or reuses the A3 zero-GC TFQMR workspace.
+pub fn Workspace::prepare_solver_tfqmr(
+  self : Workspace,
+  n : Int32,
+) -> Result[PipelineTfqmrWorkspace, @core.SparseError] {
+  if n < 0 {
+    return Err(@core.SparseError::DimensionMismatch)
+  }
+  let names = [
+    "solver.tfqmr.x", "solver.tfqmr.rstar", "solver.tfqmr.u", "solver.tfqmr.w", "solver.tfqmr.uhat",
+    "solver.tfqmr.v", "solver.tfqmr.d", "solver.tfqmr.ax", "solver.tfqmr.u_next",
+    "solver.tfqmr.tmp_u", "solver.tfqmr.tmp_v", "solver.tfqmr.au",
+  ]
+  let buffers : Array[Array[Double]] = []
+  for name in names {
+    let buffer = match self.temp_doubles(name, n) {
+      Ok(value) => value
+      Err(error) => return Err(error)
+    }
+    buffers.push(buffer)
+  }
+  Ok(PipelineTfqmrWorkspace::{
+    n,
+    x: buffers[0],
+    rstar: buffers[1],
+    u: buffers[2],
+    w: buffers[3],
+    uhat: buffers[4],
+    v: buffers[5],
+    d: buffers[6],
+    ax: buffers[7],
+    u_next: buffers[8],
+    tmp_u: buffers[9],
+    tmp_v: buffers[10],
+    au: buffers[11],
+  })
+}
+
+///|
+/// Reusable history buffer for per-iteration residual records.
+pub(all) struct SolverHistoryWorkspace {
+  capacity : Int32
+  residuals : Array[Double]
+}
+
+///|
+/// Prepares or reuses a residual-history buffer capable of holding
+/// `max_iter + 1` records (initial residual plus one per iteration).
+pub fn Workspace::prepare_solver_history(
+  self : Workspace,
+  max_iter : Int32,
+) -> Result[SolverHistoryWorkspace, @core.SparseError] {
+  if max_iter < 0 {
+    return Err(@core.SparseError::DimensionMismatch)
+  }
+  let capacity = max_iter + 1
+  let residuals = match
+    self.temp_doubles("solver.history.residuals", capacity) {
+    Ok(value) => value
+    Err(error) => return Err(error)
+  }
+  Ok(SolverHistoryWorkspace::{ capacity, residuals, })
+}

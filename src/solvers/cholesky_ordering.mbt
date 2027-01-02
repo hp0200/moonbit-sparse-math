@@ -158,7 +158,7 @@ fn cholesky_solve_ordered(
     permuted_rhs[new_index] = b[ordered.permutation[new_index]]
   }
   let permuted_solution = match
-    cholesky_solve_with_factor(n, ordered.factor, permuted_rhs) {
+    cholesky_solve_with_factor_sized(n, ordered.factor, permuted_rhs) {
     Ok(value) => value
     Err(error) => return Err(error)
   }
@@ -179,7 +179,7 @@ fn cholesky_solve_natural(
     Ok(value) => value
     Err(error) => return Err(error)
   }
-  cholesky_solve_with_factor(n, factor, b)
+  cholesky_solve_with_factor_sized(n, factor, b)
 }
 
 ///|

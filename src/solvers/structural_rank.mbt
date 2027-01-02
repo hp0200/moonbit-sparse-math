@@ -195,3 +195,49 @@ pub fn is_structurally_singular_checked(
   }
   Ok(is_structurally_singular(csr))
 }
+
+///|
+/// Computes a row permutation `perm` such that row `i` of the permuted matrix
+/// is row `perm[i]` of the original square matrix and its diagonal entry
+/// `(i, i)` is a stored nonzero entry. Uses the maximum bipartite matching
+/// from Hopcroft-Karp; returns `StructuralSingular` when no perfect matching
+/// exists and `DimensionMismatch` for malformed or non-square CSR input.
+pub fn structural_row_permutation(
+  csr : @core.SparseMatrix[Double],
+) -> Result[Array[Int32], @core.SparseError] {
+  if !@core.csr_structure_valid(csr) {
+    return Err(@core.SparseError::DimensionMismatch)
+  }
+  let rows = csr.row_ptr.length() - 1
+  let cols = csr.cols
+  if rows != cols {
+    return Err(@core.SparseError::DimensionMismatch)
+  }
+  if rows == 0 {
+    return Ok([])
+  }
+  let pair_u : Array[Int32] = Array::make(rows, -1)
+  let pair_v : Array[Int32] = Array::make(rows, -1)
+  let distance : Array[Int32] = Array::make(rows, -1)
+  while true {
+    let shortest_augmenting_length = structural_rank_bfs(
+      csr, rows, pair_u, pair_v, distance,
+    )
+    if shortest_augmenting_length == -1 {
+      break
+    }
+    for row = 0; row < rows; row = row + 1 {
+      if pair_u[row] == -1 {
+        let _ = structural_rank_dfs(
+          csr, row, pair_u, pair_v, distance, shortest_augmenting_length,
+        )
+      }
+    }
+  }
+  for col = 0; col < cols; col = col + 1 {
+    if pair_v[col] == -1 {
+      return Err(@core.SparseError::StructuralSingular)
+    }
+  }
+  Ok(pair_v)
+}

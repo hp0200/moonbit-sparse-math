@@ -187,6 +187,10 @@ pub fn[T : SparseRing] spmv(SparseMatrix[T], Array[T]) -> Result[Array[T], Spars
 
 pub fn spmv_dia(DIAMatrix, Array[Double]) -> Result[Array[Double], SparseError]
 
+pub fn spmv_into(SparseMatrix[Double], Array[Double], Array[Double]) -> Result[Unit, SparseError]
+
+pub fn spmv_into_validated(SparseMatrix[Double], Array[Double], Array[Double]) -> Result[Unit, SparseError]
+
 pub fn spmv_lil(LILMatrix, Array[Double]) -> Result[Array[Double], SparseError]
 
 pub fn spmv_sell_scalar(SellMatrix, Array[Double]) -> Array[Double]
