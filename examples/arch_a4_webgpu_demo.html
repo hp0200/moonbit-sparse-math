@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>moonbit-sparse-math A4 — WebGPU 可选卸载与零拷贝管线</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #08101c;
+      --panel: #101b2d;
+      --line: #22324a;
+      --text: #dce8f6;
+      --muted: #8fa5c0;
+      --cyan: #4de2f2;
+      --green: #67e8a0;
+      --amber: #f5c26b;
+      --red: #ff7c91;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: radial-gradient(circle at 20% 0%, #132846, var(--bg) 55%);
+      color: var(--text);
+      font-family: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+      line-height: 1.55;
+    }
+    main { max-width: 1180px; margin: 0 auto; padding: 28px 20px 60px; }
+    h1 { font-size: 26px; margin: 0 0 8px; }
+    h2 { font-size: 16px; margin: 22px 0 10px; color: var(--cyan); }
+    .subtitle { color: var(--muted); margin: 0 0 18px; }
+    .card {
+      background: rgba(16, 27, 45, 0.88);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+    }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; }
+    .kv { border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; background: rgba(8, 16, 28, 0.55); }
+    .kv span { display: block; color: var(--muted); font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase; }
+    .kv strong { font-size: 14px; word-break: break-word; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { border-bottom: 1px solid var(--line); padding: 7px 8px; text-align: left; vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; }
+    code, pre { font-family: "Cascadia Code", Consolas, monospace; }
+    pre {
+      white-space: pre-wrap;
+      word-break: break-word;
+      background: #07101d;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 11px;
+      max-height: 440px;
+      overflow: auto;
+    }
+    .ok { color: var(--green); }
+    .warn { color: var(--amber); }
+    .bad { color: var(--red); }
+    .pill { display: inline-block; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--line); font-size: 11px; }
+    .note { color: var(--muted); font-size: 12px; }
+    a { color: var(--cyan); }
+    #out { display: none; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>moonbit-sparse-math A4 — WebGPU 可选卸载与端到端零拷贝管线</h1>
+  <p class="subtitle">
+    核心调度、WGSL 生成、流式解析、零拷贝/单次拷贝路径均在 MoonBit <code>.mbt</code> 中实现；
+    本页面 JavaScript 只负责加载 MoonBit 生成的 JS 模块、渲染 JSON 报告与展示回退原因。
+  </p>
+
+  <div id="status" class="card">
+    <strong>准备中…</strong>
+    <p class="note">
+      请先在仓库根目录运行 <code>moon build tools/arch_a4_webgpu_runner --target js --release</code>，
+      再通过本地 HTTP 服务打开本页面（例如 <code>python -m http.server 8000</code>）。
+      也可以直接运行 <code>node tools/run_arch_a4_webgpu_edge.mjs --require-webgpu</code> 在无头 Edge/Chromium 中复现。
+    </p>
+  </div>
+
+  <section id="report" hidden>
+    <h2>1. 能力探测（真实 adapter / limits / features）</h2>
+    <div id="caps" class="grid"></div>
+
+    <h2>2. WebGPU 可选卸载与 Portable 对拍</h2>
+    <div class="card">
+      <table>
+        <thead>
+          <tr>
+            <th>操作</th><th>实际后端</th><th>设备执行</th><th>回退</th>
+            <th>一致性 / 最大相对误差</th><th>计划与调度</th><th>回退原因</th>
+          </tr>
+        </thead>
+        <tbody id="ops"></tbody>
+      </table>
+      <p class="note">
+        WebGPU 仅是可选的加速路径：小矩阵、无 <code>navigator.gpu</code> / adapter 的环境、
+        结果超出容差与不支持的预条件器都会自动回退到 Portable，并保留完整原因。
+      </p>
+    </div>
+
+    <h2>3. 端到端零拷贝 / 单次拷贝（JS TypedArray / SharedArrayBuffer）</h2>
+    <div id="zerocopy" class="grid"></div>
+
+    <h2>4. 浏览器 / Worker / SharedArrayBuffer 部署前提</h2>
+    <div id="worker" class="grid"></div>
+    <p class="note">
+      <code>SharedArrayBuffer</code> 需要安全上下文（HTTPS 或 localhost）以及跨源隔离响应头
+      <code>Cross-Origin-Opener-Policy: same-origin</code> / <code>Cross-Origin-Embedder-Policy: require-corp</code>；
+      缺少 <code>Worker</code> / <code>Atomics</code> / 多硬件线程时，协议明确回退单线程。
+      WebGPU 不存在或 adapter 请求失败时，本次报告会直接记录实际阻塞原因，不伪造 GPU 性能。
+    </p>
+
+    <h2>5. 原始 JSON 报告</h2>
+    <pre id="raw"></pre>
+  </section>
+</main>
+<pre id="out">pending</pre>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const esc = (value) => String(value ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
+  const badge = (value, good) => `<span class="pill ${good ? "ok" : "warn"}">${esc(value)}</span>`;
+
+  function renderKv(target, entries) {
+    target.innerHTML = entries.map(([label, value]) =>
+      `<div class="kv"><span>${esc(label)}</span><strong>${esc(value)}</strong></div>`
+    ).join("");
+  }
+
+  function renderReport(text) {
+    const report = JSON.parse(text);
+    $("status").innerHTML = `<strong class="${report.capabilities && report.capabilities.available ? "ok" : "warn"}">` +
+      `WebGPU ${report.capabilities && report.capabilities.available ? "可用（真实设备执行）" : "不可用（已自动回退 Portable）"}</strong>` +
+      `<p class="note">${esc(report.capabilities && report.capabilities.reason || "")}</p>`;
+    const caps = report.capabilities || {};
+    renderKv($("caps"), [
+      ["target", caps.target],
+      ["navigator.gpu", caps.navigator_gpu_present],
+      ["adapter / device", `${caps.adapter_available} / ${caps.device_available}`],
+      ["vendor", caps.adapter_vendor],
+      ["architecture", caps.adapter_architecture],
+      ["shader-f16", caps.shader_f16],
+      ["timestamp-query", caps.timestamp_query],
+      ["maxComputeWorkgroupStorageSize", caps.max_compute_workgroup_storage_size],
+      ["maxComputeInvocationsPerWorkgroup", caps.max_compute_invocations_per_workgroup],
+      ["maxComputeWorkgroupsPerDimension", caps.max_compute_workgroups_per_dimension],
+      ["maxStorageBufferBindingSize", caps.max_storage_buffer_binding_size],
+      ["maxBufferSize", caps.max_buffer_size],
+      ["reason", caps.reason],
+    ]);
+    const ops = [
+      ["Spmv", report.spmv], ["Dot", report.dot], ["Norm2", report.norm2], ["Axpy", report.axpy],
+      ["Preconditioner Jacobi", report.jacobi_apply],
+      ["Preconditioner Polynomial", report.polynomial_apply],
+      ["Preconditioner ILU(0) 回退", report.ilu0_apply_fallback],
+      ["小矩阵阈值回退", report.small_matrix_fallback],
+      ["严格容差读回不一致回退", report.mismatch_fallback],
+    ];
+    $("ops").innerHTML = ops.filter(([, entry]) => entry).map(([name, entry]) => {
+      const ok = entry && entry.consistent && !entry.fallback_used;
+      return `<tr>
+        <td>${esc(name)}</td>
+        <td>${esc(entry.backend_used)}</td>
+        <td>${entry.device_used ? badge("device", true) : badge("no", false)}</td>
+        <td>${entry.fallback_used ? badge("fallback", false) : badge("no", true)}</td>
+        <td>${entry.consistency_checked ? (entry.consistent ? "consistent" : "mismatch") : "-"} / ${esc(entry.max_relative_error)} (tol ${esc(entry.tolerance)})</td>
+        <td>${esc(entry.kernel_plan_name || "-")} · ${esc(entry.workgroups_dispatched)} groups</td>
+        <td>${esc(entry.fallback_reason || entry.preconditioner_plan_reason || "")}</td>
+      </tr>`;
+    }).join("");
+    const zc = report.zero_copy_js || {};
+    renderKv($("zerocopy"), [
+      ["CSR source kind", zc.csr_source_kind],
+      ["CSR import copies / zero-copy", `${zc.csr_copy_count} / ${zc.csr_zero_copy}`],
+      ["Vector source kind", zc.vector_source_kind],
+      ["Vector import copies / zero-copy", `${zc.vector_copy_count} / ${zc.vector_zero_copy}`],
+      ["SpMV total boundary copies", zc.spmv_total_copy_count],
+      ["SpMV zero-copy", zc.spmv_zero_copy],
+      ["SpMV peak staging bytes", zc.spmv_peak_bytes],
+      ["SpMV matches Portable", zc.spmv_consistent],
+      ["SpMV max relative error", zc.spmv_max_relative_error],
+      ["Misaligned import copies / zero-copy", `${zc.misaligned_copy_count} / ${zc.misaligned_zero_copy}`],
+      ["Misaligned aligned-Workspace allocations", zc.misaligned_aligned_allocations_delta],
+      ["Misaligned note", zc.misaligned_note],
+    ]);
+    const worker = report.wasm_worker_prerequisites || {};
+    renderKv($("worker"), [
+      ["target", worker.target],
+      ["SharedArrayBuffer", worker.shared_array_buffer],
+      ["Worker", worker.worker],
+      ["Atomics", worker.atomics],
+      ["hardware_threads", worker.hardware_threads],
+      ["Worker mode available", worker.available],
+      ["Fallback reason", worker.reason],
+    ]);
+    $("raw").textContent = JSON.stringify(report, null, 2);
+    $("report").hidden = false;
+  }
+
+  window.addEventListener("a4-done", (event) => {
+    try { renderReport(event.detail); } catch (error) { $("status").innerHTML = `<strong class="bad">展示失败：${esc(error)}</strong>`; }
+  });
+  const poll = setInterval(() => {
+    if (typeof window.__a4Result === "string") {
+      clearInterval(poll);
+      try { renderReport(window.__a4Result); } catch (error) { $("status").innerHTML = `<strong class="bad">展示失败：${esc(error)}</strong>`; }
+    }
+  }, 150);
+</script>
+<script type="module" src="../_build/js/release/build/tools/arch_a4_webgpu_runner/arch_a4_webgpu_runner.js"></script>
+</body>
+</html>

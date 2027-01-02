@@ -127,6 +127,8 @@ pub fn csr_to_sell(@core.SparseMatrix[Double], Int32) -> @core.SellMatrix
 
 pub fn csr_to_sell_checked(@core.SparseMatrix[Double], Int32) -> Result[@core.SellMatrix, @core.SparseError]
 
+pub fn csv_visit_chunks(Array[String], (Int32, Int32, Double) -> Result[Unit, String]) -> Result[@core.CsvChunkVisitMeta, String]
+
 pub fn dia_to_csr(@core.DIAMatrix) -> @core.SparseMatrix[Double]
 
 pub fn dia_to_csr_checked(@core.DIAMatrix) -> Result[@core.SparseMatrix[Double], @core.SparseError]
@@ -363,6 +365,10 @@ pub fn minres_solve_with_x0(@core.SparseMatrix[Double], Array[Double], Array[Dou
 
 pub fn minres_solve_with_x0_and_callback(@core.SparseMatrix[Double], Array[Double], Array[Double], Double, Int32, (@solvers.SolverIteration) -> Unit) -> Result[Array[Double], @core.SparseError]
 
+pub fn mtx_visit_chunks(Array[String], (Int32, Int32, Double) -> Result[Unit, String]) -> Result[@core.MtxChunkVisitMeta, String]
+
+pub fn native_raw_buffer_alloc(Int64, alignment_bytes? : Int32) -> Result[@runtime.NativeRawBuffer, @core.SparseError]
+
 pub fn[T] normalize_column_order(@core.SparseMatrix[T]) -> Result[@core.SparseMatrix[T], @core.SparseError]
 
 pub fn[T : Add + @core.Zero + Eq] normalize_sparse_matrix(@core.SparseMatrix[T]) -> Result[@core.SparseMatrix[T], @core.SparseError]
@@ -394,6 +400,10 @@ pub fn parallel_stats() -> @runtime.ParallelPoolStats
 pub fn parallel_target_is_native() -> Bool
 
 pub fn parallel_worker_chunk_count(Int32) -> Int32
+
+pub fn parse_csv_chunks(Array[String]) -> Result[@core.SparseMatrix[Double], @core.SparseError]
+
+pub fn parse_mtx_chunks(Array[String]) -> Result[@core.SparseMatrix[Double], String]
 
 pub fn[T : Add + @core.Zero + @core.One + Eq] pattern_difference(@core.SparseMatrix[T], @core.SparseMatrix[T], Bool) -> Result[@core.SparseMatrix[T], @core.SparseError]
 
@@ -437,6 +447,8 @@ pub fn probe_hero_capabilities() -> @runtime.HeroCapabilities
 
 pub fn probe_wasm_worker_capabilities() -> @runtime.WasmWorkerCapabilities
 
+pub async fn probe_webgpu_capabilities() -> @runtime.WebGpuCapabilities
+
 pub fn quick_solve(Array[Array[Double]], Array[Double]) -> Result[Array[Double], @core.SparseError]
 
 pub fn random_sparse_matrix(Int32, Int32, Int32, Int64) -> Result[@core.SparseMatrix[Double], @core.SparseError]
@@ -450,6 +462,8 @@ pub fn read_csr_json(String) -> Result[@core.SparseMatrix[Double], @core.SparseE
 pub fn read_csv_matrix(String) -> Result[@core.SparseMatrix[Double], @core.SparseError]
 
 pub fn read_mtx(String) -> Result[@core.SparseMatrix[Double], String]
+
+pub fn read_text_file_chunks(String, Int32) -> Result[Array[String], String]
 
 pub fn real_schur_decomposition(@core.SparseMatrix[Double], Double) -> Result[@solvers.RealSchurResult, @core.SparseError]
 
@@ -639,6 +653,38 @@ pub fn wasm_worker_shared_layout(Int32) -> Result[@runtime.WasmSharedBufferLayou
 
 pub fn wasm_worker_unpack_message(Array[Int32]) -> Result[@runtime.WasmChunkMessage, @core.SparseError]
 
+pub fn webgpu_compare_scalars(Double, Double, Double) -> Result[@runtime.WebGpuReadbackCheck, @core.SparseError]
+
+pub fn webgpu_compare_vectors(Array[Double], Array[Double], Double) -> Result[@runtime.WebGpuReadbackCheck, @core.SparseError]
+
+pub fn webgpu_generate_axpy_wgsl(Int32, Int32) -> Result[String, @core.SparseError]
+
+pub fn webgpu_generate_dot_finalize_wgsl(Int32, Int32) -> Result[String, @core.SparseError]
+
+pub fn webgpu_generate_dot_partial_wgsl(Int32, Int32, Int32) -> Result[String, @core.SparseError]
+
+pub fn webgpu_generate_norm2_finalize_wgsl(Int32, Int32) -> Result[String, @core.SparseError]
+
+pub fn webgpu_generate_norm2_partial_wgsl(Int32, Int32, Int32) -> Result[String, @core.SparseError]
+
+pub fn webgpu_generate_poly_init_wgsl(Int32, Int32) -> Result[String, @core.SparseError]
+
+pub fn webgpu_generate_poly_step_wgsl(Int32, Int32) -> Result[String, @core.SparseError]
+
+pub fn webgpu_generate_precond_jacobi_wgsl(Int32, Int32) -> Result[String, @core.SparseError]
+
+pub fn webgpu_generate_spmv_wgsl(Int32, Int32) -> Result[String, @core.SparseError]
+
+pub fn webgpu_plan_axpy(Int32, workgroup_size? : Int32) -> Result[@runtime.WebGpuKernelPlan, @core.SparseError]
+
+pub fn webgpu_plan_dot(Int32, workgroup_size? : Int32, max_chunks? : Int32) -> Result[@runtime.WebGpuKernelPlan, @core.SparseError]
+
+pub fn webgpu_plan_norm2(Int32, workgroup_size? : Int32, max_chunks? : Int32) -> Result[@runtime.WebGpuKernelPlan, @core.SparseError]
+
+pub fn webgpu_plan_preconditioner_apply(@runtime.PreconditionerKind, Int32, Int32, degree? : Int32, workgroup_size? : Int32) -> Result[@runtime.WebGpuPreconditionerPlan, @core.SparseError]
+
+pub fn webgpu_plan_spmv(Int32, Int32, Int32, workgroup_size? : Int32) -> Result[@runtime.WebGpuKernelPlan, @core.SparseError]
+
 pub fn write_arnoldi_ritz_values_file(String, Array[@solvers.ArnoldiRitzValue], @solvers.ExportFormat) -> Result[Unit, @core.SparseError]
 
 pub fn write_csr_json(@core.SparseMatrix[Double], String) -> Result[Unit, @core.SparseError]
@@ -660,6 +706,94 @@ pub fn write_mtx(@core.SparseMatrix[Double], String) -> Result[Unit, String]
 pub fn write_solver_report_file(String, @solvers.SolverReport, @solvers.ExportFormat) -> Result[Unit, @core.SparseError]
 
 pub fn write_vector_file(String, Array[Double], @solvers.ExportFormat) -> Result[Unit, @core.SparseError]
+
+pub fn zero_copy_axpy_direct(@runtime.Workspace, Double, @runtime.ZeroCopyVector, @runtime.ZeroCopyVector, @runtime.ZeroCopyVector) -> Result[@runtime.ZeroCopyOperationReport, @core.SparseError]
+
+pub fn zero_copy_csr_backing_kind(@runtime.ZeroCopyCsrView) -> @runtime.ZeroCopyBackingKind
+
+pub fn zero_copy_csr_col(@runtime.ZeroCopyCsrView, Int32) -> Result[Int32, @core.SparseError]
+
+pub fn zero_copy_csr_cols(@runtime.ZeroCopyCsrView) -> Int32
+
+pub fn zero_copy_csr_nnz(@runtime.ZeroCopyCsrView) -> Int32
+
+pub fn zero_copy_csr_row_ptr(@runtime.ZeroCopyCsrView, Int32) -> Result[Int32, @core.SparseError]
+
+pub fn zero_copy_csr_rows(@runtime.ZeroCopyCsrView) -> Int32
+
+pub fn zero_copy_csr_validate(@runtime.ZeroCopyCsrView) -> Result[Unit, @core.SparseError]
+
+pub fn zero_copy_csr_value(@runtime.ZeroCopyCsrView, Int32) -> Result[Double, @core.SparseError]
+
+pub fn zero_copy_dot_direct(@runtime.Workspace, @runtime.ZeroCopyVector, @runtime.ZeroCopyVector) -> Result[@runtime.ZeroCopyScalarResult, @core.SparseError]
+
+pub fn zero_copy_export_vector(@runtime.ZeroCopyVector, @runtime.ZeroCopyVector) -> Result[@runtime.ZeroCopyExportReport, @core.SparseError]
+
+pub fn zero_copy_import_csr_bytes(FixedArray[Byte], FixedArray[Byte], FixedArray[Byte], Int32, Int32, Int32, @runtime.Workspace) -> Result[@runtime.ZeroCopyCsrImport, @core.SparseError]
+
+pub fn zero_copy_import_csr_managed(@core.SparseMatrix[Double]) -> Result[@runtime.ZeroCopyCsrImport, @core.SparseError]
+
+pub fn zero_copy_import_csr_raw(UInt64, Int32, UInt64, Int32, UInt64, Int32, Int32, Int32, Int32, @runtime.Workspace) -> Result[@runtime.ZeroCopyCsrImport, @core.SparseError]
+
+pub fn zero_copy_import_vector_bytes(FixedArray[Byte], @runtime.Workspace) -> Result[@runtime.ZeroCopyVectorImport, @core.SparseError]
+
+pub fn zero_copy_import_vector_managed(Array[Double]) -> Result[@runtime.ZeroCopyVectorImport, @core.SparseError]
+
+pub fn zero_copy_import_vector_raw(UInt64, Int32, @runtime.Workspace) -> Result[@runtime.ZeroCopyVectorImport, @core.SparseError]
+
+pub fn zero_copy_js_alloc_f64_bytes(Int32, shared? : Bool, byte_offset? : Int32) -> Result[FixedArray[Byte], @core.SparseError]
+
+pub fn zero_copy_js_alloc_i32_bytes(Int32, shared? : Bool, byte_offset? : Int32) -> Result[FixedArray[Byte], @core.SparseError]
+
+pub fn zero_copy_js_store_f64_element(FixedArray[Byte], Int32, Double) -> Result[Unit, @core.SparseError]
+
+pub fn zero_copy_js_store_i32_element(FixedArray[Byte], Int32, Int32) -> Result[Unit, @core.SparseError]
+
+pub fn zero_copy_norm2_direct(@runtime.Workspace, @runtime.ZeroCopyVector) -> Result[@runtime.ZeroCopyScalarResult, @core.SparseError]
+
+pub fn zero_copy_parse_csv_chunks(Array[String], @runtime.Workspace) -> Result[@runtime.ZeroCopyStreamParseResult, @core.SparseError]
+
+pub fn zero_copy_parse_csv_file(String, @runtime.Workspace, chunk_bytes? : Int32) -> Result[@runtime.ZeroCopyStreamParseResult, @core.SparseError]
+
+pub fn zero_copy_parse_mtx_chunks(Array[String], @runtime.Workspace) -> Result[@runtime.ZeroCopyStreamParseResult, @core.SparseError]
+
+pub fn zero_copy_parse_mtx_file(String, @runtime.Workspace, chunk_bytes? : Int32) -> Result[@runtime.ZeroCopyStreamParseResult, @core.SparseError]
+
+pub fn zero_copy_pcg_solve_direct(@runtime.Workspace, @runtime.ZeroCopyCsrView, @runtime.ZeroCopyVector, @runtime.ZeroCopyVector, Double, Int32, csr_report? : @runtime.ZeroCopyImportReport?, b_report? : @runtime.ZeroCopyImportReport?) -> Result[@runtime.ZeroCopySolveResult, @core.SparseError]
+
+pub fn zero_copy_raw_load_f64(UInt64, Int32) -> Result[Double, @core.SparseError]
+
+pub fn zero_copy_raw_load_i32(UInt64, Int32) -> Result[Int32, @core.SparseError]
+
+pub fn zero_copy_raw_store_f64(UInt64, Int32, Double) -> Result[Unit, @core.SparseError]
+
+pub fn zero_copy_raw_store_i32(UInt64, Int32, Int32) -> Result[Unit, @core.SparseError]
+
+pub fn zero_copy_spmv_direct(@runtime.Workspace, @runtime.ZeroCopyCsrView, @runtime.ZeroCopyVector, @runtime.ZeroCopyVector, csr_report? : @runtime.ZeroCopyImportReport?, x_report? : @runtime.ZeroCopyImportReport?) -> Result[@runtime.ZeroCopyOperationReport, @core.SparseError]
+
+pub fn zero_copy_vector_alignment_mode(@runtime.ZeroCopyVector) -> @runtime.AlignmentMode
+
+pub fn zero_copy_vector_dot(@runtime.ZeroCopyVector, @runtime.ZeroCopyVector) -> Result[Double, @core.SparseError]
+
+pub fn zero_copy_vector_kind(@runtime.ZeroCopyVector) -> @runtime.ZeroCopyBackingKind
+
+pub fn zero_copy_vector_length(@runtime.ZeroCopyVector) -> Int32
+
+pub fn zero_copy_vector_load(@runtime.ZeroCopyVector, Int32) -> Result[Double, @core.SparseError]
+
+pub fn zero_copy_vector_norm2(@runtime.ZeroCopyVector) -> Result[Double, @core.SparseError]
+
+pub fn zero_copy_vector_store(@runtime.ZeroCopyVector, Int32, Double) -> Result[Unit, @core.SparseError]
+
+pub fn zero_copy_vector_validate_finite(@runtime.ZeroCopyVector) -> Result[Unit, @core.SparseError]
+
+pub fn zero_copy_wrap_js_f64_buffer(FixedArray[Byte]) -> Result[@runtime.ExternalByteBuffer, @core.SparseError]
+
+pub fn zero_copy_wrap_js_i32_buffer(FixedArray[Byte]) -> Result[@runtime.ExternalI32Buffer, @core.SparseError]
+
+pub fn zero_copy_wrap_native_raw_vector(UInt64, Int32) -> Result[@runtime.ZeroCopyVector, @core.SparseError]
+
+pub fn zero_copy_wrap_vector_bytes(FixedArray[Byte]) -> Result[@runtime.ZeroCopyVector, @core.SparseError]
 
 // Errors
 
@@ -712,6 +846,8 @@ pub using @runtime {type CoreSimdBackend}
 
 pub using @core {type CscMatrix}
 
+pub using @core {type CsvChunkVisitMeta}
+
 pub using @core {type DIAMatrix}
 
 pub using @runtime {type DirectFactorInfo}
@@ -729,6 +865,12 @@ pub using @solvers {type EigenvalueTarget}
 pub using @algebra {type ExampleMatrix}
 
 pub using @solvers {type ExportFormat}
+
+pub using @runtime {type ExternalByteBuffer}
+
+pub using @runtime {type ExternalCsrBytes}
+
+pub using @runtime {type ExternalI32Buffer}
 
 pub using @runtime {type FgmresWorkspace}
 
@@ -795,6 +937,14 @@ pub using @runtime {type MatrixStorageFormat}
 pub using @core {type MatrixSummary}
 
 pub using @core {type MinimumDegreeOrdering}
+
+pub using @core {type MtxChunkVisitMeta}
+
+pub using @runtime {type NativeRawBuffer}
+
+pub using @runtime {type NativeRawCsr}
+
+pub using @runtime {type NativeRawVector}
 
 pub using @solvers {type NumericalHealthReport}
 
@@ -924,9 +1074,71 @@ pub using @runtime {type WasmWorkerOpCode}
 
 pub using @runtime {type WasmWorkerPlan}
 
+pub using @runtime {type WebGpuBackend}
+
+pub using @runtime {type WebGpuBackendStats}
+
+pub using @runtime {type WebGpuBufferBinding}
+
+pub using @runtime {type WebGpuBufferLayout}
+
+pub using @runtime {type WebGpuCapabilities}
+
+pub using @runtime {type WebGpuDispatch}
+
+pub using @runtime {type WebGpuExecutionInfo}
+
+pub using @runtime {type WebGpuKernelPlan}
+
+pub using @runtime {type WebGpuKernelStage}
+
+pub using @runtime {type WebGpuOffloadConfig}
+
+pub using @runtime {type WebGpuOperation}
+
+pub using @runtime {type WebGpuPreconditionerPlan}
+
+pub using @runtime {type WebGpuReadbackCheck}
+
+pub using @runtime {type WebGpuResult}
+
 pub using @runtime {type Workspace}
 
+pub using @runtime {type WorkspaceAlignedStats}
+
+pub using @runtime {type WorkspaceStagedCsr}
+
 pub using @runtime {type WorkspaceStats}
+
+pub using @runtime {type ZeroCopyBackingKind}
+
+pub using @runtime {type ZeroCopyCopyMode}
+
+pub using @runtime {type ZeroCopyCsrBacking}
+
+pub using @runtime {type ZeroCopyCsrImport}
+
+pub using @runtime {type ZeroCopyCsrView}
+
+pub using @runtime {type ZeroCopyExportReport}
+
+pub using @runtime {type ZeroCopyImportReport}
+
+pub using @runtime {type ZeroCopyOperationReport}
+
+pub using @runtime {type ZeroCopyPipelineEngine}
+
+pub using @runtime {type ZeroCopyScalarResult}
+
+pub using @runtime {type ZeroCopySolveResult}
+
+pub using @runtime {type ZeroCopyStreamParseReport}
+
+pub using @runtime {type ZeroCopyStreamParseResult}
+
+pub using @runtime {type ZeroCopyVector}
+
+pub using @runtime {type ZeroCopyVectorImport}
 
 pub using @runtime {trait ComputeBackend}
 

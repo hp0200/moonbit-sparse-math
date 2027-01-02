@@ -1,0 +1,11 @@
+import {
+  "hp0200/moonbit-sparse-math" @root,
+}
+
+supported_targets = "js"
+
+pkgtype(kind: "executable")
+
+options(
+  link: { "js": { "format": "esm" } },
+)

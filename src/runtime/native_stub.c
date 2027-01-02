@@ -1,5 +1,7 @@
 #include <stdint.h>
 #include <stddef.h>
+#include <stdlib.h>
+#include <string.h>
 
 /*
  * Native support for the A1 runtime memory layer and the A2 hero kernels.
@@ -693,4 +695,82 @@ int32_t mbt_pool_run_spgemm_rows(
   job.status = status->data;
   return pool_run(workers, n_chunks, chunk_starts->data, invoke_spgemm_rows,
                   &job);
+}
+/* ---------- A4 raw pointer zero-copy helpers ---------- */
+
+uint64_t mbt_runtime_raw_alloc(int64_t byte_length, int32_t alignment_bytes) {
+  if (byte_length < 0) {
+    return 0;
+  }
+  if (alignment_bytes < 8) {
+    alignment_bytes = 8;
+  }
+  if ((alignment_bytes & (alignment_bytes - 1)) != 0) {
+    return 0;
+  }
+  size_t bytes = (size_t)(byte_length > 0 ? byte_length : 1);
+  size_t align = (size_t)alignment_bytes;
+  if (bytes > SIZE_MAX - align - sizeof(void *)) {
+    return 0;
+  }
+  void *base = malloc(bytes + align + sizeof(void *));
+  if (base == NULL) {
+    return 0;
+  }
+  uintptr_t raw = (uintptr_t)base + sizeof(void *);
+  uintptr_t aligned = (raw + align - 1) & ~(align - 1);
+  ((void **)aligned)[-1] = base;
+  memset((void *)aligned, 0, bytes);
+  return (uint64_t)aligned;
+}
+
+void mbt_runtime_raw_free(uint64_t address) {
+  if (address == 0) {
+    return;
+  }
+  void *base = ((void **)(uintptr_t)address)[-1];
+  free(base);
+}
+
+int32_t mbt_runtime_raw_is_aligned(uint64_t address, int32_t alignment_bytes) {
+  if (address == 0 || alignment_bytes <= 0) {
+    return 0;
+  }
+  return (((uintptr_t)address) % (uintptr_t)alignment_bytes) == 0 ? 1 : 0;
+}
+
+double mbt_runtime_raw_load_f64(uint64_t address, int32_t index) {
+  double value = 0.0;
+  if (address == 0 || index < 0) {
+    return 0.0;
+  }
+  memcpy(&value, (const void *)(uintptr_t)(address + (uint64_t)index * 8u),
+         sizeof(value));
+  return value;
+}
+
+void mbt_runtime_raw_store_f64(uint64_t address, int32_t index, double value) {
+  if (address == 0 || index < 0) {
+    return;
+  }
+  memcpy((void *)(uintptr_t)(address + (uint64_t)index * 8u), &value,
+         sizeof(value));
+}
+
+int32_t mbt_runtime_raw_load_i32(uint64_t address, int32_t index) {
+  int32_t value = 0;
+  if (address == 0 || index < 0) {
+    return 0;
+  }
+  memcpy(&value, (const void *)(uintptr_t)(address + (uint64_t)index * 4u),
+         sizeof(value));
+  return value;
+}
+
+void mbt_runtime_raw_store_i32(uint64_t address, int32_t index, int32_t value) {
+  if (address == 0 || index < 0) {
+    return;
+  }
+  memcpy((void *)(uintptr_t)(address + (uint64_t)index * 4u), &value,
+         sizeof(value));
 }
